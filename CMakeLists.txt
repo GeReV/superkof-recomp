@@ -59,6 +59,7 @@ endfunction()
 
 superkof_add_test(test_palette tests/c/test_palette.c)
 superkof_add_test(test_render tests/c/test_render.c)
+superkof_add_test(test_game_core tests/c/test_game_core.c)
 
 # The loader tests use small asset folders written by a Python script; without Python they are left out.
 find_package(Python3 3.11 COMPONENTS Interpreter)
