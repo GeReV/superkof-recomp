@@ -10,6 +10,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
 
+# Keep assert in every build: it guards the renderer against bad page numbers and scroll positions.
+foreach(config RELEASE RELWITHDEBINFO MINSIZEREL)
+  string(REGEX REPLACE "[-/]DNDEBUG" "" CMAKE_C_FLAGS_${config} "${CMAKE_C_FLAGS_${config}}")
+endforeach()
+
 option(SUPERKOF_SANITIZE "Build with the address and undefined-behaviour sanitizers" OFF)
 if(SUPERKOF_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all)

@@ -1,19 +1,14 @@
 """The whole C path (extractor, loader, renderer) against an independent decode of MONKEY.RSC."""
-import os
 import subprocess
-from pathlib import Path
 
 import pytest
 
+import built
 import rsc_reference as ref
-
-BUILD = Path(os.environ.get("SUPERKOF_BUILD") or ref.ROOT / "build")
 
 
 def dump(assets, *args):
-    tool = next((p for p in (BUILD / "dump_tool", BUILD / "dump_tool.exe", BUILD / "Debug" / "dump_tool.exe",
-                             BUILD / "Release" / "dump_tool.exe") if p.exists()), None)
-    assert tool is not None, f"dump_tool not found in {BUILD}; build the project first"
+    tool = built.program("dump_tool")
     result = subprocess.run([str(tool), str(assets), *map(str, args)], capture_output=True, timeout=60)
     assert result.returncode == 0, result.stderr.decode()
     header, _, body = result.stdout.partition(b"\n")

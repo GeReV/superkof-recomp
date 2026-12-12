@@ -49,7 +49,7 @@ build/superkof_view --assets DIR
 ```
 
 Left and Right scroll, Up and Down change level, Esc quits. The program looks for `assets/` in the current folder,
-then beside itself.
+then beside itself and up to two folders above itself, so it finds the project's `assets/` from `build\Release` too.
 
 ## Edit the art
 

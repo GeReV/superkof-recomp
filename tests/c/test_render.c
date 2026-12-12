@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdlib.h>
 
 #include "game/hud.h"
@@ -287,8 +288,17 @@ static void test_screen_layout(void)
     CHECK(r.draw_page == 1 && r.shown_page == 0);
 }
 
+/* The renderer guards its page numbers and scroll range with assert, so every build must keep it. */
+static void test_asserts_are_on(void)
+{
+    bool on = false;
+    assert((on = true));
+    CHECK(on);
+}
+
 int main(void)
 {
+    test_asserts_are_on();
     test_init();
     test_fill_edges_inclusive();
     test_fill_columns();
