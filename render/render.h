@@ -1,0 +1,60 @@
+/* render.h: the shared software renderer. Draws at once into two 320x200 pages of colour numbers.
+ *
+ * Two pages are part of the game, not a convenience: some effects are drawn on one page only and blink as the pages
+ * alternate. Positions use the original's units: x in 8-pixel columns, y in pixels, unless a name says pixels. */
+#ifndef SUPERKOF_RENDER_RENDER_H
+#define SUPERKOF_RENDER_RENDER_H
+
+#include <stdint.h>
+
+#include "render/assets.h"
+
+enum {
+    SCREEN_W = 320,
+    SCREEN_H = 200,
+    COLUMN_W = 8,
+    PAGE_COUNT = 2,
+    PLAYFIELD_X = 16,
+    PLAYFIELD_Y = 16,
+    PLAYFIELD_W = 192,
+    PLAYFIELD_H = 160,
+    PLAYFIELD_COLS = 24,
+    SCROLL_IN_STEPS = 20
+};
+
+enum draw_mode {
+    DRAW_MASKED, /* transparent pixels leave the page as it is */
+    DRAW_OPAQUE  /* transparent pixels are painted as colour 0 */
+};
+
+struct renderer {
+    uint8_t pages[PAGE_COUNT][SCREEN_W * SCREEN_H];
+    uint8_t draw_page, shown_page;
+};
+
+void render_init(struct renderer *r);
+void render_set_draw_page(struct renderer *r, uint8_t page);
+void render_show_page(struct renderer *r, uint8_t page);
+const uint8_t *render_shown_pixels(const struct renderer *r);
+
+/* Filled rectangles; both corners are included. */
+void render_fill_columns(struct renderer *r, int col1, int y1, int col2, int y2, uint8_t color);
+void render_fill_pixels(struct renderer *r, int x1, int y1, int x2, int y2, uint8_t color);
+
+/* Draws an image anywhere on the page. */
+void render_image(struct renderer *r, int col, int y, const struct image_view *view, enum draw_mode mode);
+
+/* Fills the playfield with a full-size picture. */
+void render_picture(struct renderer *r, const struct image_view *view);
+
+/* Draws a sprite at level position x, y, clipped to the playfield. */
+void render_sprite(struct renderer *r, const struct sprite_frame *frame, int x, int y, int scroll_x);
+
+/* Draws the level's tiles. scroll_x is in columns, 0 to (map width - 12) * 2; tiles are two columns wide. */
+void render_playfield(struct renderer *r, const struct tile_set *set, const struct level_map *map, int scroll_x,
+                      unsigned frame_counter);
+
+/* One step (0 to SCROLL_IN_STEPS - 1) of sliding page 1's playfield down over page 0's, whatever pages are current. */
+void render_scroll_in_step(struct renderer *r, int step);
+
+#endif
