@@ -62,6 +62,7 @@ superkof_add_test(test_render tests/c/test_render.c)
 superkof_add_test(test_game_core tests/c/test_game_core.c)
 superkof_add_test(test_hud tests/c/test_hud.c)
 superkof_add_test(test_scores tests/c/test_scores.c)
+superkof_add_test(test_wait tests/c/test_wait.c host/headless/host_headless.c)
 
 # The loader tests use small asset folders written by a Python script; without Python they are left out.
 find_package(Python3 3.11 COMPONENTS Interpreter)
@@ -78,6 +79,10 @@ endif()
 add_executable(dump_tool tests/c/dump_tool.c)
 target_link_libraries(dump_tool PRIVATE superkof_shared)
 superkof_set_warnings(dump_tool)
+
+add_executable(trace_main tests/c/trace_main.c host/headless/host_headless.c)
+target_link_libraries(trace_main PRIVATE superkof_shared)
+superkof_set_warnings(trace_main)
 
 # SDL3: the installed one if there is one, else built from source and linked statically.
 find_package(SDL3 3.2 CONFIG QUIET)

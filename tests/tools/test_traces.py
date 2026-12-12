@@ -1,6 +1,4 @@
 """The trace tools, and the C game compared with the original Pascal, update by update."""
-import os
-import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import trace_format as tf  # noqa: E402
+from built import program  # noqa: E402
 
 TRACES = ROOT / "tests" / "traces"
 
@@ -107,3 +106,19 @@ def test_reference_is_deterministic(tmp_path):
     level = next(f for f in tf.fields() if f.name == "level")
     assert len(records) == 221
     assert level.read(records[-1]) == 2
+
+
+MATCHED = ["title"]
+
+
+@pytest.mark.parametrize("name", MATCHED)
+def test_trace_matches(name, assets, tmp_path):
+    script = TRACES / f"{name}.txt"
+    ref = reference(script, tmp_path / "ref")
+    ours = tmp_path / "ours"
+    ours.mkdir()
+    result = subprocess.run([str(program("trace_main")), str(script), str(assets), str(ours)], capture_output=True,
+                            text=True, timeout=120)
+    assert result.returncode == 0, result.stderr
+    compared = run_tool("trace_compare", ref, ours)
+    assert compared.returncode == 0, compared.stdout + compared.stderr

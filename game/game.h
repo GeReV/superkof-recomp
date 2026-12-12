@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include "game/keys.h"
+#include "game/scores.h"
 #include "game/types.h"
 #include "render/render.h"
 
@@ -27,11 +28,39 @@ enum {
 /* How the player came into the room, or left it. */
 enum entry_mode { ENTER_FROM_RIGHT, ENTER_FROM_LEFT, ENTER_AT_POSITION, ENTER_AFTER_DEATH };
 
+enum game_place { PLACE_ROOM, PLACE_TITLE };
+
+struct game;
+
+/* For the trace runner in tests/. All NULL in the real game. */
+struct game_hooks {
+    void *context;
+    bool (*before_update)(struct game *g, enum game_place place, void *context); /* true: leave the room */
+    void (*before_key_wait)(struct game *g, void *context);
+};
+
+struct game_options {
+    uint32_t seed;
+    const char *score_path;
+    bool key_repeat; /* a held key is pressed again and again, as on a PC keyboard */
+    struct game_hooks hooks;
+};
+
 struct game {
     const struct assets *assets;
     struct renderer renderer;
     struct keys keys;
     uint32_t random_seed;
+    struct score_entry scores[SCORE_ENTRIES];
+    const char *score_path;
+    bool sound_on;
+
+    /* waiting */
+    struct game_hooks hooks;
+    uint8_t last_tick; /* low byte of the tick count at the last update */
+    bool key_repeat;
+    uint8_t repeat_key; /* 0: none */
+    uint32_t repeat_at_ms;
 
     /* the level */
     uint8_t level; /* 1 to 20 */
@@ -61,7 +90,6 @@ struct game {
     bool follower_on;
     struct trail_step trail[2];
     uint8_t trail_slot; /* 1 or 2 */
-    int16_t companion_x, companion_y;
 
     /* the room being played */
     int16_t scroll_x;
@@ -72,6 +100,13 @@ struct game {
     uint8_t sound_queue[SOUND_QUEUE_SIZE];
     uint8_t sound_queue_count;
 };
+
+/* Plays until the player quits, which ends the program: it never returns. The host must be open, with host_shutdown
+ * registered through atexit. */
+void game_run(const struct assets *assets, const struct game_options *options);
+
+/* Ends the program. */
+void game_quit(void);
 
 /* Frame numbers start at 1. A number the sprite lacks gives an empty frame, which draws nothing. */
 const struct sprite_frame *game_sprite_frame(const struct game *g, int sprite, int frame);

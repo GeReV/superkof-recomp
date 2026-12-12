@@ -1,0 +1,329 @@
+/* trace_main: play a key script on the C game and record its state after every update.
+ *
+ *   trace_main SCRIPT ASSETS OUT_DIR [SCORE_FILE]
+ *
+ * Writes OUT_DIR/STATE.BIN and OUT_DIR/PIX.BIN in the form tools/trace_format.py describes. The game saves its scores
+ * in SCORE_FILE, by default OUT_DIR/SCORE.DAT. Scripts are the same as for tools/pascal_trace.
+ * Exit: 0 the script's end was reached, 1 error, 2 usage, 4 the game waited for ever. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "game/hud.h"
+#include "game/level_data.h"
+#include "game/wait.h"
+#include "host/headless/host_headless.h"
+
+enum { RECORD_SIZE = 529, PARALLAX_SLOTS = 5, WAIT_QUEUE_SIZE = 64 };
+
+struct command {
+    unsigned update;
+    char name;
+    int a, b, c;
+};
+
+struct runner {
+    FILE *script, *state, *pixels;
+    unsigned update;
+    struct command next;
+    bool has_next;
+    uint8_t answers[WAIT_QUEUE_SIZE]; /* to key waits */
+    unsigned answer_read, answer_write;
+};
+
+struct record {
+    uint8_t bytes[RECORD_SIZE];
+    size_t size;
+};
+
+static void put(struct record *record, uint32_t value, int size)
+{
+    for (int i = 0; i < size; i++) {
+        record->bytes[record->size++] = (uint8_t)(value >> (8 * i));
+    }
+}
+
+static void put_object(struct record *r, const struct object *o)
+{
+    put(r, (uint32_t)o->x, 2);
+    put(r, (uint32_t)o->y, 2);
+    put(r, o->aux, 1);
+    put(r, o->hp, 1);
+    put(r, o->ground_block, 1);
+    put(r, o->sprite, 1);
+    put(r, o->frame, 1);
+    put(r, (uint32_t)o->saved_dx, 1);
+    put(r, (uint32_t)o->saved_dy, 1);
+    put(r, (uint32_t)o->dx, 1);
+    put(r, (uint32_t)o->dy, 1);
+    put(r, (uint32_t)o->base_y, 2);
+    put(r, (uint32_t)o->kind, 1);
+    put(r, o->persistent, 1);
+    put(r, o->coll_class, 1);
+    put(r, o->ground_class, 1);
+}
+
+/* The original's variables from game_EntryX on. Zeros stand for those the C game does not have. */
+static void put_variables(struct record *r, const struct game *g)
+{
+    put(r, g->entry_x, 2);
+    put(r, g->entry_y, 2);
+    put(r, (uint32_t)g->map.width, 2);
+    put(r, 0, 4);
+    put(r, 0, 4);
+    put(r, (uint32_t)g->scroll_x, 2);
+    put(r, 0, 4);
+    put(r, g->frame_counter, 2);
+    put(r, g->end_countdown, 1);
+    put(r, g->invincible_timer, 1);
+    put(r, g->super_jump_timer, 1);
+    put(r, g->shot_count, 1);
+    put(r, 0, 2);
+    put(r, g->last_key, 1);
+    put(r, g->object_count, 1);
+    put(r, g->sound_queue_count, 1);
+    put(r, g->parallax_count, 1);
+    put(r, g->entry_mode, 1);
+    put(r, g->lives, 1);
+    put(r, g->entry_frame, 1);
+    put(r, g->spawn_rate, 1);
+    put(r, 0, 1);
+    put(r, g->trail_slot, 1);
+    put(r, 0, 1);
+    put(r, g->level, 1);
+    for (int i = 0; i < SOUND_QUEUE_SIZE; i++) {
+        put(r, g->sound_queue[i], 1);
+    }
+    put(r, g->help_request, 1);
+    put(r, g->score_changed, 1);
+    put(r, g->scroll_in_next, 1);
+    put(r, 0, 1);
+    put(r, (uint32_t)g->score, 4);
+    put(r, (uint32_t)g->next_life_score, 4);
+    for (int i = 1; i <= PRESENT_FLAGS; i++) {
+        put(r, g->present[i], 1);
+    }
+    put(r, 0, 1);
+    for (int i = 0; i < ITEM_SLOT_COUNT; i++) {
+        put(r, g->item_flags[i], 1);
+    }
+}
+
+static void write_state(struct runner *runner, const struct game *g, enum game_place place)
+{
+    struct record r = {{0}, 0};
+
+    put(&r, (uint32_t)place, 1);
+    for (int i = 0; i < OBJECT_SLOTS; i++) {
+        put_object(&r, &g->objects[i]);
+    }
+    for (int i = 0; i < PARALLAX_SLOTS; i++) {
+        put(&r, (uint32_t)g->parallax[i].x, 2);
+        put(&r, (uint32_t)g->parallax[i].y, 2);
+        put(&r, (uint32_t)g->parallax[i].base_x, 2);
+        put(&r, g->parallax[i].sprite, 1);
+    }
+    for (int i = 0; i < MAX_SHOTS; i++) {
+        put(&r, (uint32_t)g->shots[i].x, 2);
+        put(&r, (uint32_t)g->shots[i].y, 2);
+        put(&r, g->shots[i].image, 1);
+        put(&r, (uint32_t)g->shots[i].dy, 1);
+        put(&r, (uint32_t)g->shots[i].dx, 1);
+    }
+    put_variables(&r, g);
+    put(&r, g->random_seed, 4);
+    put(&r, g->renderer.draw_page, 1);
+    put(&r, g->renderer.shown_page, 1);
+    if (r.size != RECORD_SIZE) {
+        fprintf(stderr, "trace_main: the record has %lu bytes\n", (unsigned long)r.size);
+        exit(1);
+    }
+    fwrite(r.bytes, 1, r.size, runner->state);
+}
+
+static void read_command(struct runner *runner)
+{
+    char line[100];
+
+    runner->has_next = false;
+    while (fgets(line, sizeof line, runner->script) != NULL) {
+        struct command *next = &runner->next;
+        next->a = next->b = next->c = 0;
+        if (sscanf(line, "%u %c %d %d %d", &next->update, &next->name, &next->a, &next->b, &next->c) >= 2) {
+            runner->has_next = true;
+            return;
+        }
+    }
+}
+
+static void finish(struct runner *runner)
+{
+    bool failed = ferror(runner->state) || ferror(runner->pixels);
+    failed |= fclose(runner->state) != 0;
+    failed |= fclose(runner->pixels) != 0;
+    if (failed) {
+        fprintf(stderr, "trace_main: cannot write the trace\n");
+    }
+    exit(failed ? 1 : 0);
+}
+
+static void give_item(struct game *g, int item)
+{
+    static const struct {
+        int item, col, row;
+    } places[] = {{ITEM_RING, 0, 1}, {ITEM_FIREBALL, 0, 0}, {ITEM_BOOTS, 1, 0},
+                  {ITEM_SCROLL, 2, 0}, {ITEM_KEY, 1, 1},    {ITEM_MONKEY, 2, 1}};
+    for (size_t i = 0; i < sizeof places / sizeof places[0]; i++) {
+        if (places[i].item == item) {
+            hud_add_item(g, (enum item)item, places[i].col, places[i].row);
+        }
+    }
+}
+
+static void set_value(struct game *g, int what, int b, int c)
+{
+    switch (what) {
+    case 1:
+        hud_set_lives(g, (uint8_t)b);
+        break;
+    case 2:
+        g->score = b;
+        g->score_changed = true;
+        break;
+    case 3:
+        g->objects[b].hp = (uint8_t)c;
+        break;
+    case 4:
+        give_item(g, b);
+        break;
+    case 5:
+        g->present[b] = c != 0;
+        break;
+    case 6:
+        g->spawn_rate = (uint8_t)b;
+        break;
+    case 7:
+        g->invincible_timer = (uint8_t)b;
+        break;
+    case 8:
+        g->super_jump_timer = (uint8_t)b;
+        break;
+    default:
+        break;
+    }
+}
+
+/* Returns true if the room must be left. */
+static bool run_command(struct runner *runner, struct game *g, const struct command *command)
+{
+    switch (command->name) {
+    case 'D':
+        headless_push(HOST_EVENT_KEY_DOWN, (uint8_t)command->a, 0);
+        return false;
+    case 'U':
+        headless_push(HOST_EVENT_KEY_UP, (uint8_t)command->a, 0);
+        return false;
+    case 'W':
+        runner->answers[runner->answer_write++ % WAIT_QUEUE_SIZE] = (uint8_t)command->a;
+        return false;
+    case 'G':
+        g->level = (uint8_t)command->a;
+        g->entry_x = (uint16_t)command->b;
+        g->entry_y = (uint16_t)command->c;
+        g->entry_frame = 1;
+        g->entry_mode = ENTER_AT_POSITION;
+        return true;
+    case 'S':
+        set_value(g, command->a, command->b, command->c);
+        return false;
+    case 'P':
+        fwrite(render_shown_pixels(&g->renderer), 1, SCREEN_W * SCREEN_H, runner->pixels);
+        return false;
+    case 'E':
+        finish(runner);
+        return true;
+    default:
+        fprintf(stderr, "trace_main: unknown command %c\n", command->name);
+        exit(1);
+    }
+}
+
+static bool before_update(struct game *g, enum game_place place, void *context)
+{
+    struct runner *runner = context;
+    bool leave = false;
+
+    write_state(runner, g, place);
+    runner->update++;
+    while (runner->has_next && runner->next.update == runner->update) {
+        struct command command = runner->next;
+        read_command(runner);
+        leave |= run_command(runner, g, &command);
+    }
+    return leave;
+}
+
+/* Answers a key wait as the Pascal copy does: the key is read, but not held down. */
+static void before_key_wait(struct game *g, void *context)
+{
+    struct runner *runner = context;
+    uint8_t key = SCAN_ENTER;
+
+    if (keys_pending(&g->keys)) {
+        return;
+    }
+    if (runner->answer_read != runner->answer_write) {
+        key = runner->answers[runner->answer_read++ % WAIT_QUEUE_SIZE];
+    }
+    bool down = g->keys.down[key];
+    keys_press(&g->keys, key);
+    g->keys.down[key] = down;
+}
+
+static FILE *open_output(const char *folder, const char *name)
+{
+    char path[1000];
+    snprintf(path, sizeof path, "%s/%s", folder, name);
+    FILE *file = fopen(path, "wb");
+    if (file == NULL) {
+        fprintf(stderr, "trace_main: cannot write %s\n", path);
+        exit(1);
+    }
+    return file;
+}
+
+int main(int argc, char **argv)
+{
+    static struct runner runner;
+    static char score_path[1000];
+    char error[300];
+    unsigned long seed;
+
+    if (argc != 4 && argc != 5) {
+        fprintf(stderr, "usage: trace_main SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n");
+        return 2;
+    }
+    runner.script = fopen(argv[1], "r");
+    if (runner.script == NULL || fscanf(runner.script, "%lu", &seed) != 1) {
+        fprintf(stderr, "trace_main: cannot read %s\n", argv[1]);
+        return 1;
+    }
+    const struct assets *assets = assets_load(argv[2], level_tile_set, error, sizeof error);
+    if (assets == NULL || !game_check_assets(assets, error, sizeof error)) {
+        fprintf(stderr, "trace_main: %s\n", error);
+        return 1;
+    }
+    runner.state = open_output(argv[3], "STATE.BIN");
+    runner.pixels = open_output(argv[3], "PIX.BIN");
+    snprintf(score_path, sizeof score_path, argc == 5 ? "%s" : "%s/SCORE.DAT", argc == 5 ? argv[4] : argv[3]);
+    read_command(&runner);
+
+    struct game_options options = {0};
+    options.seed = (uint32_t)seed;
+    options.score_path = score_path;
+    options.hooks.context = &runner;
+    options.hooks.before_update = before_update;
+    options.hooks.before_key_wait = before_key_wait;
+    game_run(assets, &options);
+    return 1;
+}

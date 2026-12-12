@@ -1,0 +1,104 @@
+#include "host/headless/host_headless.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+enum { MAX_EVENTS = 256 };
+
+struct timed_event {
+    struct host_event event;
+    uint32_t at_ms;
+};
+
+static struct timed_event events[MAX_EVENTS];
+static int event_count;
+static uint32_t now_ms;
+static uint32_t time_limit_ms = 60u * 60u * 1000u;
+static int present_count, shutdown_count;
+
+void headless_push(enum host_event_type type, uint8_t scan_code, uint32_t delay_ms)
+{
+    assert(event_count < MAX_EVENTS);
+    events[event_count].event.type = type;
+    events[event_count].event.scan_code = scan_code;
+    events[event_count].at_ms = now_ms + delay_ms;
+    event_count++;
+}
+
+void headless_advance(uint32_t ms)
+{
+    now_ms += ms;
+}
+
+void headless_set_time_limit(uint32_t ms)
+{
+    time_limit_ms = ms;
+}
+
+int headless_present_count(void)
+{
+    return present_count;
+}
+
+int headless_shutdown_count(void)
+{
+    return shutdown_count;
+}
+
+bool host_init(const char *title, char *error, size_t error_size)
+{
+    (void)title;
+    (void)error;
+    (void)error_size;
+    return true;
+}
+
+void host_shutdown(void)
+{
+    shutdown_count++;
+}
+
+void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
+{
+    (void)pixels;
+    (void)rgb;
+    present_count++;
+}
+
+bool host_poll_event(struct host_event *event)
+{
+    if (event_count == 0 || events[0].at_ms > now_ms) {
+        return false;
+    }
+    *event = events[0].event;
+    event_count--;
+    for (int i = 0; i < event_count; i++) {
+        events[i] = events[i + 1];
+    }
+    return true;
+}
+
+uint32_t host_time_ms(void)
+{
+    return now_ms;
+}
+
+void host_sleep_ms(unsigned ms)
+{
+    now_ms += ms;
+    if (now_ms > time_limit_ms) {
+        fprintf(stderr, "headless host: time limit reached\n");
+        exit(4);
+    }
+}
+
+const char *host_program_directory(void)
+{
+    return "";
+}
+
+void host_show_error(const char *message)
+{
+    fprintf(stderr, "%s\n", message);
+}
