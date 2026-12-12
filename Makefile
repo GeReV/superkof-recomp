@@ -22,6 +22,7 @@ build:
 
 test: build
 	ctest --test-dir build --output-on-failure
+	uv run --with pytest pytest tests/tools -q -p no:cacheprovider
 
 test-asan:
 	cmake -S . -B build/asan -DSUPERKOF_SANITIZE=ON

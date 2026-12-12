@@ -1,0 +1,283 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""extract_assets: turn your copy of MONKEY.RSC into the editable files the game loads.
+
+Why it exists: the C game never reads MONKEY.RSC. Its art and maps are ordinary files (PNG, text, JSON) that can be
+edited and reloaded by restarting the game. The recoloured sprites and lobby bricks that the original builds at run
+time are written out as ordinary images too.
+
+The decoding, and the check of every block boundary, follow scripts/rsc-dump of the superkof-re project.
+
+Usage:
+  tools/extract_assets                             # orig/MONKEY.RSC -> assets/
+  tools/extract_assets --rsc PATH --out DIR
+  tools/extract_assets --force                     # replace an existing assets folder, edits included
+On Windows: uv run --script tools/extract_assets ...
+Exit: 0 written; 1 refused or bad input; 2 usage.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import struct
+import sys
+import tempfile
+import zlib
+from pathlib import Path
+
+RSC_SHA256 = "1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f"
+MANIFEST = "manifest.jsn"
+
+EGA = [(0, 0, 0), (0, 0, 170), (0, 170, 0), (0, 170, 170), (170, 0, 0), (170, 0, 170), (170, 85, 0),
+       (170, 170, 170), (85, 85, 85), (85, 85, 255), (85, 255, 85), (85, 255, 255), (255, 85, 85),
+       (255, 85, 255), (255, 255, 85), (255, 255, 255)]
+CLEAR = bytes(4)
+COLOURS = [bytes((*rgb, 255)) for rgb in EGA]
+
+DIGITS_AT, PROJECTILES_AT, SPRITES_AT = 0x1B, 0x51B, 0x6C3
+STORED_SPRITES = 33
+TILE_SETS_AT = [0x108E4, 0x12CC3, 0x14D1C, 0x15CC3, 0x16B7E, 0x188C9]
+LOBBY_SET = 3
+PICTURES_AT, PICTURE_SIZE = 0x1A630, 0x3C00
+PICTURES = ["help", "map", "title", "victory"]
+LEVELS_AT = [0x29630, 0x29858, 0x29B34, 0x2A09A, 0x2A81C, 0x2AC92, 0x2B2E8, 0x2B93E, 0x2B9F4, 0x2BE74,
+             0x2C416, 0x2C9AE, 0x2CAAA, 0x2D254, 0x2D9D6, 0x2DFE6, 0x2E100, 0x2E620, 0x2EC44, 0x2EF02]
+
+# New plane p of a recoloured copy is source plane SELECT[p] (1..4); 0 is all zeros, 255 all ones.
+RECOLOURED_SPRITES = [(7, (1, 1, 3, 4)), (9, (2, 1, 3, 4)), (10, (0, 2, 3, 4)), (11, (0, 2, 3, 4)),
+                      (24, (2, 1, 3, 4)), (7, (1, 3, 2, 2)), (32, (1, 2, 3, 2)), (17, (255, 2, 3, 4)),
+                      (1, (1, 2, 3, 2)), (3, (2, 1, 3, 4)), (3, (1, 2, 1, 4))]  # sprites 33..43
+LOBBY_COPIES = [(0x1D, (3, 2, 1, 4)), (0x39, (1, 2, 1, 4))]  # both copy tiles 1..0x1C
+LOBBY_COPY_COUNT = 0x1C
+
+
+class ExtractError(Exception):
+    """A problem to report to the user: bad input or a refused output."""
+
+
+class Image:
+    """An EGA planar image: 4 colour planes and an optional mask (bit 1 = draw)."""
+
+    def __init__(self, width_bytes: int, rows: int, planes: list[bytes], mask: bytes | None = None):
+        self.width_bytes, self.rows, self.planes, self.mask = width_bytes, rows, planes, mask
+        self.width = width_bytes * 8
+
+    def recoloured(self, select: tuple[int, int, int, int]) -> Image:
+        size = self.width_bytes * self.rows
+        fixed = {0: bytes(size), 255: b"\xff" * size}
+        planes = [fixed[k] if k in fixed else self.planes[k - 1] for k in select]
+        return Image(self.width_bytes, self.rows, planes, self.mask)
+
+    def rgba_rows(self) -> list[bytes]:
+        rows = []
+        for y in range(self.rows):
+            row = bytearray()
+            for x in range(self.width):
+                at, shift = y * self.width_bytes + x // 8, 7 - x % 8
+                if self.mask is not None and not self.mask[at] >> shift & 1:
+                    row += CLEAR
+                else:
+                    row += COLOURS[sum((self.planes[p][at] >> shift & 1) << p for p in range(4))]
+            rows.append(bytes(row))
+        return rows
+
+
+class Rsc:
+    def __init__(self, data: bytes):
+        self.data = data
+
+    def take(self, at: int, size: int, what: str) -> bytes:
+        if at + size > len(self.data):
+            raise ExtractError(f"{what}: {size} bytes at {at:#x} run past the end of the file")
+        return self.data[at:at + size]
+
+    def planar(self, at: int, width_bytes: int, rows: int, what: str) -> Image:
+        size = width_bytes * rows
+        body = self.take(at, size * 4, what)
+        return Image(width_bytes, rows, [body[size * p:size * (p + 1)] for p in range(4)])
+
+    def masked(self, at: int, what: str) -> tuple[Image, int]:
+        """A {width, rows, mask, 4 planes} record, and the offset after it."""
+        width_bytes, rows = struct.unpack("<HH", self.take(at, 4, what))
+        if not (0 < width_bytes <= 40 and 0 < rows <= 200):
+            raise ExtractError(f"{what}: implausible size {width_bytes} bytes x {rows} rows")
+        size = width_bytes * rows
+        image = self.planar(at + 4 + size, width_bytes, rows, what)
+        image.mask = self.take(at + 4, size, what)
+        return image, at + 4 + size * 5
+
+
+def check_end(what: str, end: int, expected: int) -> None:
+    if end != expected:
+        raise ExtractError(f"{what} end at {end:#x}, expected {expected:#x}")
+
+
+def read_sprites(rsc: Rsc) -> tuple[list[Image], list[list[Image]]]:
+    at, projectiles, sprites = PROJECTILES_AT, [], []
+    for k in range(6):
+        image, at = rsc.masked(at, f"projectile {k}")
+        projectiles.append(image)
+    check_end("projectiles", at, SPRITES_AT)
+    for number in range(STORED_SPRITES):
+        count, frames = rsc.take(at, 1, f"sprite {number}")[0], []
+        at += 1
+        for k in range(count):
+            image, at = rsc.masked(at, f"sprite {number} frame {k}")
+            frames.append(image)
+        sprites.append(frames)
+    check_end("sprites", at, TILE_SETS_AT[0])
+    for source, select in RECOLOURED_SPRITES:
+        sprites.append([frame.recoloured(select) for frame in sprites[source]])
+    return projectiles, sprites
+
+
+def read_tile_set(rsc: Rsc, index: int) -> list[tuple[int, list[Image]]]:
+    """[(attribute, frames)], with the lobby's recoloured copies appended."""
+    what = f"tile set {index + 1}"
+    at = TILE_SETS_AT[index]
+    count, tiles = rsc.take(at, 1, what)[0], []
+    at += 1
+    for number in range(count):
+        frame_count = rsc.take(at, 1, what)[0]
+        if not 1 <= frame_count <= 4:
+            raise ExtractError(f"{what} tile {number}: {frame_count} frames")
+        frames = [rsc.planar(at + 1 + 128 * k, 2, 16, what) for k in range(frame_count)]
+        tiles.append((rsc.take(at + 1 + 128 * frame_count, 1, what)[0], frames))
+        at += 2 + 128 * frame_count
+    check_end(what, at, [*TILE_SETS_AT, PICTURES_AT][index + 1])
+    if index == LOBBY_SET:
+        for first, select in LOBBY_COPIES:
+            check_end(f"{what} tiles", len(tiles), first)
+            tiles += [(attribute, [f.recoloured(select) for f in frames])
+                      for attribute, frames in tiles[1:1 + LOBBY_COPY_COUNT]]
+    return tiles
+
+
+def read_level(rsc: Rsc, index: int) -> list[list[int]]:
+    what, at = f"level {index + 1}", LEVELS_AT[index]
+    cols = struct.unpack("<H", rsc.take(at, 2, what))[0]
+    cells = rsc.take(at + 2, 10 * cols, what)
+    check_end(what, at + 2 + 10 * cols, [*LEVELS_AT, len(rsc.data)][index + 1])
+    return [[cells[10 * col + row] for col in range(cols)] for row in range(10)]
+
+
+def write_png(path: Path, width: int, rows: list[bytes]) -> None:
+    def chunk(name: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + name + body + struct.pack(">I", zlib.crc32(name + body))
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, len(rows), 8, 6, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(b"".join(b"\0" + row for row in rows), 9)) + chunk(b"IEND", b""))
+
+
+def write_strip(root: Path, file: str, images: list[Image]) -> dict:
+    """Images left to right in one sheet; returns its manifest entry."""
+    height = max(image.rows for image in images)
+    rows = [bytearray() for _ in range(height)]
+    frames, x = [], 0
+    for image in images:
+        pixels = image.rgba_rows() + [CLEAR * image.width] * (height - image.rows)
+        for row, part in zip(rows, pixels):
+            row += part
+        frames.append({"x": x, "y": 0, "w": image.width, "h": image.rows, "dx": 0, "dy": 0,
+                       "cols": image.width_bytes, "rows": image.rows})
+        x += image.width
+    write_png(root / file, x, [bytes(row) for row in rows])
+    return {"file": file, "frames": frames}
+
+
+def write_tile_set(root: Path, file: str, tiles: list[tuple[int, list[Image]]]) -> dict:
+    """One tile per 16-pixel row of the sheet, its frames left to right."""
+    rows, entries = [], []
+    for number, (attribute, frames) in enumerate(tiles):
+        parts = [frame.rgba_rows() for frame in frames]
+        rows += [b"".join(part[y] for part in parts).ljust(64 * 4, b"\0") for y in range(16)]
+        entries.append({"attribute": attribute, "frames": [{"x": 16 * k, "y": 16 * number} for k in range(len(frames))]})
+    write_png(root / file, 64, rows)
+    return {"file": file, "tiles": entries}
+
+
+def write_assets(rsc: Rsc, root: Path) -> None:
+    projectiles, sprites = read_sprites(rsc)
+    digits = [rsc.planar(DIGITS_AT + 128 * k, 2, 16, f"digit {k}") for k in range(10)]
+    manifest = {
+        "version": 1,
+        "sprites": [write_strip(root, f"sprites/spr{n:02d}.png", frames) for n, frames in enumerate(sprites)],
+        "projectiles": write_strip(root, "proj.png", projectiles),
+        "digits": write_strip(root, "digits.png", digits),
+        "tile_sets": [write_tile_set(root, f"tiles/set{n + 1}.png", read_tile_set(rsc, n)) for n in range(6)],
+        "pictures": {name: f"pics/{name}.png" for name in PICTURES},
+        "levels": [f"levels/lev{n + 1:02d}.txt" for n in range(20)],
+    }
+    for k, name in enumerate(PICTURES):
+        write_png(root / manifest["pictures"][name], 192, rsc.planar(PICTURES_AT + PICTURE_SIZE * k, 24, 160, name).rgba_rows())
+    (root / "levels").mkdir()
+    for n, file in enumerate(manifest["levels"]):
+        lines = [" ".join(f"{tile:02x}" for tile in row) for row in read_level(rsc, n)]
+        (root / file).write_bytes(("\n".join(lines) + "\n").encode("ascii"))
+    (root / MANIFEST).write_bytes((json.dumps(manifest, indent=1) + "\n").encode("ascii"))
+
+
+def check_output(out: Path, force: bool) -> None:
+    if not out.exists():
+        return
+    if not out.is_dir():
+        raise ExtractError(f"{out} exists and is not a folder")
+    if not any(out.iterdir()):
+        return
+    if not (out / MANIFEST).exists():
+        raise ExtractError(f"{out} is not an assets folder (it has no {MANIFEST}); choose another --out")
+    if not force:
+        raise ExtractError(f"{out} already exists and may hold your edits; use --force to replace it")
+
+
+def extract(rsc_path: Path, out: Path, force: bool) -> None:
+    try:
+        data = rsc_path.read_bytes()
+    except OSError as error:
+        raise ExtractError(f"cannot read {rsc_path}: {error.strerror}") from error
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != RSC_SHA256:
+        raise ExtractError(f"{rsc_path} is not the MONKEY.RSC this tool knows: sha256 {digest}, expected {RSC_SHA256}")
+    check_output(out, force)
+    # Build beside the target and rename at the end, so a failed run never leaves half an assets folder.
+    out.parent.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
+    try:
+        new, old = work / "new", work / "old"
+        new.mkdir()
+        write_assets(Rsc(data), new)
+        if out.exists():
+            out.rename(old)
+        try:
+            new.rename(out)
+        except BaseException:
+            if old.exists():
+                old.rename(out)
+            raise
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--rsc", type=Path, default=Path("orig/MONKEY.RSC"), help="your MONKEY.RSC")
+    parser.add_argument("--out", type=Path, default=Path("assets"), help="the folder to create")
+    parser.add_argument("--force", action="store_true", help="replace an existing assets folder")
+    args = parser.parse_args()
+    try:
+        extract(args.rsc, args.out, args.force)
+    except ExtractError as error:
+        print(f"extract_assets: {error}", file=sys.stderr)
+        return 1
+    print(f"extract_assets: wrote {args.out} (44 sprites, 6 tile sets, 4 pictures, 20 levels)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
