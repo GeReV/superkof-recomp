@@ -228,6 +228,10 @@ offsets (2 columns or 10 rows in frames 10 to 12); and any jump too large to be 
 **Parallax layers** encode part of their movement in their animation frame, so sliding them naively would judder. They
 need a continuous offset of their own. If that cannot be made to look right, they keep stepping.
 
+**Possible later: extra animation frames.** Smooth motion moves sprites between positions, but their poses still change
+at the original rate. Art could later carry extra display-only frames, shown between the original ones. The game would
+go on counting only the original frames, so nothing in play changes. Not part of stages 1 to 5.
+
 ## 7. Fidelity
 
 ### 7.1 Kept exactly
