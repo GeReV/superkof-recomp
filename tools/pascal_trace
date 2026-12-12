@@ -58,7 +58,7 @@ class TraceError(Exception):
 
 
 def traced_sources() -> dict[str, str]:
-    texts = {n: (RE / "src/pascal" / n).read_bytes().decode("cp437").replace("\r\n", "\n") for n in SOURCES}
+    texts = {n: (RE / "src" / n).read_bytes().decode("cp437").replace("\r\n", "\n") for n in SOURCES}
     for name, edits in EDITS.items():
         for old, new in edits:
             if texts[name].count(old) != 1:
@@ -152,7 +152,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--score", type=Path)
     ap.add_argument("--no-cache", action="store_true")
     args = ap.parse_args(argv)
-    for needed in (RE / "src/pascal/EMONKEY.PAS", RE / "scripts/pasbuild", RE / "orig/MONKEY.RSC", DOSBOX):
+    for needed in (RE / "src/EMONKEY.PAS", RE / "scripts/pasbuild", RE / "orig/MONKEY.RSC", DOSBOX):
         if not needed.exists():
             print(f"pascal_trace: {needed} not found (set SUPERKOF_RE)", file=sys.stderr)
             return 3

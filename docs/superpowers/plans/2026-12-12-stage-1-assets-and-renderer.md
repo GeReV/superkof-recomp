@@ -141,7 +141,7 @@ CHECK(palette_find_or_add(&p, 1, 2, 3) == 16);   /* existing colours still resol
 
 - Sheets: sprite, projectile and digit frames left to right with no gap, top aligned, unused area transparent. Tile sheets: 64 pixels wide, tile n in pixel row 16n, its frames left to right. Transparent pixels are `(0,0,0,0)`.
 - Tile sets in file order: `set1` 0x108E4, `set2` 0x12CC3, `set3` 0x14D1C, `set4` 0x15CC3 (lobby), `set5` 0x16B7E, `set6` 0x188C9.
-- Level map offsets: `map_LevelMapOffset` in `../superkof-re/src/pascal/MONKEY.INC`. The extractor needs only `MONKEY.RSC`, not the EXE.
+- Level map offsets: `map_LevelMapOffset` in `../superkof-re/src/MONKEY.INC`. The extractor needs only `MONKEY.RSC`, not the EXE.
 - Level files: 10 lines, one per map row from the top; two-digit lower-case hex tile numbers separated by single spaces; LF endings.
 - Lobby copies: tiles 1..0x1C copied to 0x1D with selectors (3,2,1,4), then to 0x39 with (1,2,1,4), giving 85 tiles.
 - Recoloured sprites, as `dst: src (selectors)`: 33: 7 (1,1,3,4); 34: 9 (2,1,3,4); 35: 10 (0,2,3,4); 36: 11 (0,2,3,4); 37: 24 (2,1,3,4); 38: 7 (1,3,2,2); 39: 32 (1,2,3,2); 40: 17 (255,2,3,4); 41: 1 (1,2,3,2); 42: 3 (2,1,3,4); 43: 3 (1,2,1,4).

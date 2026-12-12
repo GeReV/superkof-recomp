@@ -45,6 +45,27 @@ void obj_spawn(struct game *g, int x, int y, uint8_t frame, uint8_t sprite, enum
     object->aux = 0;
 }
 
+struct object *obj_spawn_in_play(struct game *g, int x, int y, uint8_t frame, uint8_t sprite, enum object_kind kind,
+                                 uint8_t hp)
+{
+    if (g->object_count >= SPAWN_LIMIT) {
+        return NULL;
+    }
+    obj_spawn(g, x, y, frame, sprite, kind, hp);
+    return &g->objects[g->object_count];
+}
+
+void obj_start_dying(struct object *object, uint8_t first_frame)
+{
+    object->frame = first_frame;
+    object->kind = KIND_DYING;
+}
+
+int direction_to(int value, int target)
+{
+    return (target > value) - (target < value);
+}
+
 void obj_delete(struct game *g, int index)
 {
     if (g->object_count <= PLAYER) {
@@ -115,6 +136,11 @@ void obj_move_y_collide(struct game *g, struct object *object)
         }
     }
     object->y = (int16_t)(object->y + object->dy);
+}
+
+bool obj_is_on_ground(const struct object *object)
+{
+    return object->ground_class == CLASS_SOLID || object->ground_class == CLASS_PLATFORM;
 }
 
 /* obj_ProbeGround, EMONKEY 1000:05dd */

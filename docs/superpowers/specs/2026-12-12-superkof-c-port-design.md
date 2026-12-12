@@ -2,7 +2,7 @@
 
 Status: approved (2026-12-12).
 
-Source of truth: `../superkof-re` (`src/pascal`, `docs/PROGRAM.md`, `symbols/`), whose Pascal rebuilds the original
+Source of truth: `../superkof-re` (`src`, `docs/PROGRAM.md`, `symbols/`), whose Pascal rebuilds the original
 executables byte for byte. Structural reference: `../fable5-retro-greenfield` (Bumpy), for its game/host split.
 
 Choices are marked **[decided]** (the owner's) or **[call]** (the author's, open to correction).

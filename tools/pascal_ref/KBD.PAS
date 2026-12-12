@@ -1,6 +1,6 @@
 unit Kbd;
 { Stand-in for the game's keyboard unit, used only by tools/pascal_trace: keys come from SCRIPT.TXT, not from the
-  keyboard. The ring and KeyDown behave as in the original. Script format: see docs/superpowers/plans, stage 2. }
+  keyboard. The ring and KeyDown behave as in the original. Script format: see tests/traces/README.md. }
 {$S-}
 interface
 
@@ -11,6 +11,7 @@ var
 
 function KeyPressed: Boolean;
 procedure Flush;
+{ Where the original waits for a key, this dumps the shown page and answers at once. }
 function ReadScan: Byte;
 procedure Uninstall;
 { Starts the next update. }
@@ -20,6 +21,8 @@ function NextCommand(var Cmd: Char; var A, B, C: Integer): Boolean;
 procedure DumpPage(Page: Byte);
 
 implementation
+
+uses Ega;
 
 const
   NoBufferSet: set of Byte = [29, 42, 54, 56, 58, 69, 70];
@@ -98,13 +101,18 @@ begin
     if RingRead > 16 then
       RingRead := 1;
   end
-  else if WaitRead <> WaitWrite then
-  begin
-    ReadScan := Waits[WaitRead];
-    WaitRead := (WaitRead + 1) mod 64;
-  end
   else
-    ReadScan := 28;
+  begin
+    DumpPage(Ega.ShownPage);
+
+    if WaitRead <> WaitWrite then
+    begin
+      ReadScan := Waits[WaitRead];
+      WaitRead := (WaitRead + 1) mod 64;
+    end
+    else
+      ReadScan := 28;
+  end;
 end;
 
 procedure Uninstall;

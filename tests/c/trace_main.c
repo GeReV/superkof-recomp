@@ -180,6 +180,11 @@ static void give_item(struct game *g, int item)
     }
 }
 
+static void dump_page(struct runner *runner, const struct game *g)
+{
+    fwrite(render_shown_pixels(&g->renderer), 1, SCREEN_W * SCREEN_H, runner->pixels);
+}
+
 static void set_value(struct game *g, int what, int b, int c)
 {
     switch (what) {
@@ -237,7 +242,7 @@ static bool run_command(struct runner *runner, struct game *g, const struct comm
         set_value(g, command->a, command->b, command->c);
         return false;
     case 'P':
-        fwrite(render_shown_pixels(&g->renderer), 1, SCREEN_W * SCREEN_H, runner->pixels);
+        dump_page(runner, g);
         return false;
     case 'E':
         finish(runner);
@@ -272,6 +277,7 @@ static void before_key_wait(struct game *g, void *context)
     if (keys_pending(&g->keys)) {
         return;
     }
+    dump_page(runner, g);
     if (runner->answer_read != runner->answer_write) {
         key = runner->answers[runner->answer_read++ % WAIT_QUEUE_SIZE];
     }

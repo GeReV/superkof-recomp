@@ -1,4 +1,5 @@
 """The trace tools, and the C game compared with the original Pascal, update by update."""
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -90,6 +91,9 @@ def test_planar_pages_decode(tmp_path):
 
 
 def reference(script, out, *options):
+    score = script.with_suffix(".score")
+    if score.exists():
+        options = (*options, "--score", score)
     result = run_tool("pascal_trace", script, "--out", out, *options)
     if result.returncode == 3:
         pytest.skip(result.stderr.strip())
@@ -108,17 +112,17 @@ def test_reference_is_deterministic(tmp_path):
     assert level.read(records[-1]) == 2
 
 
-MATCHED = ["title"]
-
-
-@pytest.mark.parametrize("name", MATCHED)
-def test_trace_matches(name, assets, tmp_path):
-    script = TRACES / f"{name}.txt"
+@pytest.mark.parametrize("script", sorted(TRACES.glob("*.txt")), ids=lambda p: p.stem)
+def test_trace_matches(script, assets, tmp_path):
     ref = reference(script, tmp_path / "ref")
     ours = tmp_path / "ours"
     ours.mkdir()
+    if script.with_suffix(".score").exists():
+        shutil.copyfile(script.with_suffix(".score"), ours / "SCORE.DAT")
     result = subprocess.run([str(program("trace_main")), str(script), str(assets), str(ours)], capture_output=True,
                             text=True, timeout=120)
     assert result.returncode == 0, result.stderr
     compared = run_tool("trace_compare", ref, ours)
     assert compared.returncode == 0, compared.stdout + compared.stderr
+    if (ref / "SCORE.DAT").exists():
+        assert (ours / "SCORE.DAT").read_bytes() == (ref / "SCORE.DAT").read_bytes()
