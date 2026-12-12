@@ -11,6 +11,7 @@
 #include <SDL3/SDL_main.h>
 #endif
 
+#include "app/find_assets.h"
 #include "game/hud.h"
 #include "game/level_data.h"
 #include "host/host.h"
@@ -26,46 +27,6 @@ struct view {
     unsigned frame_counter;
     bool quit;
 };
-
-static bool has_manifest(const char *directory)
-{
-    char path[MAX_TEXT];
-    int length = snprintf(path, sizeof path, "%s/manifest.jsn", directory);
-    FILE *file = length > 0 && length < MAX_TEXT ? fopen(path, "rb") : NULL;
-    if (file == NULL) {
-        return false;
-    }
-    fclose(file);
-    return true;
-}
-
-/* Looks for the assets folder in the current folder, beside the program, and up to two folders above the program, which
- * is where it is for build/ and build/Release/. Returns NULL if there is none. */
-static const char *find_assets(void)
-{
-    static const char *const near_program[] = {"assets", "../assets", "../../assets"};
-    static char path[MAX_TEXT];
-    if (has_manifest("assets")) {
-        return "assets";
-    }
-    for (size_t i = 0; i < sizeof near_program / sizeof near_program[0]; i++) {
-        int length = snprintf(path, sizeof path, "%s%s", host_program_directory(), near_program[i]);
-        if (length > 0 && length < MAX_TEXT && has_manifest(path)) {
-            return path;
-        }
-    }
-    return NULL;
-}
-
-static void show_no_assets(void)
-{
-    char message[MAX_TEXT * 2];
-    snprintf(message, sizeof message,
-             "There is no assets folder in the current folder, nor in or up to two folders above\n%s\n\n"
-             "Run tools/extract_assets to create it from your MONKEY.RSC, or name one with --assets DIR.",
-             host_program_directory());
-    host_show_error(message);
-}
 
 static bool parse_level(const char *text, int *level)
 {
@@ -181,7 +142,6 @@ int main(int argc, char **argv)
         assets_directory = find_assets();
     }
     if (assets_directory == NULL) {
-        show_no_assets();
         return 1;
     }
 

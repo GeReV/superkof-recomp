@@ -1,0 +1,61 @@
+"""How superkof starts. What happens in the game itself is compared in test_traces.py."""
+import json
+import os
+import shutil
+import subprocess
+
+import pytest
+
+import built
+
+ENVIRONMENT = {**os.environ, "SDL_VIDEO_DRIVER": "dummy"}
+
+
+def run_game(folder, *args):
+    return subprocess.run([str(built.program("superkof")), *map(str, args)], cwd=folder, capture_output=True, text=True,
+                          timeout=30, env=ENVIRONMENT)
+
+
+def test_message_without_assets_says_where_it_looked(tmp_path):
+    game = tmp_path / "alone" / built.program("superkof").name
+    game.parent.mkdir()
+    shutil.copy2(built.program("superkof"), game)
+    for library in built.program("superkof").parent.glob("SDL3*.dll"):
+        shutil.copy2(library, game.parent)
+    result = subprocess.run([str(game)], cwd=tmp_path, capture_output=True, text=True, timeout=30, env=ENVIRONMENT)
+    assert result.returncode == 1
+    assert str(game.parent) in result.stderr
+    assert "extract_assets" in result.stderr
+
+
+@pytest.mark.parametrize("arguments", [["--fast"], ["--assets"], ["extra"]])
+def test_unknown_arguments_show_the_usage(tmp_path, arguments):
+    result = run_game(tmp_path, *arguments)
+    assert result.returncode == 2
+    assert "usage: superkof [--assets DIR]" in result.stderr
+
+
+def test_refuses_a_sprite_that_lost_a_frame(tmp_path, assets):
+    copy = tmp_path / "assets"
+    shutil.copytree(assets, copy)
+    manifest = json.loads((copy / "manifest.jsn").read_text())
+    manifest["sprites"][17]["frames"].pop()
+    (copy / "manifest.jsn").write_text(json.dumps(manifest))
+    result = run_game(tmp_path, "--assets", copy)
+    assert result.returncode == 1
+    assert "spr17" in result.stderr
+
+
+def test_runs_until_it_is_closed(tmp_path, assets):
+    game = subprocess.Popen([str(built.program("superkof")), "--assets", str(assets)], cwd=tmp_path, env=ENVIRONMENT,
+                            stderr=subprocess.PIPE, text=True)
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            game.communicate(timeout=3)
+        if os.name == "posix":  # SDL turns the signal into the event that closing the window gives
+            game.terminate()
+            _, errors = game.communicate(timeout=10)
+            assert (game.returncode, errors) == (0, "")
+    finally:
+        game.kill()
+        game.communicate()

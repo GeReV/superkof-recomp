@@ -4,8 +4,8 @@ A reimplementation in C of **Super Kof** (Hebrew for "Super Monkey"), a 1991 MS-
 Aharoni, published by BUG Multisystem Ltd. It follows the byte-exact Pascal reconstruction in the `superkof-re`
 project, and is meant to run on Linux, Windows, macOS and 32-bit DOS.
 
-**Status: stage 1.** The original art can be extracted, edited and viewed, level by level. There is no game to play
-yet. See `docs/superpowers/specs/` for the design and `docs/superpowers/plans/` for the plans.
+**Status: stage 2.** The whole game can be played, without sound. It behaves like the original, update by update; the few
+deliberate differences are in `docs/DEVIATIONS.md`. Sound, the DOS build and smooth motion come next. See `docs/superpowers/specs/` for the design and `docs/superpowers/plans/` for the plans.
 
 No game files are included. You need `MONKEY.RSC` from your own copy of the game, with this sha256:
 `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f`
@@ -40,6 +40,32 @@ cmake --build build --config Release
 
 Build in a separate folder for each system: a `build/` made under WSL cannot be reused by Windows.
 
+## Play
+
+```sh
+build/superkof                   # Visual Studio: build\Release\superkof.exe
+build/superkof --assets DIR
+```
+
+| key | effect |
+|---|---|
+| Left, Right | walk |
+| Up | jump; hold it to jump higher |
+| Down | go through a door |
+| Space | shoot sideways (needs the fireball) |
+| 5 on the number pad | shoot upwards (needs the fireball) |
+| M | hurt every enemy in the level (needs the scroll) |
+| F1 | help |
+| Ctrl+P | pause until the next key |
+| Ctrl+S | sound on and off |
+| Ctrl+Q | back to the lobby, which ends the game; in the lobby: leave the program |
+
+After a high score, the letter keys type your name in Hebrew, as on an Israeli keyboard. High scores are kept in
+`score.dat` in the folder you start the game from. The file has the original's format.
+
+The program looks for `assets/` in the current folder, then beside itself and up to two folders above itself, so it
+finds the project's `assets/` from `build\Release` too.
+
 ## Look at the levels
 
 ```sh
@@ -48,14 +74,14 @@ build/superkof_view 5            # start at level 5
 build/superkof_view --assets DIR
 ```
 
-Left and Right scroll, Up and Down change level, Esc quits. The program looks for `assets/` in the current folder,
-then beside itself and up to two folders above itself, so it finds the project's `assets/` from `build\Release` too.
+Left and Right scroll, Up and Down change level, Esc quits.
 
 ## Edit the art
 
 Edit any PNG in `assets/` and restart. Any kind of PNG will load, under these rules:
 
 - Pixels are fully opaque or fully transparent, nothing in between.
+- Every sprite keeps its number of frames, and every tile set its number of tiles: the animations time the game.
 - All images together use at most 255 different colours, the original 16 included.
 - `manifest.jsn` says where each frame is in its sheet (`x`, `y`, `w`, `h`). `cols` and `rows` are the size used for
   collisions, so larger art does not change the game. `dx` and `dy` shift where a frame is drawn, in pixels.
@@ -67,7 +93,7 @@ If something is wrong, the program names the file and the problem.
 
 ```sh
 make test         # everything; tests that need MONKEY.RSC skip without it
-make test-asan    # the C tests under sanitizers
+make test-asan    # the C tests and the key scripts under sanitizers
 make dos-check    # compile the shared code with Open Watcom for 32-bit DOS
 ```
 
