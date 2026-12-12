@@ -254,10 +254,12 @@ static void test_missing_frames_are_empty(void)
 {
     start();
     CHECK(game_sprite_frame(&g, 3, 1) == &g.assets->sprites[3].frames[0]);
-    CHECK(game_sprite_frame(&g, 3, 0)->view.width == 0);
-    CHECK(game_sprite_frame(&g, 3, 9)->cols == 0);
-    CHECK(game_sprite_frame(&g, 3, 255)->rows == 0);
-    CHECK(game_sprite_frame(&g, 200, 1)->rows == 0);
+
+    const struct sprite_frame *empty = game_sprite_frame(&g, 200, 1);
+    CHECK(empty->view.width == 0 && empty->cols == 0 && empty->rows == 0);
+    CHECK(game_sprite_frame(&g, 3, 0) == empty);
+    CHECK(game_sprite_frame(&g, 3, 9) == empty);
+    CHECK(game_sprite_frame(&g, 3, 255) == empty);
 }
 
 static void test_check_assets(void)
