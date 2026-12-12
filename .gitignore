@@ -1,0 +1,10 @@
+# Extracted game art, original files, toolchains and build output never go into git.
+/assets/
+/orig/
+/build/
+/toolchain/
+/local.mk
+__pycache__/
+.pytest_cache/
+.claude/
+.superpowers/
