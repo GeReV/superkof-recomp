@@ -1,4 +1,3 @@
-#define SDL_MAIN_HANDLED
 #include "host/sdl/scan_codes.h"
 #include "tests/c/check.h"
 
@@ -57,7 +56,7 @@ static void test_keys_the_pc_lacked(void)
     CHECK(scan_code_from_sdl(SDL_SCANCODE_F11) == 0);
     CHECK(scan_code_from_sdl(SDL_SCANCODE_LGUI) == 0);
     CHECK(scan_code_from_sdl(SDL_SCANCODE_UNKNOWN) == 0);
-    for (int code = 0; code < SDL_NUM_SCANCODES; code++) {
+    for (int code = 0; code < SDL_SCANCODE_COUNT; code++) {
         CHECK(scan_code_from_sdl((SDL_Scancode)code) <= 83);
     }
 }

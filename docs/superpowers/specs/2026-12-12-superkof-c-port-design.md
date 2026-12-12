@@ -122,7 +122,7 @@ builds then fire at the same rate whatever the player's settings. Scripts on the
 and timer interrupts, PC speaker. Needs a 386 with VGA. All vectors, the timer rate and text mode are restored on
 every exit, errors included.
 
-**SDL host:** SDL2, for Linux, Windows and macOS [decided]. Linux (under WSL) and Windows are tested by the owner. macOS
+**SDL host:** SDL3, for Linux, Windows and macOS [decided]. Linux (under WSL) and Windows are tested by the owner. macOS
 is supported by the code and build files but untested, and the README says so [decided]. No host code may assume one
 of these systems: paths, line endings and the program's entry point go through SDL or standard C. Resizable window,
 sharp pixels, original 4:3 shape [call]. Keys are taken by physical position, so the Hebrew name entry works on any

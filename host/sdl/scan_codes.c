@@ -1,6 +1,6 @@
 #include "host/sdl/scan_codes.h"
 
-static const uint8_t codes[SDL_NUM_SCANCODES] = {
+static const uint8_t codes[SDL_SCANCODE_COUNT] = {
     [SDL_SCANCODE_ESCAPE] = 1,
     [SDL_SCANCODE_1] = 2, [SDL_SCANCODE_2] = 3, [SDL_SCANCODE_3] = 4, [SDL_SCANCODE_4] = 5, [SDL_SCANCODE_5] = 6,
     [SDL_SCANCODE_6] = 7, [SDL_SCANCODE_7] = 8, [SDL_SCANCODE_8] = 9, [SDL_SCANCODE_9] = 10, [SDL_SCANCODE_0] = 11,
@@ -32,5 +32,5 @@ static const uint8_t codes[SDL_NUM_SCANCODES] = {
 
 uint8_t scan_code_from_sdl(SDL_Scancode code)
 {
-    return (int)code >= 0 && code < SDL_NUM_SCANCODES ? codes[code] : 0;
+    return (int)code >= 0 && code < SDL_SCANCODE_COUNT ? codes[code] : 0;
 }

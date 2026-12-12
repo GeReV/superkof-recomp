@@ -76,30 +76,26 @@ add_executable(dump_tool tests/c/dump_tool.c)
 target_link_libraries(dump_tool PRIVATE superkof_shared)
 superkof_set_warnings(dump_tool)
 
-# SDL2: the installed one if there is one, else built from source and linked statically.
-find_package(SDL2 CONFIG QUIET)
-if(NOT SDL2_FOUND)
-  message(STATUS "SDL2 not installed: downloading it")
+# SDL3: the installed one if there is one, else built from source and linked statically.
+find_package(SDL3 3.2 CONFIG QUIET)
+if(NOT SDL3_FOUND)
+  message(STATUS "SDL3 not installed: downloading it")
   include(FetchContent)
   set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-  set(SDL_TEST OFF CACHE BOOL "" FORCE)
-  FetchContent_Declare(SDL2 GIT_REPOSITORY https://github.com/libsdl-org/SDL.git GIT_TAG release-2.30.0
+  set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+  # X11 extras the game has no use for; without their headers SDL would refuse to configure.
+  set(SDL_X11_XSCRNSAVER OFF CACHE BOOL "" FORCE)
+  set(SDL_X11_XTEST OFF CACHE BOOL "" FORCE)
+  FetchContent_Declare(SDL3 GIT_REPOSITORY https://github.com/libsdl-org/SDL.git GIT_TAG release-3.4.22
     GIT_SHALLOW TRUE)
-  FetchContent_MakeAvailable(SDL2)
-endif()
-if(TARGET SDL2::SDL2)
-  set(superkof_sdl SDL2::SDL2)
-else()
-  set(superkof_sdl SDL2::SDL2-static)
+  FetchContent_MakeAvailable(SDL3)
 endif()
 
 superkof_add_test(test_scan_codes tests/c/test_scan_codes.c host/sdl/scan_codes.c)
-target_link_libraries(test_scan_codes PRIVATE ${superkof_sdl})
+target_link_libraries(test_scan_codes PRIVATE SDL3::SDL3)
 
 add_executable(superkof_view viewer/main.c host/sdl/host_sdl.c host/sdl/scan_codes.c)
 target_compile_definitions(superkof_view PRIVATE SUPERKOF_USE_SDL_MAIN)
-if(TARGET SDL2::SDL2main)
-  target_link_libraries(superkof_view PRIVATE SDL2::SDL2main)
-endif()
-target_link_libraries(superkof_view PRIVATE superkof_shared ${superkof_sdl})
+target_link_libraries(superkof_view PRIVATE superkof_shared SDL3::SDL3)
 superkof_set_warnings(superkof_view)

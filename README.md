@@ -24,7 +24,7 @@ including any edits you made in it.
 
 ## Build
 
-You need CMake 3.16 or later and a C compiler. An installed SDL2 is used if there is one; otherwise CMake downloads
+You need CMake 3.16 or later and a C compiler. An installed SDL3 is used if there is one; otherwise CMake downloads
 and builds it, which also needs git.
 
 ```sh

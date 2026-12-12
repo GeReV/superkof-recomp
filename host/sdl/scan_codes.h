@@ -2,7 +2,7 @@
 #ifndef SUPERKOF_HOST_SDL_SCAN_CODES_H
 #define SUPERKOF_HOST_SDL_SCAN_CODES_H
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <stdint.h>
 
 /* Keys are taken by position, not by letter. Returns 0 for keys an 83-key keyboard lacks. */

@@ -8,7 +8,7 @@
 #include <string.h>
 
 #ifdef SUPERKOF_USE_SDL_MAIN
-#include <SDL_main.h>
+#include <SDL3/SDL_main.h>
 #endif
 
 #include "game/hud.h"
