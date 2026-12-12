@@ -22,3 +22,6 @@ first, then that update's commands take effect. `#` lines are not allowed: the P
 
 `levelNN.txt` are random play, made by `tools/make_trace_script --seed N --level N --updates 2000` with five `--spot`s
 in the level (level 2 uses seed 102: with seed 2 the player soon leaves through the lobby's way out).
+
+`tests/tools/test_trace_coverage.py` names what no script reaches: a level, a kind of object, a death, an item.
+`chase`, `dropper`, `extras` and `shots` exist for rare cases that the others miss.
