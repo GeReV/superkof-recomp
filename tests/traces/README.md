@@ -19,3 +19,6 @@ first, then that update's commands take effect. `#` lines are not allowed: the P
 | `S 7 n`, `S 8 n` | invincibility timer, super-jump timer |
 | `P` | dump the shown page; every key wait dumps it too |
 | `E` | end |
+
+`levelNN.txt` are random play, made by `tools/make_trace_script --seed N --level N --updates 2000` with five `--spot`s
+in the level (level 2 uses seed 102: with seed 2 the player soon leaves through the lobby's way out).

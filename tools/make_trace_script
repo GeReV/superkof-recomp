@@ -1,0 +1,84 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+# make_trace_script: print a key script of random play in one level, for tests/traces/.
+#
+# Why it exists: hand-written scripts test what their author thought of. Random play meets odd combinations, and the
+# original game says what is right. The same arguments always give the same script.
+#
+# Usage: tools/make_trace_script --seed N --level L --updates N --spot X,Y [--spot X,Y]... > tests/traces/NAME.txt
+#   The player starts at the first spot and is moved to the next one after an equal share of the updates. Good spots
+#   are free places above solid ground. X counts 8-pixel columns, Y pixels.
+# Exit codes: 0 done, 2 usage.
+import argparse
+import random
+import sys
+
+ENTER, M, SPACE, F1, UP, LEFT, PAD5, RIGHT, DOWN = 28, 50, 57, 59, 72, 75, 76, 77, 80
+FIRST_ROOM_UPDATE = 12
+
+
+class Keys:
+    """Writes key changes, only where something changes."""
+
+    def __init__(self, lines: list[str]):
+        self.lines, self.down = lines, set()
+
+    def hold(self, update: int, key: int, down: bool) -> None:
+        if down != (key in self.down):
+            self.lines.append(f"{update} {'D' if down else 'U'} {key}")
+            (self.down.add if down else self.down.discard)(key)
+
+
+def make_script(seed: int, level: int, updates: int, spots: list[tuple[int, int]]) -> list[str]:
+    rng = random.Random(seed)
+    lines = [str(seed), f"10 D {ENTER}", f"11 U {ENTER}"]
+    keys = Keys(lines)
+    stay = max(1, updates // len(spots))
+    walk_until = jump_until = 0
+    last = FIRST_ROOM_UPDATE + updates
+    for update in range(FIRST_ROOM_UPDATE, last):
+        played = update - FIRST_ROOM_UPDATE
+        if played % stay == 0 and played // stay < len(spots):
+            x, y = spots[played // stay]
+            lines.append(f"{update} G {level} {x} {y}")
+        if played % 50 == 1:  # keep the player alive, armed and away from the end of the game
+            lines += [f"{update} S 1 5", f"{update} S 3 1 10", f"{update} S 4 2"]
+        if played % 400 == 201:
+            lines.append(f"{update} S 4 5")
+        if update >= walk_until:
+            walk_until = update + rng.randint(2, 18)
+            direction = rng.choices((RIGHT, LEFT, None), (55, 28, 17))[0]
+            keys.hold(update, RIGHT, direction == RIGHT)
+            keys.hold(update, LEFT, direction == LEFT)
+        if update >= jump_until:
+            jump = rng.random() < 0.12
+            keys.hold(update, UP, jump)
+            jump_until = update + (rng.randint(1, 10) if jump else 1)
+        for key, chance in ((SPACE, 0.2), (PAD5, 0.07), (M, 0.01), (DOWN, 0.03), (F1, 0.002)):
+            keys.hold(update, key, rng.random() < chance)
+        if played % 100 == 99:
+            lines.append(f"{update} P")
+    return [*lines, f"{last} E"]
+
+
+def spot(text: str) -> tuple[int, int]:
+    x, y = text.split(",")
+    return int(x), int(y)
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="make_trace_script", description="Print a key script of random play.")
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--level", type=int, required=True, choices=range(2, 21), metavar="2..20")
+    ap.add_argument("--updates", type=int, required=True)
+    ap.add_argument("--spot", type=spot, action="append", required=True, metavar="X,Y")
+    args = ap.parse_args(argv)
+    print("\n".join(make_script(args.seed, args.level, args.updates, args.spot)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,7 +1,7 @@
 # Super Kof in C. See README.md.
 #   make build       native build into build/
 #   make test        all tests (those that need MONKEY.RSC skip without it)
-#   make test-asan   the C tests under the address and undefined-behaviour sanitizers
+#   make test-asan   the C tests and the key scripts under the address and undefined-behaviour sanitizers
 #   make assets      extract MONKEY.RSC into assets/
 #   make dos-check   compile the shared code with Open Watcom for 32-bit DOS
 # Settings such as WATCOM and SUPERKOF_RSC can go into local.mk, which git ignores.
@@ -30,6 +30,7 @@ test-asan:
 	cmake -S . -B build/asan -DSUPERKOF_SANITIZE=ON
 	cmake --build build/asan -j
 	ctest --test-dir build/asan --output-on-failure
+	SUPERKOF_BUILD="$(CURDIR)/build/asan" uv run --with pytest pytest tests/tools/test_traces.py -q -p no:cacheprovider
 
 assets:
 	tools/extract_assets --rsc "$(SUPERKOF_RSC)"
