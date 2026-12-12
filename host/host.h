@@ -1,0 +1,36 @@
+/* host.h: all that the game knows about the machine it runs on. */
+#ifndef SUPERKOF_HOST_HOST_H
+#define SUPERKOF_HOST_HOST_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+enum host_event_type { HOST_EVENT_KEY_DOWN, HOST_EVENT_KEY_UP, HOST_EVENT_QUIT };
+
+struct host_event {
+    enum host_event_type type;
+    uint8_t scan_code; /* PC set 1, for key events. Hosts never send repeats. */
+};
+
+/* Opens the screen. On failure returns false and fills error. */
+bool host_init(const char *title, char *error, size_t error_size);
+void host_shutdown(void);
+
+/* Shows a 320x200 image of colour numbers. */
+void host_present(const uint8_t *pixels, const uint8_t rgb[256][3]);
+
+/* Takes the next event; false when none is waiting. */
+bool host_poll_event(struct host_event *event);
+
+/* Milliseconds since some fixed moment; wraps around. */
+uint32_t host_time_ms(void);
+void host_sleep_ms(unsigned ms);
+
+/* The program's own folder, ending in a separator, or "" if unknown. Works before host_init. */
+const char *host_program_directory(void);
+
+/* Tells the user about a fatal problem. Works before host_init. */
+void host_show_error(const char *message);
+
+#endif
