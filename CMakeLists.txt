@@ -23,6 +23,10 @@ function(superkof_set_warnings target)
     target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
   else()
     target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
+    if(CMAKE_C_COMPILER_ID STREQUAL GNU)
+      # Messages are cut to fit their buffer on purpose.
+      target_compile_options(${target} PRIVATE -Wno-format-truncation)
+    endif()
   endif()
 endfunction()
 
@@ -49,3 +53,15 @@ function(superkof_add_test name)
 endfunction()
 
 superkof_add_test(test_palette tests/c/test_palette.c)
+
+# The loader tests use small asset folders written by a Python script; without Python they are left out.
+find_package(Python3 3.11 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME make_fixtures
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/tools/make_fixture.py ${CMAKE_BINARY_DIR}/fixtures)
+  set_tests_properties(make_fixtures PROPERTIES FIXTURES_SETUP asset_fixtures)
+  superkof_add_test(test_assets tests/c/test_assets.c)
+  set_tests_properties(test_assets PROPERTIES FIXTURES_REQUIRED asset_fixtures)
+else()
+  message(WARNING "Python 3.11 not found: the asset loader tests are left out")
+endif()
