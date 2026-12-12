@@ -52,10 +52,10 @@ def test_projectiles_and_digits_match_reference(assets, manifest):
     projectiles, digits = manifest["projectiles"], manifest["digits"]
     assert (len(projectiles["frames"]), len(digits["frames"])) == (6, 10)
     for index, frame in enumerate(projectiles["frames"]):
-        expected = ref.masked_image(ref.image_offsets()[0][index])
+        expected = ref.projectile(index)
         assert frame_pixels(assets / projectiles["file"], frame) == rgba(expected)
     for index, frame in enumerate(digits["frames"]):
-        assert frame_pixels(assets / digits["file"], frame) == rgba(ref.decode(0x1B + 128 * index, 2, 16))
+        assert frame_pixels(assets / digits["file"], frame) == rgba(ref.digit(index))
 
 
 def test_every_tile_frame_matches_reference(assets, manifest):

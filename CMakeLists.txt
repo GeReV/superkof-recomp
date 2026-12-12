@@ -66,3 +66,7 @@ if(Python3_Interpreter_FOUND)
 else()
   message(WARNING "Python 3.11 not found: the asset loader tests are left out")
 endif()
+
+add_executable(dump_tool tests/c/dump_tool.c)
+target_link_libraries(dump_tool PRIVATE superkof_shared)
+superkof_set_warnings(dump_tool)

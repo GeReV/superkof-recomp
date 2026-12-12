@@ -135,3 +135,11 @@ def level(number: int) -> list[list[int]]:
     """10 rows of tile numbers; `number` is 1..20."""
     at = MAP_OFFSETS[number - 1]
     return [[rsc()[at + 2 + 10 * col + row] for col in range(word(at))] for row in range(10)]
+
+
+def projectile(number: int):
+    return masked_image(image_offsets()[0][number])
+
+
+def digit(number: int):
+    return decode(0x1B + 128 * number, 2, 16)
