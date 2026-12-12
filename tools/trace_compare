@@ -1,0 +1,68 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+# trace_compare: report the first difference between a reference trace and the C game's trace.
+#
+# Usage: tools/trace_compare REF_DIR C_DIR
+#   REF_DIR  written by tools/pascal_trace     C_DIR  written by trace_main
+# Exit codes: 0 same, 1 different, 2 usage or unreadable files.
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import trace_format as tf  # noqa: E402
+
+PLACES = {0: "room", 1: "title"}
+
+
+def compare_states(ref: list[bytes], ours: list[bytes]) -> str | None:
+    compared = [f for f in tf.fields() if f.compared]
+    level = next(f for f in compared if f.name == "level")
+    for update, (a, b) in enumerate(zip(ref, ours), 1):
+        if a == b:
+            continue
+        lines = [f"  {f.name}: original {f.read(a)}, C {f.read(b)}" for f in compared if f.read(a) != f.read(b)]
+        if lines:
+            where = f"{PLACES.get(a[0], a[0])}, level {level.read(a)}"
+            return "\n".join([f"first difference at update {update} ({where}):", *lines])
+    if len(ref) != len(ours):
+        return f"lengths differ: original {len(ref)} updates, C {len(ours)}"
+    return None
+
+
+def compare_pages(ref: list[bytes], ours: list[bytes]) -> str | None:
+    for number, (a, b) in enumerate(zip(ref, ours), 1):
+        if a != b:
+            wrong = [i for i in range(tf.PAGE_PIXELS) if a[i] != b[i]]
+            x, y = wrong[0] % 320, wrong[0] // 320
+            return (f"page {number} differs in {len(wrong)} pixels, first at x {x}, y {y}: "
+                    f"original colour {a[wrong[0]]}, C {b[wrong[0]]}")
+    if len(ref) != len(ours):
+        return f"page counts differ: original {len(ref)}, C {len(ours)}"
+    return None
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or argv[0].startswith("-"):
+        print("usage: tools/trace_compare REF_DIR C_DIR", file=sys.stderr)
+        return 0 if argv in (["-h"], ["--help"]) else 2
+    ref, ours = map(Path, argv)
+    try:
+        states = tf.records(ref / "STATE.BIN"), tf.records(ours / "STATE.BIN")
+        pages = tf.pages(ref / "PIX.BIN", planar=True), tf.pages(ours / "PIX.BIN", planar=False)
+    except (OSError, ValueError) as e:
+        print(f"trace_compare: {e}", file=sys.stderr)
+        return 2
+    problem = compare_states(*states) or compare_pages(*pages)
+    if problem:
+        print(problem)
+        return 1
+    print(f"same: {len(states[0])} updates, {len(pages[0])} pages")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

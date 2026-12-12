@@ -1,0 +1,173 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+# pascal_trace: play a key script on the original game and record its state after every update.
+#
+# Why it exists: the C game must match the original exactly. This builds a copy of the Pascal sources from superkof-re,
+# in this project's build/ folder, whose keys come from a script, whose random seed is fixed, and which neither waits
+# nor makes sound. It runs unattended in DOSBox-X. superkof-re itself is only read.
+#
+# Usage: tools/pascal_trace SCRIPT --out DIR [--score FILE] [--no-cache]
+#   Writes STATE.BIN, PIX.BIN and, if the game saved scores, SCORE.DAT into DIR.
+#   --score FILE   the score.dat to start with (default: none)
+#   --no-cache     run even if build/traces/ref/ has this result already
+#   SUPERKOF_RE names the superkof-re folder (default ../superkof-re).
+# Exit codes: 0 done, 1 build or run failed, 2 usage, 3 superkof-re or its tools are missing.
+import argparse
+import hashlib
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REF = ROOT / "tools" / "pascal_ref"
+RE = Path(os.environ.get("SUPERKOF_RE") or ROOT.parent / "superkof-re").resolve()
+DOSBOX = RE / "toolchain" / "dosbox-x" / "dosbox-x"
+BUILD = ROOT / "build" / "pascal"
+CACHE = ROOT / "build" / "traces" / "ref"
+SOURCES = ["EMONKEY.PAS", "MONKEY.INC", "M1.INC", "M2.INC", "M3.INC", "M4.INC", "M5.INC", "EGA.PAS", "SOUND.PAS",
+           "RSC.PAS", "KBD.PAS"]
+RUN_SECONDS = 300
+RESULTS = ("STATE.BIN", "PIX.BIN", "SCORE.DAT")
+
+CLOCK_WAIT = """repeat
+    until Abs(Mem[$40:$6C] - game_LastBiosTick) >= 2;
+
+    game_LastBiosTick := Mem[$40:$6C];"""
+EDITS = {
+    "EMONKEY.PAS": [
+        ("  Randomize;\n", ""),
+        # The original starts with whatever was in memory; a trace must start the same way every time.
+        ("begin\n  Rsc.Open;",
+         "begin\n  FillChar(hs_File, Ofs(vid_PictureBuffer) + 4 - Ofs(hs_File), 0);\n  Rsc.Open;"),
+    ],
+    "MONKEY.INC": [("{$I M1.INC}", "{$I TRACE.INC}\n{$I M1.INC}")],
+    "M3.INC": [(CLOCK_WAIT, "TraceStep(1);")],
+    "M4.INC": [(CLOCK_WAIT, "TraceStep(0);\n\n    if trace_Leave then\n      Exit;")],
+}
+
+
+class TraceError(Exception):
+    pass
+
+
+def traced_sources() -> dict[str, str]:
+    texts = {n: (RE / "src/pascal" / n).read_bytes().decode("cp437").replace("\r\n", "\n") for n in SOURCES}
+    for name, edits in EDITS.items():
+        for old, new in edits:
+            if texts[name].count(old) != 1:
+                raise TraceError(f"{name} has changed: expected exactly one {old.splitlines()[0]!r}")
+            texts[name] = texts[name].replace(old, new)
+
+    # The stand-in keyboard unit keeps the original's two scan code tables.
+    start = texts["KBD.PAS"].index("const\n  { GLOBAL: EMONKEY 1a0e:045e")
+    tables = texts["KBD.PAS"][start:texts["KBD.PAS"].index("\nvar\n", start)]
+    texts["KBD.PAS"] = (REF / "KBD.PAS").read_text().replace("(*SCAN TABLES*)", tables)
+    texts["TRACE.INC"] = (REF / "TRACE.INC").read_text()
+    return texts
+
+
+def build(texts: dict[str, str]) -> Path:
+    """Compile the traced copy, unless the last build used the same sources. Returns the EXE."""
+    digest = hashlib.sha256(repr(sorted(texts.items())).encode()).hexdigest()
+    exe, stamp = BUILD / "out" / "EMONKEY.EXE", BUILD / "built-from"
+    if exe.exists() and stamp.exists() and stamp.read_text() == digest:
+        return exe
+    stamp.unlink(missing_ok=True)
+    shutil.rmtree(BUILD / "src", ignore_errors=True)
+    (BUILD / "src").mkdir(parents=True)
+    for name, text in texts.items():
+        (BUILD / "src" / name).write_bytes(text.replace("\n", "\r\n").encode("cp437"))
+    result = subprocess.run(
+        [sys.executable, str(RE / "scripts/pasbuild"), str(BUILD / "src/EMONKEY.PAS"), "--out", str(BUILD / "out")],
+        capture_output=True, text=True, timeout=400, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    if result.returncode != 0:
+        raise TraceError(f"the traced copy does not compile:\n{result.stderr.strip()}")
+    stamp.write_text(digest)
+    return exe
+
+
+def run_dos(folder: Path) -> None:
+    """Run EMONKEY.EXE in folder, unattended. Raises TraceError if it does not end by itself."""
+    (folder / "RUN.BAT").write_bytes(b"@ECHO OFF\r\nEMONKEY.EXE > OUT.TXT\r\nECHO done> DONE.TXT\r\nEXIT\r\n")
+    process = subprocess.Popen(
+        [str(DOSBOX), "-defaultconf", "-nopromptfolder", "-nogui", "-silent", "-set", "cycles=max", "-set",
+         "core=dynamic", "-c", f"mount c {folder}", "-c", "c:", "-c", "RUN.BAT"],
+        env={**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}, stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        process.wait(timeout=RUN_SECONDS)
+    except subprocess.TimeoutExpired:
+        raise TraceError(f"the game was still running after {RUN_SECONDS} s; does the script end with E?") from None
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+    if not (folder / "DONE.TXT").exists():
+        raise TraceError("DOSBox-X ended before the game did")
+    output = (folder / "OUT.TXT").read_bytes().decode("cp437").strip()
+    if "Runtime error" in output:
+        raise TraceError(f"the game stopped: {output}")
+
+
+def trace(script: Path, score: Path | None, use_cache: bool) -> Path:
+    texts = traced_sources()
+    rsc = RE / "orig" / "MONKEY.RSC"
+    digest = hashlib.sha256(repr(sorted(texts.items())).encode())
+    for part in (script.read_bytes(), score.read_bytes() if score else b"no scores", rsc.read_bytes()):
+        digest.update(hashlib.sha256(part).digest())
+    cached = CACHE / digest.hexdigest()[:24]
+    if use_cache and cached.is_dir():
+        return cached
+
+    exe = build(texts)
+    with tempfile.TemporaryDirectory(prefix="trace.") as name:
+        folder = Path(name)
+        shutil.copyfile(exe, folder / "EMONKEY.EXE")
+        shutil.copyfile(rsc, folder / "MONKEY.RSC")
+        (folder / "SCRIPT.TXT").write_bytes(script.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        if score:
+            shutil.copyfile(score, folder / "SCORE.DAT")
+        run_dos(folder)
+        CACHE.mkdir(parents=True, exist_ok=True)
+        fresh = Path(tempfile.mkdtemp(prefix="new.", dir=CACHE))
+        for result in RESULTS:
+            if (folder / result).exists():
+                shutil.copyfile(folder / result, fresh / result)
+    shutil.rmtree(cached, ignore_errors=True)
+    fresh.rename(cached)
+    return cached
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="pascal_trace", description="Record a key script played on the original game.")
+    ap.add_argument("script", type=Path)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--score", type=Path)
+    ap.add_argument("--no-cache", action="store_true")
+    args = ap.parse_args(argv)
+    for needed in (RE / "src/pascal/EMONKEY.PAS", RE / "scripts/pasbuild", RE / "orig/MONKEY.RSC", DOSBOX):
+        if not needed.exists():
+            print(f"pascal_trace: {needed} not found (set SUPERKOF_RE)", file=sys.stderr)
+            return 3
+    try:
+        result = trace(args.script, args.score, not args.no_cache)
+        args.out.mkdir(parents=True, exist_ok=True)
+        for name in RESULTS:
+            (args.out / name).unlink(missing_ok=True)
+            if (result / name).exists():
+                shutil.copyfile(result / name, args.out / name)
+    except (TraceError, OSError, subprocess.TimeoutExpired) as e:
+        print(f"pascal_trace: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

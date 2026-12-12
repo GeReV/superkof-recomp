@@ -71,8 +71,12 @@ make test-asan    # the C tests under sanitizers
 make dos-check    # compile the shared code with Open Watcom for 32-bit DOS
 ```
 
-`local.mk`, which git ignores, can set `SUPERKOF_RSC` (the path of `MONKEY.RSC`) and `WATCOM` (the Open Watcom
-folder).
+`local.mk`, which git ignores, can set `SUPERKOF_RSC` (the path of `MONKEY.RSC`), `WATCOM` (the Open Watcom folder)
+and `SUPERKOF_RE` (the `superkof-re` folder, by default beside this one).
+
+The trace tests compare the C game with the original, update by update. `tools/pascal_trace` plays a key script from
+`tests/traces/` on a copy of the Pascal game in DOSBox-X, and `tools/trace_compare` reports the first difference. They
+skip without `superkof-re` and its toolchain.
 
 ## Third-party code
 

@@ -9,6 +9,8 @@
 
 SUPERKOF_RSC ?= orig/MONKEY.RSC
 export SUPERKOF_RSC
+SUPERKOF_RE ?= ../superkof-re
+export SUPERKOF_RE
 
 WCC_FLAGS := -zq -bt=dos -za99 -i=.
 DOS_PROJECT_SOURCES := $(wildcard render/*.c game/*.c)
