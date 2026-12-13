@@ -7,6 +7,7 @@
 enum tune { TUNE_TITLE, TUNE_HIGH_SCORE, TUNE_VICTORY };
 
 /* Remembers an effect until the end of the update. A full queue drops it. */
+/* On a copy of the game that looks ahead (g->ahead), nothing here may be heard. */
 void sound_queue_effect(struct game *g, enum sound_effect effect);
 void sound_play_queued(struct game *g);
 

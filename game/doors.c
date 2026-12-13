@@ -35,7 +35,7 @@ void lvl_enter_door(struct game *g, int index)
         wait_ms(g, DOOR_STEP_MS);
     }
     if (door->aux == DOOR_QUIT) {
-        game_quit();
+        game_quit(g);
     }
 
     assert(door->aux >= 1 && door->aux <= WARP_COUNT);

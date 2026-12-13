@@ -4,12 +4,14 @@
  *
  * Writes OUT_DIR/STATE.BIN and OUT_DIR/PIX.BIN in the form tools/trace_format.py describes. The game saves its scores
  * in SCORE_FILE, by default OUT_DIR/SCORE.DAT. Scripts are the same as for tools/pascal_trace.
- * With --smooth it also draws pictures between the updates, and checks that each slide ends on the classic picture.
+ * With --smooth it also draws pictures between the updates, and checks that each slide ends on the classic picture. And
+ * it looks ahead before each update, and checks that this shows what the update then draws and changes nothing.
  * Exit: 0 the script's end was reached, 1 error, 2 usage, 4 the game waited for ever, 5 a slide ended wrong. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "game/ahead.h"
 #include "game/hud.h"
 #include "game/level_data.h"
 #include "game/wait.h"
@@ -32,7 +34,14 @@ struct runner {
     unsigned answer_read, answer_write;
     bool smooth;
     unsigned room_updates, slides;
+
+    const struct game *game; /* waits for an update in a room, and has not looked ahead yet */
+    bool looked, saw;        /* looked ahead; there was something to see */
+    bool waited;             /* the update waited for a key: looking ahead gives up there */
+    uint8_t seen[SCREEN_W * SCREEN_H];
 };
+
+static struct runner runner_state;
 
 struct record {
     uint8_t bytes[RECORD_SIZE];
@@ -282,6 +291,63 @@ static void check_sizes(const struct runner *runner, const struct scene *before,
     }
 }
 
+/* Called when the first picture of a wait is shown: the script's keys have arrived by then. */
+static void look_ahead(void)
+{
+    static struct game before;
+    static struct renderer renderer;
+    static struct scene_recorder one;
+    struct runner *runner = &runner_state;
+    const struct game *g = runner->game;
+
+    runner->game = NULL;
+    if (g == NULL || g->scroll_in_next) {
+        return;
+    }
+    memcpy(&before, g, sizeof before);
+    const struct scene *scene = ahead_scene(g);
+    if (memcmp(&before, g, sizeof before) != 0) {
+        fprintf(stderr, "trace_main: update %u: looking ahead changed the game\n", runner->update);
+        exit(5);
+    }
+    runner->looked = true;
+    runner->saw = scene != NULL;
+    runner->waited = false;
+    if (scene != NULL) {
+        one.scenes[0] = *scene;
+        one.recording = 1;
+        one.finished = 1;
+        renderer = g->renderer;
+        memcpy(runner->seen, scene_compose(&one, &renderer, SLIDE_END), sizeof runner->seen);
+    }
+}
+
+/* What looking ahead showed must be what the update drew. An update without a scene has nothing to compare. */
+static void check_ahead(struct runner *runner, const struct game *g, enum game_place place)
+{
+    bool looked = runner->looked;
+
+    runner->looked = false;
+    if (!looked || place != PLACE_ROOM || scene_count(&g->scenes) == 0) {
+        return;
+    }
+    if (!runner->saw && runner->waited) {
+        return;
+    }
+    if (!runner->saw) {
+        fprintf(stderr, "trace_main: update %u: looking ahead showed nothing\n", runner->update);
+        exit(5);
+    }
+    const uint8_t *shown = render_shown_pixels(&g->renderer);
+    for (int y = PLAYFIELD_Y; y < PLAYFIELD_Y + PLAYFIELD_H; y++) {
+        int at = y * SCREEN_W + PLAYFIELD_X;
+        if (memcmp(runner->seen + at, shown + at, PLAYFIELD_W) != 0) {
+            fprintf(stderr, "trace_main: update %u: looking ahead showed something else in row %d\n", runner->update, y);
+            exit(5);
+        }
+    }
+}
+
 /* The shown page and the end of the slide to it must be the same picture. */
 static void check_slide(struct runner *runner, struct game *g)
 {
@@ -313,6 +379,10 @@ static bool before_update(struct game *g, enum game_place place, void *context)
 
     write_state(runner, g, place);
     runner->update++;
+    if (runner->smooth) {
+        check_ahead(runner, g, place);
+    }
+    runner->game = NULL;
     if (runner->smooth && place == PLACE_ROOM) {
         check_slide(runner, g);
     }
@@ -320,6 +390,9 @@ static bool before_update(struct game *g, enum game_place place, void *context)
         struct command command = runner->next;
         read_command(runner);
         leave |= run_command(runner, g, &command);
+    }
+    if (runner->smooth && place == PLACE_ROOM && !leave) {
+        runner->game = g;
     }
     return leave;
 }
@@ -330,6 +403,7 @@ static void before_key_wait(struct game *g, void *context)
     struct runner *runner = context;
     uint8_t key = SCAN_ENTER;
 
+    runner->waited = true;
     if (keys_pending(&g->keys)) {
         return;
     }
@@ -356,13 +430,13 @@ static FILE *open_output(const char *folder, const char *name)
 
 int main(int argc, char **argv)
 {
-    static struct runner runner;
+    struct runner *runner = &runner_state;
     static char score_path[1000];
     char error[300];
     unsigned long seed;
 
     if (argc > 1 && strcmp(argv[1], "--smooth") == 0) {
-        runner.smooth = true;
+        runner->smooth = true;
         argc--;
         argv++;
     }
@@ -370,8 +444,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: trace_main [--smooth] SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n");
         return 2;
     }
-    runner.script = fopen(argv[1], "r");
-    if (runner.script == NULL || fscanf(runner.script, "%lu", &seed) != 1) {
+    runner->script = fopen(argv[1], "r");
+    if (runner->script == NULL || fscanf(runner->script, "%lu", &seed) != 1) {
         fprintf(stderr, "trace_main: cannot read %s\n", argv[1]);
         return 1;
     }
@@ -380,16 +454,19 @@ int main(int argc, char **argv)
         fprintf(stderr, "trace_main: %s\n", error);
         return 1;
     }
-    runner.state = open_output(argv[3], "STATE.BIN");
-    runner.pixels = open_output(argv[3], "PIX.BIN");
+    runner->state = open_output(argv[3], "STATE.BIN");
+    runner->pixels = open_output(argv[3], "PIX.BIN");
     snprintf(score_path, sizeof score_path, argc == 5 ? "%s" : "%s/SCORE.DAT", argc == 5 ? argv[4] : argv[3]);
-    read_command(&runner);
+    read_command(runner);
+    if (runner->smooth) {
+        headless_on_present(look_ahead);
+    }
 
     struct game_options options = {0};
     options.seed = (uint32_t)seed;
     options.score_path = score_path;
-    options.smooth = runner.smooth;
-    options.hooks.context = &runner;
+    options.smooth = runner->smooth;
+    options.hooks.context = runner;
     options.hooks.before_update = before_update;
     options.hooks.before_key_wait = before_key_wait;
     game_run(assets, &options);

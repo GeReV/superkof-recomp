@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "game/ahead.h"
 #include "game/hud.h"
 #include "game/level_data.h"
 #include "game/object.h"
@@ -13,8 +14,9 @@
 #include "game/title.h"
 
 /* game_QuitToDos, EMONKEY 1000:0924 */
-void game_quit(void)
+void game_quit(const struct game *g)
 {
+    ahead_leave(g);
     exit(0);
 }
 

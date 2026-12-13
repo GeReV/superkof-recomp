@@ -297,7 +297,7 @@ static bool take_key(struct game *g)
         g->help_request = true;
     } else if (g->last_key == SCAN_Q && ctrl) {
         if (g->level == 1) {
-            game_quit();
+            game_quit(g);
         }
         g->level = 1;
         return true;
@@ -390,10 +390,9 @@ static void show_new_score(struct game *g)
     }
 }
 
-/* Returns true if the room ends. */
-static bool play_update(struct game *g)
+bool game_draw_update(struct game *g)
 {
-    if (wait_update(g, PLACE_ROOM) || leave_at_edge(g)) {
+    if (leave_at_edge(g)) {
         return true;
     }
     render_set_draw_page(&g->renderer, (uint8_t)(1 - g->renderer.draw_page));
@@ -417,6 +416,15 @@ static bool play_update(struct game *g)
         /* Using the scroll changes the draw page in the middle of an update, and reading the high scores fills it. The
          * rest of the sprites then land on another picture, as in the original, and no slide can end on that. */
         scene_reset(&g->scenes);
+    }
+    return false;
+}
+
+/* Returns true if the room ends. */
+static bool play_update(struct game *g)
+{
+    if (wait_update(g, PLACE_ROOM) || game_draw_update(g)) {
+        return true;
     }
     show_drawn_page(g);
     if (run_end_countdown(g)) {

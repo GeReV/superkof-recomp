@@ -2,6 +2,7 @@
 
 #include <stdlib.h>
 
+#include "game/ahead.h"
 #include "host/host.h"
 
 enum { POLL_MS = 5, PRESENT_EVERY_MS = 50, TICKS_PER_UPDATE = 2 };
@@ -77,7 +78,7 @@ static void take_events(struct game *g)
             }
             break;
         case HOST_EVENT_QUIT:
-            game_quit();
+            game_quit(g);
             break;
         }
     }
@@ -109,6 +110,8 @@ static void idle_sliding(struct game *g)
 bool wait_update(struct game *g, enum game_place place)
 {
     bool leave = false;
+
+    ahead_leave(g);
     if (g->hooks.before_update != NULL) {
         leave = g->hooks.before_update(g, place, g->hooks.context);
     }
@@ -138,6 +141,7 @@ bool wait_update(struct game *g, enum game_place place)
 
 void wait_ms(struct game *g, unsigned ms)
 {
+    ahead_leave(g);
     uint32_t start_ms = host_time_ms();
     uint32_t presented_at_ms = start_ms;
 
@@ -155,6 +159,7 @@ void wait_ms(struct game *g, unsigned ms)
 
 uint8_t wait_key(struct game *g)
 {
+    ahead_leave(g);
     uint32_t presented_at_ms = host_time_ms();
 
     scene_reset(&g->scenes); /* a picture or a long pause: nothing to slide from */

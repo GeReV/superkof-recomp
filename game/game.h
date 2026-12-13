@@ -115,6 +115,7 @@ struct game {
     uint8_t sound_queue_count;
 
     /* smooth motion: written by the game, never read by it */
+    bool ahead; /* this is the copy that looks ahead: it must not wait, leave the program or make a sound */
     struct scene_recorder scenes;
     bool picture_shown; /* a picture has covered the room during this update */
     uint32_t next_id;
@@ -125,7 +126,7 @@ struct game {
 void game_run(const struct assets *assets, const struct game_options *options);
 
 /* Ends the program. */
-void game_quit(void);
+void game_quit(const struct game *g);
 
 /* Frame numbers start at 1. A number the sprite lacks gives an empty frame, which draws nothing. */
 const struct sprite_frame *game_sprite_frame(const struct game *g, int sprite, int frame);
