@@ -6,7 +6,7 @@
 
 enum { RING_SIZE = 3 };
 
-static const struct scene *finished_scene(const struct scene_recorder *s, int updates_ago)
+const struct scene *scene_finished(const struct scene_recorder *s, int updates_ago)
 {
     return &s->scenes[(s->recording + RING_SIZE - 1 - updates_ago) % RING_SIZE];
 }
@@ -85,9 +85,13 @@ const uint8_t *scene_compose(const struct scene_recorder *s, struct renderer *r,
     if (s->finished == 0) {
         return render_shown_pixels(r);
     }
-    const struct scene *current = finished_scene(s, 0);
-    const struct scene *previous = s->finished == 2 ? finished_scene(s, 1) : current;
+    const struct scene *current = scene_finished(s, 0);
+    const struct scene *previous = s->finished == 2 ? scene_finished(s, 1) : current;
     uint8_t draw_page = r->draw_page;
+
+    if (labs((long)previous->scroll_x - current->scroll_x) > MAX_SLIDE_PIXELS) {
+        previous = current; /* a cut */
+    }
 
     memcpy(r->pages[COMPOSED_PAGE], r->pages[r->shown_page], sizeof r->pages[COMPOSED_PAGE]);
     r->draw_page = COMPOSED_PAGE;

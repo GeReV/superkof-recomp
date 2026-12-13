@@ -92,9 +92,18 @@ static void scroll_to_player(struct game *g)
 
 static void draw_object(struct game *g, const struct object *object)
 {
-    /* This fixture grows from the floor: its top moves, but it does not travel. */
-    uint32_t id = object->kind == KIND_GROWING_FIXTURE ? ID_NONE : object->id;
-    game_draw_sprite(g, id, game_object_frame(g, object), object->x, object->y, 0, 0);
+    enum { SPRITE_BOSS_L20 = 26 };
+    const struct sprite_frame *frame = game_object_frame(g, object);
+
+    if (object->kind == KIND_GROWING_FIXTURE) {
+        /* Grows from the floor: its top moves, but it does not travel. */
+        game_draw_sprite(g, ID_NONE, frame, object->x, object->y, 0, 0);
+    } else if (object->sprite == SPRITE_BOSS_L20) {
+        /* Only its arm moves, to the left. Its place is its right edge. */
+        game_draw_sprite(g, object->id, frame, object->x + frame->cols, object->y, -frame->cols, 0);
+    } else {
+        game_draw_sprite(g, object->id, frame, object->x, object->y, 0, 0);
+    }
 }
 
 static void draw_doors(struct game *g)
@@ -391,6 +400,7 @@ static bool play_update(struct game *g)
     run_item_timers(g); /* may change the draw page: the original's flicker */
     scroll_to_player(g);
     uint8_t page = g->renderer.draw_page;
+    g->picture_shown = false;
     render_playfield(&g->renderer, g->tile_set, &g->map, g->scroll_x, g->frame_counter);
     scene_begin(&g->scenes, g->tile_set, &g->map, g->scroll_x, g->frame_counter);
     g->frame_counter++;
@@ -403,9 +413,9 @@ static bool play_update(struct game *g)
     }
     p1_update_follower(g);
     scene_end(&g->scenes);
-    if (g->renderer.draw_page != page) {
-        /* Using the scroll or reading the high scores changes the draw page in the middle of an update. The rest of the
-         * sprites then land on the last update's picture, as in the original, and no slide can end on that. */
+    if (g->renderer.draw_page != page || g->picture_shown) {
+        /* Using the scroll changes the draw page in the middle of an update, and reading the high scores fills it. The
+         * rest of the sprites then land on another picture, as in the original, and no slide can end on that. */
         scene_reset(&g->scenes);
     }
     show_drawn_page(g);

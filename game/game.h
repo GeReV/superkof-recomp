@@ -116,6 +116,7 @@ struct game {
 
     /* smooth motion: written by the game, never read by it */
     struct scene_recorder scenes;
+    bool picture_shown; /* a picture has covered the room during this update */
     uint32_t next_id;
 };
 

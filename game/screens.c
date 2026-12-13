@@ -13,6 +13,7 @@ enum { SPRITE_MAP_TRAIL = 31, COLOR_PAPER = 10, COLOR_CURSOR = 9, MAX_SHOWN_SCOR
 /* vid_ScrollInPlayfield, EMONKEY 1000:087b */
 void scr_scroll_in(struct game *g)
 {
+    g->picture_shown = true;
     for (int step = 0; step < SCROLL_IN_STEPS; step++) {
         render_scroll_in_step(&g->renderer, step);
         wait_ms(g, SCROLL_IN_STEP_MS);

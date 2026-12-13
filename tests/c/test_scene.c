@@ -92,6 +92,18 @@ static void test_camera_slides(void)
     CHECK(camera(0) == 0 && camera(HALF) == 4 && camera(SLIDE_END) == 8); /* 16, 20 and 24, modulo 16 */
 }
 
+static void test_camera_jump_is_a_cut(void)
+{
+    start();
+    map.width = 60;
+    begin(0);
+    scene_end(&recorder);
+    begin(MAX_SLIDE_PIXELS / COLUMN_W + 1);
+    add(5, &frame, 80, Y, 0);
+    scene_end(&recorder);
+    CHECK(camera(0) == camera(SLIDE_END) && find(0, SPRITE_COLOR) == find(SLIDE_END, SPRITE_COLOR));
+}
+
 static void test_sprite_slides_both_ways(void)
 {
     start();
@@ -236,6 +248,7 @@ static void test_scene_keeps_the_map(void)
 int main(void)
 {
     test_camera_slides();
+    test_camera_jump_is_a_cut();
     test_sprite_slides_both_ways();
     test_sprite_stays_with_the_camera();
     test_what_snaps();

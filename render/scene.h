@@ -9,7 +9,7 @@
 
 enum {
     SLIDE_END = 256,       /* progress runs from 0, the last update, to this, the current one */
-    MAX_SLIDE_PIXELS = 24, /* what moves further in one update has jumped */
+    MAX_SLIDE_PIXELS = 32, /* what moves further in one update has jumped; the fastest fall is 24 */
     MAX_SCENE_SPRITES = 48
 };
 
@@ -48,6 +48,9 @@ void scene_end(struct scene_recorder *s);
 
 /* How many finished scenes there are: 0, 1 or 2. Only two can slide. */
 int scene_count(const struct scene_recorder *s);
+
+/* The scene that was finished last (0) or the one before it (1). scene_count says whether they exist. */
+const struct scene *scene_finished(const struct scene_recorder *s, int updates_ago);
 
 /* Returns the shown page with the playfield redrawn as it is at this progress, 0 to SLIDE_END. Without a finished scene
  * that is the shown page itself. */

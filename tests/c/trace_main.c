@@ -260,6 +260,28 @@ static bool run_command(struct runner *runner, struct game *g, const struct comm
     }
 }
 
+static int right_edge(const struct scene_sprite *sprite)
+{
+    return sprite->x + sprite->offset_x + sprite->frame->draw_dx + sprite->frame->view.width;
+}
+
+/* A sprite whose left edge moves while its right edge stays has changed its size, not its place. It must not slide.
+ * The clouds look like that but do travel: their second frame is the first one, moved 4 pixels within its picture. */
+static void check_sizes(const struct runner *runner, const struct scene *before, const struct scene *now)
+{
+    for (int i = 0; i < now->count; i++) {
+        for (int j = 0; j < before->count; j++) {
+            const struct scene_sprite *a = &before->sprites[j];
+            const struct scene_sprite *b = &now->sprites[i];
+            if (b->id >= ID_FIRST_FREE && a->id == b->id && a->x != b->x && right_edge(a) == right_edge(b)) {
+                fprintf(stderr, "trace_main: update %u: sprite %u slides from x %d to %d but only its size changed\n",
+                        runner->update, (unsigned)b->id, (int)a->x, (int)b->x);
+                exit(5);
+            }
+        }
+    }
+}
+
 /* The shown page and the end of the slide to it must be the same picture. */
 static void check_slide(struct runner *runner, struct game *g)
 {
@@ -270,6 +292,7 @@ static void check_slide(struct runner *runner, struct game *g)
     runner->room_updates++;
     if (scene_count(&g->scenes) == 2) {
         runner->slides++;
+        check_sizes(runner, scene_finished(&g->scenes, 1), scene_finished(&g->scenes, 0));
     }
     for (int i = 0; i < 4; i++) {
         picture = scene_compose(&g->scenes, &g->renderer, steps[i]);
