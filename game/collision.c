@@ -84,7 +84,11 @@ static bool overlaps(const struct block *block, int x, int y, int cols, int rows
 /* The player's body when something hurts or is picked up, whatever the frame's size. */
 static bool touches_player(const struct game *g, const struct block *block)
 {
-    return overlaps(block, g->objects[PLAYER].x, g->objects[PLAYER].y, 2, 19);
+    const struct object *player = &g->objects[PLAYER];
+    int left = player->x * COLUMN_W + g->quick.beside; /* 0 with the original's rules */
+
+    return block->right * COLUMN_W + COLUMN_W - 1 >= left && block->left * COLUMN_W <= left + 2 * COLUMN_W - 1 &&
+           block->bottom >= player->y && block->top <= player->y + 18;
 }
 
 /* coll_FindTouchedEnemyOrItem, EMONKEY 1000:199f */

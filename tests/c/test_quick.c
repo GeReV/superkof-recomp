@@ -3,14 +3,16 @@
 
 #include <stdlib.h>
 
+#include "game/collision.h"
 #include "game/motion.h"
+#include "game/object.h"
 #include "game/room.h"
 #include "host/headless/host_headless.h"
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
 enum { FLOOR_ROW = 7, BODY_ROWS = 19, PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS, START_X = 4, SETTLED = 6 };
-enum { MAX_PICTURES = 4000, SPRITE_COMPANION = 32 };
+enum { MAX_PICTURES = 4000, SPRITE_COMPANION = 32, SPRITE_ITEM = 16 };
 
 struct picture {
     uint32_t time;
@@ -377,6 +379,44 @@ static void test_faster_pictures(void)
     CHECK(slow >= 9 && slow <= 11 && fast >= 18 && fast <= 21);
 }
 
+static bool touches(int column, int beside, uint8_t coll_class)
+{
+    enum { THING_X = 8 };
+
+    start(true);
+    g.quick.running = true;
+    g.quick.beside = (int8_t)beside;
+    g.objects[PLAYER].x = (int16_t)column;
+    obj_spawn(&g, THING_X, PLAYER_Y, ITEM_RUBY, SPRITE_ITEM, KIND_ITEM, 1);
+    g.objects[2].coll_class = coll_class;
+    coll_build_object_blocks(&g);
+    return coll_class == CLASS_DEADLY ? coll_player_touches_deadly(&g) : coll_find_touched_enemy_or_item(&g) == 2;
+}
+
+static void test_touching_by_pixels(void)
+{
+    static const uint8_t classes[] = {CLASS_ITEM, CLASS_ENEMY, CLASS_DEADLY};
+    for (int i = 0; i < 3; i++) {
+        CHECK(!touches(6, 0, classes[i]) && !touches(6, -4, classes[i]));
+        CHECK(touches(6, 2, classes[i]));
+        CHECK(!touches(10, 0, classes[i]) && !touches(10, 2, classes[i]));
+        CHECK(touches(10, -2, classes[i]));
+        CHECK(!touches(7, 0, CLASS_DOOR));
+    }
+}
+
+static void test_item_counts_once(void)
+{
+    for (uint32_t delay = 0; delay <= 100; delay += 20) {
+        start(true);
+        obj_spawn(&g, 8, PLAYER_Y, ITEM_RUBY, SPRITE_ITEM, KIND_ITEM, 1);
+        g.objects[2].persistent = true;
+        down(SETTLED, delay, SCAN_RIGHT);
+        play(SETTLED + 14);
+        CHECK(g.score == 1000 && g.object_count == 1);
+    }
+}
+
 int main(void)
 {
     test_entering_a_narrow_room();
@@ -389,5 +429,7 @@ int main(void)
     test_switching();
     test_without_smooth_motion();
     test_faster_pictures();
+    test_touching_by_pixels();
+    test_item_counts_once();
     return check_result();
 }
