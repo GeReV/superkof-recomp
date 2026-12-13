@@ -1,8 +1,7 @@
 #include "game/motion.h"
 
-#include <stdio.h>
-
 #include "game/ahead.h"
+#include "game/notice.h"
 #include "game/quick.h"
 #include "host/host.h"
 
@@ -18,19 +17,6 @@ bool motion_is_smooth(const struct game *g)
 void motion_set_frame_rate(struct game *g, unsigned fps)
 {
     pacer_start(&g->motion.pacer, fps, host_set_frame_rate(fps), host_time_ms());
-}
-
-void motion_show_mode(const struct game *g)
-{
-    char title[100];
-
-    if (g->original) {
-        snprintf(title, sizeof title, "Super Kof - ORIGINAL");
-    } else {
-        snprintf(title, sizeof title, "Super Kof - IMPROVED - fast movement %s - smooth pictures %s - %u FPS",
-                 g->quick.on ? "on" : "off", g->smooth ? "on" : "off", g->motion.pacer.fps);
-    }
-    host_set_title(title);
 }
 
 /* Where the look-ahead sees things at the next update. With fast movement the player is not among them, and without
@@ -150,11 +136,10 @@ void motion_round(struct game *g)
     struct pacer *pacer = &g->motion.pacer;
 
     if (pacer_is_due(pacer, host_time_ms())) {
-        host_present(picture_now(g), g->assets->palette.rgb);
+        notice_present(g, picture_now(g));
     } else if (pacer->refresh > 0) {
         bool again = g->motion.active && g->motion.composed;
-        host_present(again ? g->renderer.pages[COMPOSED_PAGE] : render_shown_pixels(&g->renderer),
-                     g->assets->palette.rgb);
+        notice_present(g, again ? g->renderer.pages[COMPOSED_PAGE] : render_shown_pixels(&g->renderer));
     }
     host_sleep_ms(pacer_sleep_ms(pacer, host_time_ms()));
 }

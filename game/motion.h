@@ -15,9 +15,6 @@ bool motion_is_smooth(const struct game *g);
 /* How many pictures a second smooth motion draws from now on. */
 void motion_set_frame_rate(struct game *g, unsigned fps);
 
-/* Names the mode and the improvements in the window's title. */
-void motion_show_mode(const struct game *g);
-
 /* The last update is drawn and shown, and the wait for the next one begins. */
 void motion_update_done(struct game *g);
 

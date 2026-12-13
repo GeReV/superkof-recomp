@@ -23,9 +23,11 @@ This project reimplements the game in C so that:
 
 **Goals**
 
-1. With improvements off, the game plays and looks like the original EGA build: same rules, pace and pixels.
+1. The game has two modes (the owner's decision, 2026-12-13). **Original** plays and looks like the original EGA build:
+   same rules, pace and pixels. **Improved** has features that can be switched one by one, and may differ. F9 switches
+   between the modes at any moment of play.
 2. DOS and SDL share all game and drawing code.
-3. Smooth motion, off by default, works on both hosts and never affects gameplay.
+3. The improvements work on both hosts. Improved is the mode at the start.
 4. Editing an extracted PNG and restarting the game shows the edit.
 
 **Non-goals for this project:** the CGA build, new art, gameplay fixes or rebalancing, gamepads, new music or sound
@@ -34,7 +36,7 @@ devices, widescreen, a browser build, a 16-bit DOS build.
 **Anti-goals** (failure even if it runs)
 
 - Platform headers or `#ifdef`s for a host in `game/` or `render/`.
-- An improvement that changes what happens in the game, not only how it looks.
+- Anything in Improved that changes Original.
 - Any game file or extracted art in git or in an executable.
 
 ## 3. Approaches considered
@@ -204,21 +206,43 @@ Everything is loaded and checked at start-up. A missing or bad file stops the ga
 with a message naming the file and the problem. PNGs are decoded with `stb_image` [decided] and the manifest is parsed
 with `cJSON` [call]. Both compile with `wcc386`.
 
-## 6. Smooth motion
+## 6. The improved game
+
+| feature | switch | changes |
+|---|---|---|
+| fast movement | F7 | the rules: how the player moves |
+| smooth motion | F8 | only the picture |
+| 30 or 60 pictures a second | F6; `--fps` for other rates | only the picture |
+
+In Original, F6 to F8 do nothing. A sign in the playfield names what was switched, for 1.5 seconds.
+
+**Fast movement** (`game/quick.c`). The original moves the player 8 pixels at a time, 9 times a second. Pictures
+between such steps either came late or had to be taken back when a key was released, and the owner felt both. With fast
+movement the player walks, jumps and falls in quarter steps of 2 pixels, 36 times a second, on a clock that starts with
+the key press. Monsters, shots, doors and timers keep the original's updates.
+
+- The object keeps its nearest column, which is what all other code reads. The pixels beside it are kept apart.
+- A released key lets the player go on to the next whole column: the levels are built on those. Original can therefore
+  take over at any time, after that column is reached.
+- Jumps have the original's speeds. A short one gets 6 to 8 pixels higher, because it starts sooner.
+- The player touches things by the pixel, still once an update. The follower is drawn on the player's path.
+
+### Smooth motion
 
 It applies to play in a room. The title scenes, door animation and full-screen pictures keep the original stepping
 [call].
 
-One toggle covers sprites and scrolling [call]: F9 while playing. Smooth motion is on at the start unless the program
-is run with `--classic` (changed 2026-12-13; before, it was off without `-smooth`). F9 is taken by the shared wait
-routine and never reaches the game.
+One toggle covers sprites and scrolling [call]. The switch keys are taken by the shared wait routine and never reach
+the game.
 
 - The game still updates about 9 times a second. During the wait between updates, the renderer draws extra frames that
-  slide the scroll position and each sprite, 60 times a second or as `--fps` says (added 2026-12-13).
+  slide the scroll position and each sprite, 30 times a second unless chosen otherwise.
 - **They slide towards the next update, not from the last one** (changed 2026-12-13: sliding from the last one showed a
   key press 120 to 220 ms late, and the owner felt it). The next update is worked out ahead of time on a copy of the
   game, with the keys as they are. When a key changes, that is done again, and everything goes on from where it is on
   the screen. The copy never waits, makes a sound, writes a file or leaves the program.
+- With fast movement, the look-ahead leaves out the player and the camera: they are drawn where they are. Without it,
+  the player slides back when a key is released in the middle of a step.
 - Only the playfield (192x160 at 16,16) is recomposed. HUD, text and pictures always come from the classic page.
 - The renderer records each update's scroll position and its ordered sprite draws, alongside the classic drawing.
 - A key shows with the next picture. Hits and scores still come on the beat of the original, and animation frames
@@ -239,6 +263,8 @@ at the original rate. Art could later carry extra display-only frames, shown bet
 go on counting only the original frames, so nothing in play changes. Not part of stages 1 to 5.
 
 ## 7. Fidelity
+
+This is about Original.
 
 ### 7.1 Kept exactly
 

@@ -4,6 +4,7 @@
 
 #include "game/ahead.h"
 #include "game/motion.h"
+#include "game/notice.h"
 #include "game/quick.h"
 #include "host/host.h"
 
@@ -28,7 +29,7 @@ static uint32_t tick_start_ms(void)
 static void present(struct game *g)
 {
     motion_stop(g);
-    host_present(render_shown_pixels(&g->renderer), g->assets->palette.rgb);
+    notice_present(g, render_shown_pixels(&g->renderer));
 }
 
 /* Returns true if it pressed a key. */
@@ -52,12 +53,15 @@ static void switch_improvement(struct game *g, uint8_t scan_code)
     switch (scan_code) {
     case SCAN_F6:
         motion_set_frame_rate(g, g->motion.pacer.fps == FASTER_FPS ? DEFAULT_FPS : FASTER_FPS);
+        notice_show(g, g->motion.pacer.fps == FASTER_FPS ? "60 FPS" : "30 FPS");
         break;
     case SCAN_F7:
         g->quick.on = !g->quick.on;
+        notice_show(g, g->quick.on ? "FAST MOVES ON" : "FAST MOVES OFF");
         break;
     default:
         g->smooth = !g->smooth;
+        notice_show(g, g->smooth ? "SMOOTH ON" : "SMOOTH OFF");
         break;
     }
 }
@@ -73,11 +77,13 @@ static bool switch_mode(struct game *g, const struct host_event *event)
     if (event->type == HOST_EVENT_KEY_DOWN) {
         if (event->scan_code == SCAN_F9) {
             g->original = !g->original;
-        } else if (!g->original) {
+            notice_show(g, g->original ? "ORIGINAL" : "IMPROVED");
+        } else if (g->original) {
+            notice_show(g, "ORIGINAL"); /* where there is nothing to switch */
+        } else {
             switch_improvement(g, event->scan_code);
         }
         keys_update_done(&g->keys); /* no tap waits for an update any longer */
-        motion_show_mode(g);
     }
     return true;
 }

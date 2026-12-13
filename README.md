@@ -66,11 +66,11 @@ build/superkof --assets DIR
 | F8 | improved game: smooth motion on and off |
 | Ctrl+Q | back to the lobby, which ends the game; in the lobby: leave the program |
 
-The original moves everything about 9 times a second, in steps of 8 pixels. The improved game adds two things, and the
-window's title shows which are on:
+The game has two modes, and F9 switches between them at any moment. The original one plays and looks as in 1991, where
+everything moves about 9 times a second in steps of 8 pixels. The improved one, which it starts with, adds:
 
 - Fast movement: the player walks, jumps and falls in steps of 2 pixels, 36 times a second. Everything else keeps its
-  pace. This changes the rules a little. It is a trial.
+  pace. Close calls can turn out differently than in the original.
 - Smooth motion: everything slides towards its next place. It changes only the picture. Without fast movement, the
   player slides back if a key is released in the middle of a step.
 

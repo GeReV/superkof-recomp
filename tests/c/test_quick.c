@@ -11,7 +11,8 @@
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
-enum { FLOOR_ROW = 7, BODY_COLS = 2, BODY_ROWS = 19, PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS, START_X = 4, SETTLED = 6 };
+enum { FLOOR_ROW = 7, BODY_COLS = 2, BODY_ROWS = 19, PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS };
+enum { START_X = 4, SETTLED = 6 };
 enum { MAX_PICTURES = 4000, SPRITE_COMPANION = 32, SPRITE_ITEM = 16 };
 enum { SPRITE_FOLLOWER = 0, FOLLOWER_COLOR = 5, FOLLOWER_LOWER = 3 };
 

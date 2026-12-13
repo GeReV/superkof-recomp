@@ -6,8 +6,9 @@
  * in SCORE_FILE, by default OUT_DIR/SCORE.DAT. Scripts are the same as for tools/pascal_trace.
  * With --smooth it also draws pictures between the updates, and checks that each slide ends on the classic picture. And
  * it looks ahead before each update, and checks that this shows what the update then draws and changes nothing.
- * --quick plays with every improvement and compares nothing. --switch also presses F6 to F9 at random moments, and checks
- * that the player and the modes stay sound; SEED 0 only goes to the improved game and back before the script's first key.
+ * --quick plays with every improvement and compares nothing. --switch also presses F6 to F9 at random moments, and
+ * checks that the player and the modes stay sound; SEED 0 only goes to the improved game and back before the script's
+ * first key.
  * Exit: 0 the script's end was reached, 1 error, 2 usage, 4 the game waited for ever, 5 a check failed. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -401,8 +402,8 @@ static void check_slide(struct runner *runner, struct game *g)
 static void switching_fails(const struct runner *runner, const char *what)
 {
     const struct game *g = runner->played;
-    fprintf(stderr, "trace_main: update %u, level %d: %s, from %d to column %d and %d pixels\n", runner->update, g->level,
-            what, runner->last_x, g->objects[PLAYER].x, g->quick.beside);
+    fprintf(stderr, "trace_main: update %u, level %d: %s, from %d to column %d and %d pixels\n", runner->update,
+            g->level, what, runner->last_x, g->objects[PLAYER].x, g->quick.beside);
     exit(5);
 }
 
