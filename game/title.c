@@ -1,6 +1,7 @@
 #include "game/title.h"
 
 #include "game/player.h"
+#include "game/quick.h"
 #include "game/screens.h"
 #include "game/wait.h"
 
@@ -48,9 +49,17 @@ static void move_flyer(struct actor *flyer)
     }
 }
 
-static void draw_at(struct game *g, int sprite, int frame, int x, int y)
+static void draw_at(struct game *g, uint32_t id, int sprite, int number, int x, int y)
 {
-    render_sprite(&g->renderer, game_sprite_frame(g, sprite, frame), x, y, g->scroll_x);
+    enum { SPRITE_BOSS = 26 };
+    const struct sprite_frame *frame = game_sprite_frame(g, sprite, number);
+
+    if (sprite == SPRITE_BOSS) {
+        /* Its arm grows to the left, so its place is its right edge. */
+        game_draw_sprite(g, id, frame, x + frame->cols, y, -frame->cols, 0);
+    } else {
+        game_draw_sprite(g, id, frame, x, y, 0, 0);
+    }
 }
 
 /* attract_DrawSceneFrame, EMONKEY 1000:2a24. The edges hide the player walking in and out. */
@@ -68,22 +77,25 @@ static void show_scene(struct game *g, struct title_scene *scene, int walker_cou
     player->sprite = leader->sprite;
 
     render_picture(&g->renderer, &g->assets->pictures[PICTURE_TITLE]);
+    scene_begin_picture(&g->scenes, &g->assets->pictures[PICTURE_TITLE]);
     for (int i = walker_count - 1; i >= 0; i--) {
         const struct actor *walker = &scene->walkers[i];
-        draw_at(g, walker->sprite, walker->frame, walker->x, walker->y);
+        uint32_t id = i == LEADER ? ID_PLAYER : (uint32_t)(ID_TITLE_WALKER + i - 1);
+        draw_at(g, id, walker->sprite, walker->frame, walker->x, walker->y);
         if (walker->sprite == SPRITE_PLAYER || walker->sprite == SPRITE_PLAYER_FLASHING) {
             p1_draw_companion(g);
         }
     }
     if (with_edges) {
-        draw_at(g, SPRITE_EDGE, 7, 0, 93);
-        draw_at(g, SPRITE_EDGE, 8, 22, 93);
+        draw_at(g, ID_NONE, SPRITE_EDGE, 7, 0, 93);
+        draw_at(g, ID_NONE, SPRITE_EDGE, 8, 22, 93);
     }
     for (int i = 0; i < FLYER_COUNT; i++) {
         struct actor *flyer = &scene->flyers[i];
-        draw_at(g, flyer->sprite, flyer->frame, flyer->x, flyer->y);
+        draw_at(g, (uint32_t)(ID_TITLE_FLYER + i), flyer->sprite, flyer->frame, flyer->x, flyer->y);
         move_flyer(flyer);
     }
+    scene_end(&g->scenes);
     render_show_page(&g->renderer, g->renderer.draw_page);
 }
 
@@ -272,6 +284,8 @@ void attract_run_title_loop(struct game *g)
     scr_scroll_in(g);
     keys_flush(&g->keys);
     g->scroll_x = 0;
+    quick_reset(g);
+    scene_reset(&g->scenes);
 
     do {
         start_flyers(&scene);

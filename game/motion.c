@@ -71,15 +71,24 @@ static void aim(struct game *g, uint32_t time)
         return;
     }
     const struct scene *current = scene_finished(&g->scenes, 0);
-    const struct scene *next = scene_to_reach(g, current);
+    const struct scene *next = current;
+    if (!m->in_title) {
+        next = scene_to_reach(g, current);
+    } else if (scene_count(&g->scenes) == 2) {
+        current = scene_finished(&g->scenes, 1);
+    }
     if (!m->active) {
-        slide_stay(&m->slide, current);
+        slide_stay(&m->slide, m->in_title ? next : current); /* what the screen shows already */
         m->start_ms = m->end_ms = time;
         m->active = true;
         m->composed = false;
     }
     if (slide_goes_to(&m->slide, next)) {
         m->slide.to = *next; /* the same places, perhaps other pictures: slide on undisturbed */
+        return;
+    }
+    if (!motion_is_smooth(g)) {
+        slide_stay(&m->slide, next); /* only the player moves between the updates */
         return;
     }
     slide_turn(&m->slide, progress_at(m, time), current, next);

@@ -388,6 +388,7 @@ bool player_update(struct game *g)
         shoot(g, player);
     }
     touch_things(g, player);
+    g->quick.stomped_id = 0;
     return false;
 }
 

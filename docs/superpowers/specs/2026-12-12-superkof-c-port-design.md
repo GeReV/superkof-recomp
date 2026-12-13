@@ -210,11 +210,11 @@ with `cJSON` [call]. Both compile with `wcc386`.
 
 | feature | switch | changes |
 |---|---|---|
-| fast movement | F7 | the rules: how the player moves |
+| fast movement | none: always on | the rules: how the player moves |
 | smooth motion | F8 | only the picture |
 | 30 or 60 pictures a second | F6; `--fps` for other rates | only the picture |
 
-In Original, F6 to F8 do nothing. A sign in the playfield names what was switched, for 1.5 seconds.
+In Original, F6 and F8 do nothing. Fast movement had a switch, F7, until the owner found it redundant (2026-12-13). A sign in the playfield names what was switched, for 1.5 seconds.
 
 **Fast movement** (`game/quick.c`). The original moves the player 8 pixels at a time, 9 times a second. Pictures
 between such steps either came late or had to be taken back when a key was released, and the owner felt both. With fast
@@ -229,8 +229,8 @@ the key press. Monsters, shots, doors and timers keep the original's updates.
 
 ### Smooth motion
 
-It applies to play in a room. The title scenes, door animation and full-screen pictures keep the original stepping
-[call].
+It applies to play in a room and to the title's scenes. The door animation and full-screen pictures keep the original
+stepping [call]. The title has no controls to answer, so its scenes simply slide from the last step to this one.
 
 One toggle covers sprites and scrolling [call]. The switch keys are taken by the shared wait routine and never reach
 the game.

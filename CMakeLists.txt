@@ -67,6 +67,7 @@ superkof_add_test(test_ahead tests/c/test_ahead.c host/headless/host_headless.c)
 superkof_add_test(test_pacer tests/c/test_pacer.c)
 superkof_add_test(test_motion tests/c/test_motion.c host/headless/host_headless.c)
 superkof_add_test(test_notice tests/c/test_notice.c host/headless/host_headless.c)
+superkof_add_test(test_title tests/c/test_title.c host/headless/host_headless.c)
 superkof_add_test(test_quick tests/c/test_quick.c host/headless/host_headless.c)
 superkof_add_test(test_wait tests/c/test_wait.c host/headless/host_headless.c)
 

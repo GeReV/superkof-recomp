@@ -6,6 +6,7 @@
 #include "game/motion.h"
 #include "game/object.h"
 #include "game/player.h"
+#include "game/room.h"
 #include "host/host.h"
 
 enum {
@@ -244,6 +245,7 @@ static void meet_ground(struct game *g)
         player->dy = 0;
         g->quick.fall_step = 0;
     } else if (player->ground_class == CLASS_ENEMY) {
+        g->quick.stomped_id = g->objects[player->ground_block + 1].id;
         player_stomp(g, player);
         player->ground_class = CLASS_NONE;
         g->quick.fall_step = 0;
@@ -273,17 +275,23 @@ static void jump_and_fall(struct game *g, bool up)
         if (player->dy < MAX_FALL_SPEED) {
             player->dy = (int8_t)(player->dy + (up && player->dy < 0 ? 1 : 2));
         }
+        q->fallen = 0;
+        q->blocked = false;
     }
     int distance = way_after(player->dy, q->fall_step + 1) - way_after(player->dy, q->fall_step);
     int moved = move_y(g, distance);
+    q->fallen = (int8_t)(q->fallen + moved);
     q->fall_step = (uint8_t)((q->fall_step + 1) % STEPS);
-    if (player->dy < 0) {
+    if (player->dy < 0 || q->blocked) {
         player->ground_class = CLASS_NONE; /* on the way up past a platform is not on it */
         if (moved != distance) {
-            player->dy = 0;
-            q->fall_step = 0;
+            player->dy = q->fallen; /* as the original does, so the player stays up there for a while */
+            q->blocked = true;
         }
-        return;
+        bool is_over = q->fall_step == 0 && player->dy == 0;
+        if (!is_over) {
+            return;
+        }
     }
     meet_ground(g);
 }
@@ -333,8 +341,8 @@ static void take_step(struct game *g, uint32_t time)
     bool up = take_key(g, QUICK_UP, SCAN_UP);
     int direction = right - left;
 
-    if (!quick_is_running(g) || player->hp == 0) {
-        return;
+    if (!quick_is_running(g) || player->hp == 0 || game_is_room_left(g)) {
+        return; /* beyond the edge there is no floor */
     }
     if (direction == 0 && q->beside != 0) {
         direction = q->direction; /* on to the next column */

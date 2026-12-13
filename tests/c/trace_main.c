@@ -6,7 +6,7 @@
  * in SCORE_FILE, by default OUT_DIR/SCORE.DAT. Scripts are the same as for tools/pascal_trace.
  * With --smooth it also draws pictures between the updates, and checks that each slide ends on the classic picture. And
  * it looks ahead before each update, and checks that this shows what the update then draws and changes nothing.
- * --quick plays with every improvement and compares nothing. --switch also presses F6 to F9 at random moments, and
+ * --quick plays with every improvement and compares nothing. --switch also presses F6, F8 and F9 at random moments, and
  * checks that the player and the modes stay sound; SEED 0 only goes to the improved game and back before the script's
  * first key.
  * Exit: 0 the script's end was reached, 1 error, 2 usage, 4 the game waited for ever, 5 a check failed. */
@@ -464,7 +464,9 @@ static void switch_at_random(struct runner *runner, const struct game *g, enum g
             press_switch(SCAN_F9, 30);
         }
     } else if (switch_random(runner, 4) == 0) {
-        press_switch((uint8_t)(SCAN_F6 + switch_random(runner, 4)), switch_random(runner, 110));
+        static const uint8_t keys[] = {SCAN_F6, SCAN_F8, SCAN_F9};
+        uint8_t key = keys[switch_random(runner, 3)];
+        press_switch(key, switch_random(runner, 110));
     }
 }
 

@@ -55,10 +55,6 @@ static void switch_improvement(struct game *g, uint8_t scan_code)
         motion_set_frame_rate(g, g->motion.pacer.fps == FASTER_FPS ? DEFAULT_FPS : FASTER_FPS);
         notice_show(g, g->motion.pacer.fps == FASTER_FPS ? "60 FPS" : "30 FPS");
         break;
-    case SCAN_F7:
-        g->quick.on = !g->quick.on;
-        notice_show(g, g->quick.on ? "FAST MOVES ON" : "FAST MOVES OFF");
-        break;
     default:
         g->smooth = !g->smooth;
         notice_show(g, g->smooth ? "SMOOTH ON" : "SMOOTH OFF");
@@ -69,7 +65,7 @@ static void switch_improvement(struct game *g, uint8_t scan_code)
 /* The keys that switch the improvements. They never reach the game. */
 static bool switch_mode(struct game *g, const struct host_event *event)
 {
-    bool is_switch = event->scan_code >= SCAN_F6 && event->scan_code <= SCAN_F9;
+    bool is_switch = event->scan_code == SCAN_F6 || event->scan_code == SCAN_F8 || event->scan_code == SCAN_F9;
 
     if (event->type == HOST_EVENT_QUIT || !is_switch) {
         return false;
@@ -140,7 +136,7 @@ static void idle(struct game *g, uint32_t *presented_at_ms, unsigned ms)
     take_events(g);
 }
 
-/* One round of a room's wait with smooth motion. */
+/* One round of an update's wait with smooth motion. */
 static void idle_sliding(struct game *g)
 {
     bool moved = quick_take_steps(g);
@@ -155,7 +151,7 @@ static void idle_sliding(struct game *g)
 
 static bool is_sliding(const struct game *g, enum game_place place)
 {
-    return place == PLACE_ROOM && (motion_is_smooth(g) || quick_is_running(g));
+    return motion_is_smooth(g) || (place == PLACE_ROOM && quick_is_running(g));
 }
 
 bool wait_update(struct game *g, enum game_place place)
@@ -173,6 +169,7 @@ bool wait_update(struct game *g, enum game_place place)
     }
 
     uint32_t presented_at_ms = host_time_ms();
+    g->motion.in_title = place == PLACE_TITLE; /* always: the improved game may begin during this wait */
     if (place == PLACE_ROOM) {
         quick_wait_begins(g);
     }

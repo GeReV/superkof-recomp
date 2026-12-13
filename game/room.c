@@ -27,17 +27,30 @@ static void start_room(struct game *g)
     quick_reset(g);
 }
 
+static bool is_past_left_edge(const struct game *g)
+{
+    return g->objects[PLAYER].x <= -1 && g->level > 1;
+}
+
+static bool is_past_right_edge(const struct game *g)
+{
+    return g->objects[PLAYER].x >= g->map.width * 2 - 1 && g->level < LEVEL_COUNT;
+}
+
+bool game_is_room_left(const struct game *g)
+{
+    return is_past_left_edge(g) || is_past_right_edge(g);
+}
+
 /* Levels 2 to 20 form a row. Returns true if the player walked out of this one. */
 static bool leave_at_edge(struct game *g)
 {
-    int x = g->objects[PLAYER].x;
-
-    if (x <= -1 && g->level > 1) {
+    if (is_past_left_edge(g)) {
         g->entry_mode = ENTER_FROM_RIGHT;
         g->level--;
         return true;
     }
-    if (x >= g->map.width * 2 - 1 && g->level < LEVEL_COUNT) {
+    if (is_past_right_edge(g)) {
         g->entry_mode = ENTER_FROM_LEFT;
         g->level++;
         return true;

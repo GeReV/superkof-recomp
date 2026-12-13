@@ -96,6 +96,10 @@ int coll_find_touched_enemy_or_item(const struct game *g)
 {
     for (int i = 1; i < g->object_count; i++) {
         const struct block *block = &g->blocks[i];
+        uint32_t id = g->objects[i + 1].id;
+        if (id != 0 && id == g->quick.stomped_id) {
+            continue; /* it may come up before the player has risen; the original moves the player a whole step first */
+        }
         if ((block->coll_class == CLASS_ENEMY || block->coll_class == CLASS_ITEM) && touches_player(g, block)) {
             return i + 1;
         }

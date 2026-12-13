@@ -62,7 +62,6 @@ build/superkof --assets DIR
 | Ctrl+S | sound on and off |
 | F9 | switch between the original and the improved game |
 | F6 | improved game: 30 or 60 pictures a second |
-| F7 | improved game: fast movement on and off |
 | F8 | improved game: smooth motion on and off |
 | Ctrl+Q | back to the lobby, which ends the game; in the lobby: leave the program |
 
@@ -71,8 +70,8 @@ everything moves about 9 times a second in steps of 8 pixels. The improved one, 
 
 - Fast movement: the player walks, jumps and falls in steps of 2 pixels, 36 times a second. Everything else keeps its
   pace. Close calls can turn out differently than in the original.
-- Smooth motion: everything slides towards its next place. It changes only the picture. Without fast movement, the
-  player slides back if a key is released in the middle of a step.
+- Smooth motion: everything slides towards its next place. It changes only the picture, in the levels and
+  in the title's scenes.
 
 `--fps` changes how often smooth motion draws, not the speed of the game. A rate that does not divide your display's
 evenly, like 45 on a 60 Hz display, looks a little uneven. So do 30 and 60 on a 75 or 144 Hz display: try 75 or

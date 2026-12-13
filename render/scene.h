@@ -22,6 +22,7 @@ struct scene_sprite {
 };
 
 struct scene {
+    const struct image_view *picture; /* behind the sprites instead of a level's tiles, or NULL */
     const struct tile_set *set;
     struct level_map map; /* a copy: it may change after it was drawn */
     unsigned frame_counter;
@@ -49,6 +50,9 @@ void scene_reset(struct scene_recorder *s);
 /* Starts a scene, and drops one that was started but not ended. scroll_col is in columns. */
 void scene_begin(struct scene_recorder *s, const struct tile_set *set, const struct level_map *map, int scroll_col,
                  unsigned frame_counter);
+
+/* The same for a scene in front of a full-size picture, which does not scroll. */
+void scene_begin_picture(struct scene_recorder *s, const struct image_view *picture);
 
 /* A full scene ignores further sprites. */
 void scene_add(struct scene_recorder *s, const struct scene_sprite *sprite);

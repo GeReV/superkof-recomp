@@ -49,7 +49,7 @@ struct game_options {
     bool key_repeat; /* a held key is pressed again and again, as on a PC keyboard */
     bool original; /* starts with every improvement off; F9 switches between the original and the improved game */
     bool smooth; /* improvement: smooth motion in rooms, F8 */
-    bool quick; /* improvement: fast movement of the player, F7 */
+    bool quick; /* improvement: fast movement of the player; not to be switched in play */
     unsigned fps; /* pictures a second of smooth motion; 0: DEFAULT_FPS */
     struct game_hooks hooks;
 };
@@ -59,6 +59,7 @@ struct motion {
     struct slide slide;
     uint32_t start_ms, end_ms;
     bool active; /* the last picture shown was one of the slide */
+    bool in_title; /* not in a room: no looking ahead */
     bool composed; /* since it became active, so that picture can be shown again */
     struct pacer pacer;
 };
@@ -80,13 +81,16 @@ struct follower_place {
 
 /* Fast movement; see quick.h. */
 struct quick {
-    bool on;      /* the player wants it */
+    bool on;      /* it is part of the improved game */
     bool running; /* it moves the player now */
     int8_t beside;    /* pixels from the player's column to the player */
     int8_t direction; /* of the last step */
     uint32_t clock_ms;   /* step number n comes n quarters of an update after this */
     uint8_t step;        /* the number of the next one, 0 to 3 */
     uint8_t fall_step;   /* the part of an update's fall or rise that comes next */
+    int8_t fallen;       /* how far the earlier parts came */
+    bool blocked;        /* something stopped one of them on the way up */
+    uint32_t stomped_id; /* the monster landed on since the last update; 0: none */
     uint8_t walked;      /* pixels since the legs last changed */
     bool tapped[QUICK_KEY_COUNT]; /* pressed since the last step, perhaps released again */
     struct quick_place from, to;  /* the last step */
@@ -109,6 +113,8 @@ enum scene_id {
     ID_COMPANION,
     ID_FOLLOWER,
     ID_PARALLAX, /* and one more for each further layer */
+    ID_TITLE_WALKER = 9, /* to 11 */
+    ID_TITLE_FLYER = 12, /* to 14 */
     ID_FIRST_FREE = 16
 };
 

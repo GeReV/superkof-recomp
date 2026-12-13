@@ -2,8 +2,8 @@
  *
  *   superkof [--original] [--fps N] [--assets DIR]
  *
- * --original starts without improvements. F9 switches between the original and the improved game at any time, F7 fast
- * movement, F8 smooth motion and F6 between 30 and 60 pictures a second. --fps sets another number, 10 to 500.
+ * --original starts without improvements. F9 switches between the original and the improved game at any time, F8
+ * smooth motion and F6 between 30 and 60 pictures a second. --fps sets another number, 10 to 500.
  *
  * High scores are kept in score.dat in the current folder. */
 #include <stdio.h>

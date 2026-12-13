@@ -59,9 +59,8 @@ static void test_keys(void)
         uint8_t key;
         const char *text;
     } presses[] = {
-        {SCAN_F6, "60 FPS"},       {SCAN_F6, "30 FPS"},        {SCAN_F7, "FAST MOVES OFF"}, {SCAN_F7, "FAST MOVES ON"},
-        {SCAN_F8, "SMOOTH OFF"},   {SCAN_F8, "SMOOTH ON"},     {SCAN_F9, "ORIGINAL"},       {SCAN_F6, "ORIGINAL"},
-        {SCAN_F7, "ORIGINAL"},     {SCAN_F8, "ORIGINAL"},      {SCAN_F9, "IMPROVED"},
+        {SCAN_F6, "60 FPS"},   {SCAN_F6, "30 FPS"},   {SCAN_F8, "SMOOTH OFF"}, {SCAN_F8, "SMOOTH ON"},
+        {SCAN_F9, "ORIGINAL"}, {SCAN_F6, "ORIGINAL"}, {SCAN_F8, "ORIGINAL"},   {SCAN_F9, "IMPROVED"},
     };
     start();
     for (size_t i = 0; i < sizeof presses / sizeof presses[0]; i++) {
@@ -92,7 +91,7 @@ static void test_while_a_picture_waits(void)
 /* The sign stays inside the playfield, with its edge, and every letter of every text exists. */
 static void test_texts_fit(void)
 {
-    static const char *const texts[] = {"ORIGINAL", "IMPROVED", "FAST MOVES ON", "FAST MOVES OFF",
+    static const char *const texts[] = {"ORIGINAL", "IMPROVED",
                                         "SMOOTH ON", "SMOOTH OFF", "30 FPS", "60 FPS"};
     static uint8_t pixels[SCREEN_W * SCREEN_H];
 

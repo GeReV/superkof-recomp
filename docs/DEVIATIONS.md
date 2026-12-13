@@ -17,7 +17,7 @@ update by update. If a new trace differs, the cause is either in the first list 
 | A disk error on `SCORE.DAT` stops the program with its interrupt handlers still installed. A file of any size or content is taken as it is; a score below 0 in it asks for a name at the start. | A missing or unreadable file, one of the wrong size, and one with a score below 0 or a name over 6 letters count as no file. A failed save is ignored. | `scores_load`, `scores_save` |
 | Sounds and the scroll-in run as fast as the computer can. | The scroll-in has a fixed speed, `SCROLL_IN_STEP_MS`. Sounds are silent until stage 3. | `game/wait.h`, `game/sound.c` |
 | Frame counts come from the resource file. | They are fixed: the assets must have the original number of frames and tiles, or the program does not start. | `game_check_assets` |
-| F6 to F9 are keys like any other, so they end a picture or a pause. | They switch the modes and never reach the game. A sign says so for a moment. | `switch_mode`, `game/notice.c` |
+| F6, F8 and F9 are keys like any other, so they end a picture or a pause. | They switch the modes and never reach the game. A sign says so for a moment. | `switch_mode`, `game/notice.c` |
 | The random seed comes from the DOS clock. | The host gives it. | `game_run` |
 
 Not differences, though they look like mistakes: a bomber with no room for its bomb throws down the last object instead;
@@ -26,14 +26,15 @@ pictures flicker while a timer runs out.
 
 ## Only in the improved game
 
-`--original` and F9 bring the original back. F7 switches fast movement alone, F8 smooth motion alone.
+`--original` and F9 bring the original back. F8 switches smooth motion alone.
 
 | original | improved | where |
 |---|---|---|
 | The player moves 8 pixels at a time, about 9 times a second. | Fast movement: 2 pixels, 36 times a second. After the key is released, on to the next whole column. | `game/quick.c` |
 | A jump begins with the next update. | It begins with the key, so that a short one gets 6 to 8 pixels higher. A running jump can clear a gap one tile wider. | `game/quick.c` |
+| Walking off an edge, the player can fall past a ledge close by: the feet are never at its height when the game looks. | They land on it, with as little as 2 pixels of a foot. | `meet_ground` |
 | Going up past a platform with the feet exactly at its top counts as standing on it, for that update. | It does not. | `jump_and_fall` |
 | An item or a door at the height of the floor can hide it, so that the player cannot jump there. | It cannot. | `probe_ground` |
 | The player touches things by the column. | By the pixel. | `touches_player` |
-| Everything else moves in steps too. | Smooth motion: everything moves towards where the next step will put it. This is only the picture. | `game/motion.c`, `game/ahead.c` |
+| Everything else moves in steps too. | Smooth motion: everything moves towards where the next step will put it. This is only the picture. The title's scenes slide too, one step behind. | `game/motion.c`, `game/ahead.c`, `game/title.c` |
 | A key that is pressed and released between two updates does nothing. | It counts. | `keys_release_after_update`, `quick_key_down` |

@@ -356,7 +356,7 @@ static void test_switching(void)
     }
 }
 
-/* Fast movement alone: no sliding, but the player's steps of two pixels show. F8 and F7 switch one thing each. */
+/* Without smooth motion only the player moves in small steps. */
 static void test_without_smooth_motion(void)
 {
     start(true);
@@ -364,7 +364,6 @@ static void test_without_smooth_motion(void)
     down(SETTLED, 0, SCAN_RIGHT);
     up(SETTLED + 3, 0, SCAN_RIGHT);
     down(SETTLED + 5, 0, SCAN_F8);
-    down(SETTLED + 6, 0, SCAN_F7);
     play(SETTLED + 9);
     int steps = 0;
     for (int i = 1; i < picture_count; i++) {
@@ -373,7 +372,7 @@ static void test_without_smooth_motion(void)
         steps += step != 0;
     }
     CHECK(steps >= 12);
-    CHECK(g.smooth && !g.quick.on && !g.quick.running && !g.original);
+    CHECK(g.smooth && g.quick.running && !g.original);
 }
 
 /* The last room was wider, and its camera stood further to the right than this one's can. */
@@ -734,6 +733,149 @@ static void test_monsters_keep_pace(void)
     CHECK(steps >= 20);
 }
 
+enum { SPRITE_WALKING_MONSTER = 29 };
+
+/* How many steps a monster walking past makes in 10 updates, and the largest. */
+static int monster_steps(bool smooth, int *largest)
+{
+    int steps = 0;
+
+    start(true);
+    g.smooth = smooth;
+    for (int f = 0; f < fake.sprites[SPRITE_WALKING_MONSTER].frame_count; f++) {
+        fake.sprites[SPRITE_WALKING_MONSTER].frames[f] = fake_frame(FOLLOWER_COLOR, 2, 16);
+    }
+    set_rate(30, 60);
+    obj_spawn(&g, 24, BLOCK_Y, 3, SPRITE_WALKING_MONSTER, KIND_FAST_WALKER, 4);
+    g.objects[2].persistent = true;
+    play(SETTLED + 10);
+    *largest = 0;
+    for (int i = 1; i < picture_count; i++) {
+        int step = pictures[i - 1].follower_x - pictures[i].follower_x;
+        if (pictures[i].update >= SETTLED && pictures[i].follower_x >= 0 && step != 0) {
+            steps++;
+            *largest = step > *largest ? step : *largest;
+        }
+    }
+    return steps;
+}
+
+static void test_smooth_motion_switch(void)
+{
+    int largest;
+
+    CHECK(monster_steps(true, &largest) >= 25 && largest == 3);
+    CHECK(monster_steps(false, &largest) <= 11 && largest == COLUMN_W);
+}
+
+static unsigned stall_at; /* the computer stops for a moment in this update */
+static uint32_t stall_ms;
+
+static void note_and_stall(void)
+{
+    if (update == stall_at) {
+        stall_at = 0;
+        headless_advance(stall_ms);
+    }
+}
+
+/* Out of the room at either end, with fast movement coming on at any moment, or after a stop: never off the floor. */
+static void test_leaving_the_room(void)
+{
+    for (int right = 0; right < 2; right++) {
+        for (uint32_t at = 0; at < 700; at += 7) {
+            start(true);
+            g.original = true;
+            g.objects[PLAYER].x = right ? 54 : 4;
+            down(SETTLED, 0, right ? SCAN_RIGHT : SCAN_LEFT);
+            down(SETTLED, at, SCAN_F9);
+            play(SETTLED + 30);
+            CHECK(update < SETTLED + 30 && g.objects[PLAYER].y == PLAYER_Y);
+        }
+        for (unsigned late = 1; late < 8; late++) {
+            for (stall_ms = 120; stall_ms <= 320; stall_ms += 20) {
+                start(true);
+                g.objects[PLAYER].x = right ? 54 : 4;
+                down(SETTLED, 0, right ? SCAN_RIGHT : SCAN_LEFT);
+                stall_at = SETTLED + late;
+                last_update = SETTLED + 30;
+                headless_set_time_limit(host_time_ms() + 600000);
+                headless_on_present(note_and_stall);
+                game_play_room(&g);
+                headless_on_present(NULL);
+                CHECK(update < SETTLED + 30 && g.objects[PLAYER].y == PLAYER_Y);
+            }
+        }
+    }
+}
+
+static int fall_height;
+
+static void fall_from_height(void)
+{
+    fall_on_a_monster();
+    g.objects[PLAYER].y = (int16_t)(BLOCK_Y - BODY_ROWS - fall_height);
+}
+
+/* The monster comes up as soon as it was hit, a little slower than the player. */
+static void rise_after_hit(void)
+{
+    if (g.objects[2].hp == BLOCK_HP - 2 && g.objects[2].y == BLOCK_Y) {
+        g.objects[2].y -= 6;
+    }
+}
+
+static void test_no_hurt_after_a_stomp(void)
+{
+    for (fall_height = 10; fall_height <= 40; fall_height++) {
+        start(true);
+        add_block(BLOCK_X);
+        falling_x = BLOCK_X * COLUMN_W;
+        settled = fall_from_height;
+        last_update = SETTLED + 7;
+        headless_set_time_limit(host_time_ms() + 600000);
+        headless_on_present(rise_after_hit);
+        game_play_room(&g);
+        headless_on_present(NULL);
+        CHECK(g.objects[2].y == BLOCK_Y - 6 && g.objects[PLAYER].hp == FULL_ENERGY);
+    }
+}
+
+enum { CEILING_TILE_ROW = 2, CEILING_BOTTOM = (CEILING_TILE_ROW + 1) * TILE_SIZE };
+static int headroom;
+
+static void stand_on_a_monster(void)
+{
+    g.objects[PLAYER].x = BLOCK_X;
+    g.objects[PLAYER].y = (int16_t)(CEILING_BOTTOM + headroom);
+    g.objects[PLAYER].dy = 0;
+}
+
+/* Hit points a monster loses in 10 updates when there is little room above it. */
+static int hits_under_ceiling(bool quick)
+{
+    start(quick);
+    g.smooth = quick;
+    for (int col = 0; col < 30; col++) {
+        g.map.tiles[col][CEILING_TILE_ROW] = 1;
+    }
+    obj_spawn(&g, BLOCK_X, CEILING_BOTTOM + headroom + BODY_ROWS, 1, SPRITE_WALKING_MONSTER, KIND_BOUNCE_BLOCK,
+              BLOCK_HP);
+    g.objects[2].persistent = true;
+    settled = stand_on_a_monster;
+    run(SETTLED + 10);
+    return BLOCK_HP - g.objects[2].hp;
+}
+
+static void test_stomping_under_a_ceiling(void)
+{
+    for (headroom = 0; headroom <= 16; headroom += 2) {
+        int original = hits_under_ceiling(false);
+        int fast = hits_under_ceiling(true);
+        CHECK(abs(original - fast) <= 2);
+    }
+}
+
 int main(void)
 {
     test_entering_a_narrow_room();
@@ -760,5 +902,9 @@ int main(void)
     test_stomp_on_two();
     test_monster_runs_into_player();
     test_monsters_keep_pace();
+    test_smooth_motion_switch();
+    test_leaving_the_room();
+    test_no_hurt_after_a_stomp();
+    test_stomping_under_a_ceiling();
     return check_result();
 }

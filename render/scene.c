@@ -21,10 +21,21 @@ void scene_begin(struct scene_recorder *s, const struct tile_set *set, const str
                  unsigned frame_counter)
 {
     struct scene *scene = &s->scenes[s->recording];
+    scene->picture = NULL;
     scene->set = set;
     scene->map = *map;
     scene->frame_counter = frame_counter;
     scene->scroll_x = scroll_col * COLUMN_W;
+    scene->count = 0;
+}
+
+void scene_begin_picture(struct scene_recorder *s, const struct image_view *picture)
+{
+    struct scene *scene = &s->scenes[s->recording];
+    scene->picture = picture;
+    scene->set = NULL;
+    scene->frame_counter = 0;
+    scene->scroll_x = 0;
     scene->count = 0;
 }
 
@@ -84,7 +95,8 @@ bool slide_goes_to(const struct slide *slide, const struct scene *scene)
 {
     const struct scene *to = &slide->to;
 
-    if (to->set != scene->set || to->scroll_x != scene->scroll_x || to->count != scene->count) {
+    if (to->picture != scene->picture || to->set != scene->set || to->scroll_x != scene->scroll_x ||
+        to->count != scene->count) {
         return false;
     }
     for (int i = 0; i < to->count; i++) {
@@ -144,7 +156,11 @@ const uint8_t *scene_compose(const struct slide *slide, struct renderer *r, int 
     memcpy(r->pages[COMPOSED_PAGE], r->pages[r->shown_page], sizeof r->pages[COMPOSED_PAGE]);
     r->draw_page = COMPOSED_PAGE;
     int32_t scroll_x = between(slide->from_scroll_x, to->scroll_x, progress);
-    render_playfield_at(r, to->set, &to->map, scroll_x, to->frame_counter);
+    if (to->picture != NULL) {
+        render_picture(r, to->picture);
+    } else {
+        render_playfield_at(r, to->set, &to->map, scroll_x, to->frame_counter);
+    }
     for (int i = 0; i < to->count; i++) {
         const struct scene_sprite *sprite = &to->sprites[i];
         render_sprite_at(r, sprite->frame, between(slide->from_x[i], sprite->x, progress) + sprite->offset_x - scroll_x,
