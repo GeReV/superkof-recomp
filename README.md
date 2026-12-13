@@ -62,8 +62,9 @@ build/superkof --assets DIR
 | F9 | smooth motion on and off |
 | Ctrl+Q | back to the lobby, which ends the game; in the lobby: leave the program |
 
-The original moves everything about 9 times a second, in steps of 8 pixels. Smooth motion shows the way between two
-steps at your display's rate. It changes only the picture, not the game, which you see about a tenth of a second late.
+The original moves everything about 9 times a second, in steps of 8 pixels. Smooth motion slides
+everything towards its next place at your display's rate, and shows a key press at once. It changes only the picture,
+not the rules.
 
 After a high score, the letter keys type your name in Hebrew, as on an Israeli keyboard. High scores are kept in
 `score.dat` in the folder you start the game from. The file has the original's format.

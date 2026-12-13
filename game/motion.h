@@ -1,0 +1,22 @@
+/* motion.h: smooth motion while a room waits for its next update.
+ *
+ * The next update is worked out ahead of time with the keys as they are, and everything slides from where it is on the
+ * screen to where that update will put it. So a key shows at once, and not only after the next update. */
+#ifndef SUPERKOF_GAME_MOTION_H
+#define SUPERKOF_GAME_MOTION_H
+
+#include "game/game.h"
+
+/* The last update is drawn and shown, and the wait for the next one begins. */
+void motion_update_done(struct game *g);
+
+/* A key went up or down during the wait, or was repeated. */
+void motion_keys_changed(struct game *g);
+
+/* Shows the picture of this moment. */
+void motion_present(struct game *g);
+
+/* Something else was shown: the next slide starts from the shown page. */
+void motion_stop(struct game *g);
+
+#endif

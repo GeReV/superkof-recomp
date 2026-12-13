@@ -48,6 +48,13 @@ struct game_options {
     struct game_hooks hooks;
 };
 
+/* What slides while a room waits; see motion.h. */
+struct motion {
+    struct slide slide;
+    uint32_t start_ms, end_ms;
+    bool active; /* the last picture shown was one of the slide */
+};
+
 /* Who is who from one update to the next. Objects and shots get numbers from ID_FIRST_FREE on. */
 enum scene_id {
     ID_NONE,
@@ -74,7 +81,7 @@ struct game {
     uint8_t repeat_key; /* 0: none */
     uint32_t repeat_at_ms;
     bool smooth;
-    uint32_t slide_start_ms; /* when the tick of the last update began */
+    uint32_t update_at_ms; /* when the tick of the last update began */
 
     /* the level */
     uint8_t level; /* 1 to 20 */
@@ -117,6 +124,7 @@ struct game {
     /* smooth motion: written by the game, never read by it */
     bool ahead; /* this is the copy that looks ahead: it must not wait, leave the program or make a sound */
     struct scene_recorder scenes;
+    struct motion motion;
     bool picture_shown; /* a picture has covered the room during this update */
     uint32_t next_id;
 };

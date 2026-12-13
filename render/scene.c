@@ -50,58 +50,105 @@ int scene_count(const struct scene_recorder *s)
 }
 
 /* Equal moves give equal results, so a sprite that moves with the camera stands still on the screen. */
-static int32_t slide(int32_t from, int32_t to, int progress)
+static int32_t between(int32_t from, int32_t to, int progress)
 {
     return to + (from - to) * (SLIDE_END - progress) / SLIDE_END;
 }
 
-static const struct scene_sprite *find_sprite(const struct scene *scene, uint32_t id)
+static int find_sprite(const struct scene *scene, uint32_t id)
 {
     for (int i = 0; i < scene->count; i++) {
         if (scene->sprites[i].id == id) {
-            return &scene->sprites[i];
+            return i;
         }
     }
-    return NULL;
+    return -1;
 }
 
-/* Where the sprite slides from: its own place if it should not slide. */
-static const struct scene_sprite *slide_start(const struct scene *previous, const struct scene_sprite *sprite)
+static bool is_jump(int32_t from, int32_t to)
 {
-    if (sprite->id == 0) {
-        return sprite;
-    }
-    const struct scene_sprite *before = find_sprite(previous, sprite->id);
-    if (before == NULL || labs((long)before->x - sprite->x) > MAX_SLIDE_PIXELS ||
-        labs((long)before->y - sprite->y) > MAX_SLIDE_PIXELS) {
-        return sprite;
-    }
-    return before;
+    return labs((long)from - to) > MAX_SLIDE_PIXELS;
 }
 
-const uint8_t *scene_compose(const struct scene_recorder *s, struct renderer *r, int progress)
+void slide_stay(struct slide *slide, const struct scene *scene)
+{
+    slide->to = *scene;
+    slide->from_scroll_x = scene->scroll_x;
+    for (int i = 0; i < scene->count; i++) {
+        slide->from_x[i] = scene->sprites[i].x;
+        slide->from_y[i] = scene->sprites[i].y;
+    }
+}
+
+bool slide_goes_to(const struct slide *slide, const struct scene *scene)
+{
+    const struct scene *to = &slide->to;
+
+    if (to->set != scene->set || to->scroll_x != scene->scroll_x || to->count != scene->count) {
+        return false;
+    }
+    for (int i = 0; i < to->count; i++) {
+        const struct scene_sprite *a = &to->sprites[i];
+        const struct scene_sprite *b = &scene->sprites[i];
+        if (a->id != b->id || a->x != b->x || a->y != b->y) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Does the sprite, number i of "next", slide? Only if it was there in the current scene and has not jumped since. */
+static bool is_sliding(const struct scene *current, const struct scene *next, int i)
+{
+    const struct scene_sprite *sprite = &next->sprites[i];
+    int before = sprite->id != 0 ? find_sprite(current, sprite->id) : -1;
+
+    return before >= 0 && !is_jump(current->sprites[before].x, sprite->x) &&
+           !is_jump(current->sprites[before].y, sprite->y);
+}
+
+void slide_turn(struct slide *slide, int progress, const struct scene *current, const struct scene *next)
+{
+    static struct slide shown; /* what is on the screen now */
+
+    assert(progress >= 0 && progress <= SLIDE_END);
+    shown = *slide;
+    slide_stay(slide, next);
+    if (is_jump(current->scroll_x, next->scroll_x)) {
+        return; /* a cut */
+    }
+    slide->from_scroll_x = between(shown.from_scroll_x, shown.to.scroll_x, progress);
+    for (int i = 0; i < next->count; i++) {
+        if (!is_sliding(current, next, i)) {
+            continue;
+        }
+        int at = find_sprite(&shown.to, next->sprites[i].id);
+        if (at >= 0) {
+            slide->from_x[i] = between(shown.from_x[at], shown.to.sprites[at].x, progress);
+            slide->from_y[i] = between(shown.from_y[at], shown.to.sprites[at].y, progress);
+        } else {
+            /* It was about to vanish, and now is not. */
+            const struct scene_sprite *before = &current->sprites[find_sprite(current, next->sprites[i].id)];
+            slide->from_x[i] = before->x;
+            slide->from_y[i] = before->y;
+        }
+    }
+}
+
+const uint8_t *scene_compose(const struct slide *slide, struct renderer *r, int progress)
 {
     assert(progress >= 0 && progress <= SLIDE_END);
-    if (s->finished == 0) {
-        return render_shown_pixels(r);
-    }
-    const struct scene *current = scene_finished(s, 0);
-    const struct scene *previous = s->finished == 2 ? scene_finished(s, 1) : current;
+    const struct scene *to = &slide->to;
     uint8_t draw_page = r->draw_page;
-
-    if (labs((long)previous->scroll_x - current->scroll_x) > MAX_SLIDE_PIXELS) {
-        previous = current; /* a cut */
-    }
 
     memcpy(r->pages[COMPOSED_PAGE], r->pages[r->shown_page], sizeof r->pages[COMPOSED_PAGE]);
     r->draw_page = COMPOSED_PAGE;
-    int32_t scroll_x = slide(previous->scroll_x, current->scroll_x, progress);
-    render_playfield_at(r, current->set, &current->map, scroll_x, current->frame_counter);
-    for (int i = 0; i < current->count; i++) {
-        const struct scene_sprite *sprite = &current->sprites[i];
-        const struct scene_sprite *from = slide_start(previous, sprite);
-        render_sprite_at(r, sprite->frame, slide(from->x, sprite->x, progress) + sprite->offset_x - scroll_x,
-                         slide(from->y, sprite->y, progress) + sprite->offset_y);
+    int32_t scroll_x = between(slide->from_scroll_x, to->scroll_x, progress);
+    render_playfield_at(r, to->set, &to->map, scroll_x, to->frame_counter);
+    for (int i = 0; i < to->count; i++) {
+        const struct scene_sprite *sprite = &to->sprites[i];
+        render_sprite_at(r, sprite->frame, between(slide->from_x[i], sprite->x, progress) + sprite->offset_x - scroll_x,
+                         between(slide->from_y[i], sprite->y, progress) + sprite->offset_y);
     }
     r->draw_page = draw_page;
     return r->pages[COMPOSED_PAGE];

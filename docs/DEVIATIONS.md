@@ -15,7 +15,7 @@ new trace differs, the cause is either in this list or a mistake in the C.
 | A disk error on `SCORE.DAT` stops the program with its interrupt handlers still installed. A file of any size or content is taken as it is; a score below 0 in it asks for a name at the start. | A missing or unreadable file, one of the wrong size, and one with a score below 0 or a name over 6 letters count as no file. A failed save is ignored. | `scores_load`, `scores_save` |
 | Sounds and the scroll-in run as fast as the computer can. | The scroll-in has a fixed speed, `SCROLL_IN_STEP_MS`. Sounds are silent until stage 3. | `game/wait.h`, `game/sound.c` |
 | Frame counts come from the resource file. | They are fixed: the assets must have the original number of frames and tiles, or the program does not start. | `game_check_assets` |
-| In rooms, everything moves in steps, about 9 times a second. | With smooth motion on, the way between two steps is shown too. The game itself is the same. `--classic` and F9 bring the steps back. | `render/scene.c`, `wait_update` |
+| In rooms, everything moves in steps, about 9 times a second. | With smooth motion on, everything moves towards where the next step will put it, so a key shows at once. The game itself is the same. `--classic` and F9 bring the steps back. | `game/motion.c`, `game/ahead.c` |
 | F9 is a key like any other, so it ends a picture or a pause. | It switches smooth motion and never reaches the game. | `take_events` |
 | The random seed comes from the DOS clock. | The host gives it. | `game_run` |
 

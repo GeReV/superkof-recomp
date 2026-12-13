@@ -296,7 +296,7 @@ static void look_ahead(void)
 {
     static struct game before;
     static struct renderer renderer;
-    static struct scene_recorder one;
+    static struct slide still;
     struct runner *runner = &runner_state;
     const struct game *g = runner->game;
 
@@ -314,11 +314,9 @@ static void look_ahead(void)
     runner->saw = scene != NULL;
     runner->waited = false;
     if (scene != NULL) {
-        one.scenes[0] = *scene;
-        one.recording = 1;
-        one.finished = 1;
+        slide_stay(&still, scene);
         renderer = g->renderer;
-        memcpy(runner->seen, scene_compose(&one, &renderer, SLIDE_END), sizeof runner->seen);
+        memcpy(runner->seen, scene_compose(&still, &renderer, SLIDE_END), sizeof runner->seen);
     }
 }
 
@@ -342,7 +340,8 @@ static void check_ahead(struct runner *runner, const struct game *g, enum game_p
     for (int y = PLAYFIELD_Y; y < PLAYFIELD_Y + PLAYFIELD_H; y++) {
         int at = y * SCREEN_W + PLAYFIELD_X;
         if (memcmp(runner->seen + at, shown + at, PLAYFIELD_W) != 0) {
-            fprintf(stderr, "trace_main: update %u: looking ahead showed something else in row %d\n", runner->update, y);
+            fprintf(stderr, "trace_main: update %u: looking ahead showed something else in row %d\n",
+                    runner->update, y);
             exit(5);
         }
     }
@@ -354,14 +353,23 @@ static void check_slide(struct runner *runner, struct game *g)
     static const int steps[] = {0, SLIDE_END / 3, SLIDE_END * 2 / 3, SLIDE_END};
     const uint8_t *shown = render_shown_pixels(&g->renderer);
     const uint8_t *picture = shown;
+    static struct slide slide;
 
     runner->room_updates++;
+    if (scene_count(&g->scenes) == 0) {
+        return;
+    }
+    const struct scene *now = scene_finished(&g->scenes, 0);
+    const struct scene *before = now;
     if (scene_count(&g->scenes) == 2) {
         runner->slides++;
-        check_sizes(runner, scene_finished(&g->scenes, 1), scene_finished(&g->scenes, 0));
+        before = scene_finished(&g->scenes, 1);
+        check_sizes(runner, before, now);
     }
+    slide_stay(&slide, before);
+    slide_turn(&slide, SLIDE_END, before, now);
     for (int i = 0; i < 4; i++) {
-        picture = scene_compose(&g->scenes, &g->renderer, steps[i]);
+        picture = scene_compose(&slide, &g->renderer, steps[i]);
     }
     for (int i = 0; i < SCREEN_W * SCREEN_H; i++) {
         if (picture[i] != shown[i]) {

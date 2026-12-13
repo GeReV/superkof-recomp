@@ -214,10 +214,15 @@ is run with `--classic` (changed 2026-12-13; before, it was off without `-smooth
 routine and never reaches the game.
 
 - The game still updates about 9 times a second. During the wait between updates, the renderer draws extra frames that
-  slide the scroll position and each sprite from the previous update to the current one, at up to the display's rate.
+  slide the scroll position and each sprite, at up to the display's rate.
+- **They slide towards the next update, not from the last one** (changed 2026-12-13: sliding from the last one showed a
+  key press 120 to 220 ms late, and the owner felt it). The next update is worked out ahead of time on a copy of the
+  game, with the keys as they are. When a key changes, that is done again, and everything goes on from where it is on
+  the screen. The copy never waits, makes a sound, writes a file or leaves the program.
 - Only the playfield (192x160 at 16,16) is recomposed. HUD, text and pictures always come from the classic page.
 - The renderer records each update's scroll position and its ordered sprite draws, alongside the classic drawing.
-- Motion shows up to one update (about 0.11 s) late. Animation frames still change at the original rate.
+- A key shows with the next picture. Hits and scores still come on the beat of the original, and animation frames
+  change at the original rate.
 
 **Identity.** The original deletes an object by moving the last one into its slot, so a slot number is not an identity.
 Objects and projectiles get a unique id when spawned, which moves with them. The player, companion, follower and

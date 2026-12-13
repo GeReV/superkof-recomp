@@ -5,6 +5,7 @@ enum { SPRITE_COLOR = 100, OTHER_COLOR = 101, HALF = SLIDE_END / 2, Y = 40 };
 
 static struct renderer renderer;
 static struct scene_recorder recorder;
+static struct slide slide;
 static struct tile_set set;
 static struct level_map map;
 static struct sprite_frame frame, other_frame;
@@ -60,9 +61,15 @@ static void one_sprite_scene(uint32_t id, int x, int offset_x)
     scene_end(&recorder);
 }
 
+/* On the way from the last scene but one to the last. */
 static const uint8_t *compose(int progress)
 {
-    return scene_compose(&recorder, &renderer, progress);
+    const struct scene *now = scene_finished(&recorder, 0);
+    const struct scene *before = scene_count(&recorder) == 2 ? scene_finished(&recorder, 1) : now;
+
+    slide_stay(&slide, before);
+    slide_turn(&slide, SLIDE_END, before, now);
+    return scene_compose(&slide, &renderer, progress);
 }
 
 /* The first playfield column, in pixels, with this colour; -1 if there is none. */
@@ -168,7 +175,6 @@ static void test_identity_not_order(void)
 static void test_reset(void)
 {
     start();
-    CHECK(compose(HALF) == render_shown_pixels(&renderer));
     CHECK(scene_count(&recorder) == 0);
     one_sprite_scene(5, 40, 0);
     CHECK(scene_count(&recorder) == 1);
@@ -176,7 +182,7 @@ static void test_reset(void)
     one_sprite_scene(5, 48, 0);
     CHECK(scene_count(&recorder) == 2);
     scene_reset(&recorder);
-    CHECK(compose(HALF) == render_shown_pixels(&renderer));
+    CHECK(scene_count(&recorder) == 0);
     one_sprite_scene(5, 56, 0);
     CHECK(find(0, SPRITE_COLOR) == 56);
 
@@ -197,6 +203,80 @@ static void test_unfinished_scene_is_dropped(void)
     CHECK(scene_count(&recorder) == 1 && find(SLIDE_END, SPRITE_COLOR) == 40);
     one_sprite_scene(5, 48, 0);
     CHECK(find(0, SPRITE_COLOR) == 40 && find(SLIDE_END, SPRITE_COLOR) == 48);
+}
+
+static const struct scene *scene_with(int scroll_col, uint32_t id, int x)
+{
+    static struct scene scenes[4];
+    static int next;
+    struct scene *scene = &scenes[next++ % 4];
+
+    begin(scroll_col);
+    add(id, &frame, x, Y, 0);
+    scene_end(&recorder);
+    *scene = *scene_finished(&recorder, 0);
+    return scene;
+}
+
+static int shown_at(int progress)
+{
+    const uint8_t *row = scene_compose(&slide, &renderer, progress) + (PLAYFIELD_Y + Y) * SCREEN_W + PLAYFIELD_X;
+    int x = 0;
+    while (x < PLAYFIELD_W && row[x] != SPRITE_COLOR) {
+        x++;
+    }
+    return x;
+}
+
+static void test_turn_back(void)
+{
+    start();
+    const struct scene *here = scene_with(0, 5, 40);
+    const struct scene *there = scene_with(0, 5, 48);
+    slide_stay(&slide, here);
+    slide_turn(&slide, SLIDE_END, here, there);
+    CHECK(slide_goes_to(&slide, there) && !slide_goes_to(&slide, here));
+    slide_turn(&slide, HALF, here, here);
+    CHECK(shown_at(0) == 44 && shown_at(HALF) == 42 && shown_at(SLIDE_END) == 40);
+}
+
+static void test_turn_keeps_the_camera_with_its_sprite(void)
+{
+    start();
+    const struct scene *one = scene_with(2, 5, 80);
+    const struct scene *two = scene_with(3, 5, 88);
+    slide_stay(&slide, one);
+    slide_turn(&slide, SLIDE_END, one, two);
+    slide_turn(&slide, 77, one, scene_with(1, 5, 72));
+    for (int progress = 0; progress <= SLIDE_END; progress++) {
+        CHECK(shown_at(progress) == 64);
+    }
+}
+
+/* Far behind on the screen is not the same as having jumped. */
+static void test_turn_from_far_behind(void)
+{
+    start();
+    const struct scene *a = scene_with(0, 5, 10);
+    const struct scene *b = scene_with(0, 5, 40);
+    slide_stay(&slide, a);
+    slide_turn(&slide, SLIDE_END, a, b);
+    slide_turn(&slide, 0, b, scene_with(0, 5, 48));
+    CHECK(shown_at(0) == 10 && shown_at(SLIDE_END) == 48);
+}
+
+static void test_turn_to_new_and_vanished(void)
+{
+    start();
+    const struct scene *without = scene_with(0, 7, 150);
+    const struct scene *with = scene_with(0, 5, 40);
+    slide_stay(&slide, without);
+    slide_turn(&slide, SLIDE_END, without, with);
+    CHECK(shown_at(0) == 40); /* new */
+    slide_stay(&slide, with);
+    slide_turn(&slide, SLIDE_END, with, without); /* about to vanish */
+    slide_turn(&slide, HALF, with, scene_with(0, 5, 48));
+    CHECK(shown_at(0) == 40 && shown_at(SLIDE_END) == 48);
 }
 
 static void test_full_scene(void)
@@ -256,6 +336,10 @@ int main(void)
     test_identity_not_order();
     test_reset();
     test_unfinished_scene_is_dropped();
+    test_turn_back();
+    test_turn_keeps_the_camera_with_its_sprite();
+    test_turn_from_far_behind();
+    test_turn_to_new_and_vanished();
     test_full_scene();
     test_rest_of_the_screen();
     test_scene_keeps_the_map();

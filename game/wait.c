@@ -3,10 +3,11 @@
 #include <stdlib.h>
 
 #include "game/ahead.h"
+#include "game/motion.h"
 #include "host/host.h"
 
 enum { POLL_MS = 5, PRESENT_EVERY_MS = 50, TICKS_PER_UPDATE = 2 };
-enum { SLIDE_MS = 110 /* two ticks */, SLIDE_PICTURE_MS = 4 /* for hosts that do not wait for the display */ };
+enum { SLIDE_PICTURE_MS = 4 /* for hosts that do not wait for the display */ };
 
 /* The PC's clock interrupt: CLOCK_HZ / 65536 ticks a second. */
 #define CLOCK_HZ 1193182u
@@ -17,44 +18,40 @@ static uint8_t tick_now(void)
     return (uint8_t)((uint64_t)host_time_ms() * CLOCK_HZ / CLOCKS_PER_TICK_MS);
 }
 
-/* When the running tick began. Slides start there, so a late picture does not shift the next slide. */
+/* When the running tick began. */
 static uint32_t tick_start_ms(void)
 {
     uint32_t now = host_time_ms();
     return now - (uint32_t)((uint64_t)now * CLOCK_HZ % CLOCKS_PER_TICK_MS / CLOCK_HZ);
 }
 
-static void present(const struct game *g)
+static void present(struct game *g)
 {
+    motion_stop(g);
     host_present(render_shown_pixels(&g->renderer), g->assets->palette.rgb);
 }
 
-/* A picture between the last two updates. */
-static void present_slide(struct game *g)
-{
-    uint32_t passed = host_time_ms() - g->slide_start_ms;
-    int progress = passed < SLIDE_MS ? (int)(passed * SLIDE_END / SLIDE_MS) : SLIDE_END;
-
-    host_present(scene_compose(&g->scenes, &g->renderer, progress), g->assets->palette.rgb);
-}
-
-static void repeat_held_key(struct game *g)
+/* Returns true if it pressed a key. */
+static bool repeat_held_key(struct game *g)
 {
     uint32_t now = host_time_ms();
 
     if (g->repeat_key == 0 || (int32_t)(now - g->repeat_at_ms) < 0) {
-        return;
+        return false;
     }
     keys_press(&g->keys, g->repeat_key);
     g->repeat_at_ms += REPEAT_INTERVAL_MS;
     if ((int32_t)(now - g->repeat_at_ms) >= 0) {
         g->repeat_at_ms = now + REPEAT_INTERVAL_MS; /* far behind: do not catch up */
     }
+    return true;
 }
 
-static void take_events(struct game *g)
+/* Returns true if a key changed. */
+static bool take_events(struct game *g)
 {
     struct host_event event;
+    bool changed = false;
 
     while (host_poll_event(&event)) {
         if (event.type != HOST_EVENT_QUIT && event.scan_code == SCAN_F9) { /* never reaches the game */
@@ -63,6 +60,7 @@ static void take_events(struct game *g)
             }
             continue;
         }
+        changed = true;
         switch (event.type) {
         case HOST_EVENT_KEY_DOWN:
             keys_press(&g->keys, event.scan_code);
@@ -82,7 +80,10 @@ static void take_events(struct game *g)
             break;
         }
     }
-    repeat_held_key(g);
+    if (repeat_held_key(g)) {
+        changed = true;
+    }
+    return changed;
 }
 
 /* One round of a wait. */
@@ -96,15 +97,17 @@ static void idle(struct game *g, uint32_t *presented_at_ms, unsigned ms)
     take_events(g);
 }
 
-/* One round of a wait for an update while the last one slides in. Showing a picture usually waits for the display. */
+/* One round of a room's wait with smooth motion. Showing a picture usually waits for the display. */
 static void idle_sliding(struct game *g)
 {
     uint32_t begin = host_time_ms();
 
-    present_slide(g);
+    motion_present(g);
     uint32_t took = host_time_ms() - begin;
     host_sleep_ms(took < SLIDE_PICTURE_MS ? SLIDE_PICTURE_MS - took : 1);
-    take_events(g);
+    if (take_events(g)) {
+        motion_keys_changed(g);
+    }
 }
 
 bool wait_update(struct game *g, enum game_place place)
@@ -122,6 +125,7 @@ bool wait_update(struct game *g, enum game_place place)
 
     uint32_t presented_at_ms = host_time_ms();
     if (place == PLACE_ROOM && g->smooth) {
+        motion_update_done(g);
         idle_sliding(g); /* at least once, even when the next update is already due */
     } else {
         present(g);
@@ -134,7 +138,7 @@ bool wait_update(struct game *g, enum game_place place)
             idle(g, &presented_at_ms, POLL_MS);
         }
     }
-    g->slide_start_ms = tick_start_ms();
+    g->update_at_ms = tick_start_ms();
     g->last_tick = tick_now();
     return false;
 }
