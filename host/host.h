@@ -43,6 +43,11 @@ bool host_poll_event(struct host_event *event);
 uint32_t host_time_ms(void);
 void host_sleep_ms(unsigned ms);
 
+/* Plays the tones at once, in place of what was playing. The host copies them; at most HOST_MAX_TONES. Goes on by
+ * itself, whatever the game does. Nothing happens on a machine without sound. */
+void host_play_sound(const struct host_tone *tones, int count, bool repeat);
+void host_stop_sound(void);
+
 /* The program's own folder, ending in a separator, or "" if unknown. Works before host_init. */
 const char *host_program_directory(void);
 

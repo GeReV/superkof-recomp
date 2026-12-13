@@ -4,6 +4,7 @@
 
 #include "host/host.h"
 #include "host/sdl/scan_codes.h"
+#include "host/sdl/sound_sdl.h"
 
 enum { IMAGE_W = 320, IMAGE_H = 200, SHOWN_W = 320, SHOWN_H = 240 /* the original's pixels were taller than wide */ };
 
@@ -56,6 +57,7 @@ bool host_init(const char *title, char *error, size_t error_size)
 
 void host_shutdown(void)
 {
+    sound_sdl_close();
     if (texture != NULL) {
         SDL_DestroyTexture(texture);
         texture = NULL;

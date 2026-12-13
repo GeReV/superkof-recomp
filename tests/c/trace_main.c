@@ -17,10 +17,11 @@
 #include "game/ahead.h"
 #include "game/hud.h"
 #include "game/level_data.h"
+#include "game/tunes.h"
 #include "game/wait.h"
 #include "host/headless/host_headless.h"
 
-enum { RECORD_SIZE = 529, PARALLAX_SLOTS = 5, WAIT_QUEUE_SIZE = 64 };
+enum { RECORD_SIZE = 531, PARALLAX_SLOTS = 5, WAIT_QUEUE_SIZE = 64 };
 
 struct command {
     unsigned update;
@@ -160,6 +161,8 @@ static void write_state(struct runner *runner, const struct game *g, enum game_p
     put(&r, g->random_seed, 4);
     put(&r, g->renderer.draw_page, 1);
     put(&r, g->renderer.shown_page, 1);
+    put(&r, g->sound_on, 1);
+    put(&r, g->sound.tune_playing ? (uint32_t)tune_note_count((enum tune)g->sound.tune) : 0, 1);
     if (r.size != RECORD_SIZE) {
         fprintf(stderr, "trace_main: the record has %lu bytes\n", (unsigned long)r.size);
         exit(1);

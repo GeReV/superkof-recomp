@@ -6,7 +6,7 @@ game writes the same bytes (tests/c/trace_main.c), with zeros for variables it d
 from dataclasses import dataclass
 from pathlib import Path
 
-RECORD_SIZE = 529
+RECORD_SIZE = 531
 PAGE_PIXELS = 320 * 200
 PLANE_BYTES = 8000
 
@@ -51,7 +51,8 @@ def fields() -> list[Field]:
         rows += [(f"parallax[{i}].{name}", size, kind) for name, size, kind in _PARALLAX]
     for i in range(5):
         rows += [(f"shots[{i}].{name}", size, kind) for name, size, kind in _SHOT]
-    rows += _GLOBALS + [("random_seed", 4, ""), ("draw_page", 1, ""), ("shown_page", 1, "")]
+    rows += _GLOBALS + [("random_seed", 4, ""), ("draw_page", 1, ""), ("shown_page", 1, ""),
+                        ("sound_on", 1, ""), ("tune_notes", 1, "")]
 
     result, offset = [], 0
     for name, size, kind in rows:

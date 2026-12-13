@@ -25,6 +25,12 @@ begin
   BlockWrite(StateFile, game_EntryX, Ofs(game_LastBiosTick) - Ofs(game_EntryX));
   BlockWrite(StateFile, RandSeed, 4);
   BlockWrite(StateFile, Ega.DrawPage, 2);
+  BlockWrite(StateFile, snd_Enabled, 1);
+
+  if not Sound.Playing then
+    Sound.trace_Notes := 0;
+
+  BlockWrite(StateFile, Sound.trace_Notes, 1);
 
   trace_Leave := False;
   Kbd.NextUpdate;

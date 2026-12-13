@@ -1,4 +1,4 @@
-/* sound.h: what the game wants to hear. Silent for now: playing comes with stage 3 of the port. */
+/* sound.h: when the game plays its tunes and effects. A copy that looks ahead (g->ahead) is never heard. */
 #ifndef SUPERKOF_GAME_SOUND_H
 #define SUPERKOF_GAME_SOUND_H
 
@@ -6,12 +6,16 @@
 #include "game/tunes.h"
 
 /* Remembers an effect until the end of the update. A full queue drops it. */
-/* On a copy of the game that looks ahead (g->ahead), nothing here may be heard. */
 void sound_queue_effect(struct game *g, enum sound_effect effect);
+
+/* In the original game, returns only when the effects are over, as it did. */
 void sound_play_queued(struct game *g);
 
-/* Tunes play in the background. While one plays, no effect is heard. */
+/* Tunes play in the background until they are stopped. While one plays, no effect is heard. */
 void sound_play_tune(struct game *g, enum tune tune);
 void sound_stop_tune(struct game *g);
+
+/* Stops effects too. */
+void sound_stop_all(struct game *g);
 
 #endif

@@ -28,6 +28,9 @@ void headless_set_present_time(uint32_t ms);
  * asks for its frame rate. */
 void headless_set_refresh_rate(unsigned rate);
 
+/* Called for each sound the game starts, and with NULL, 0, false when it stops them; NULL for nothing. */
+void headless_on_sound(void (*callback)(const struct host_tone *tones, int count, bool repeat));
+
 int headless_shutdown_count(void);
 
 #endif

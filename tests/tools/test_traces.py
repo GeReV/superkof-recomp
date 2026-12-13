@@ -41,7 +41,7 @@ def test_fields_cover_the_record():
     for offset, size in covered:
         assert offset == at, f"gap or overlap at {at}"
         at += size
-    assert at == tf.RECORD_SIZE == 529
+    assert at == tf.RECORD_SIZE == 531
 
 
 def test_compare_reports_first_difference(tmp_path):

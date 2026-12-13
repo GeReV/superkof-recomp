@@ -6,6 +6,7 @@
 #include "game/motion.h"
 #include "game/notice.h"
 #include "game/quick.h"
+#include "game/sound.h"
 #include "host/host.h"
 
 enum { POLL_MS = 5, PRESENT_EVERY_MS = 50, TICKS_PER_UPDATE = 2 };
@@ -136,11 +137,21 @@ static void idle(struct game *g, uint32_t *presented_at_ms, unsigned ms)
     take_events(g);
 }
 
+/* A landing is heard when it is seen, not at the next update. Returns true if the player moved. */
+static bool take_quick_steps(struct game *g)
+{
+    bool moved = quick_take_steps(g);
+
+    if (quick_is_running(g)) {
+        sound_play_queued(g);
+    }
+    return moved;
+}
+
 /* One round of an update's wait with smooth motion. */
 static void idle_sliding(struct game *g)
 {
-    bool moved = quick_take_steps(g);
-    if (moved) {
+    if (take_quick_steps(g)) {
         motion_keys_changed(g);
     }
     motion_round(g);
@@ -190,7 +201,7 @@ bool wait_update(struct game *g, enum game_place place)
     g->update_at_ms = tick_start_ms();
     g->last_tick = tick_now();
     if (place == PLACE_ROOM) {
-        quick_take_steps(g);
+        take_quick_steps(g);
     }
     return false;
 }

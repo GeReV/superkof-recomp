@@ -20,7 +20,7 @@ def run_copy(tmp_path, place):
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     return subprocess.run([str(viewer)], cwd=elsewhere, capture_output=True, text=True, timeout=30,
-                          env={**os.environ, "SDL_VIDEO_DRIVER": "dummy"})
+                          env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"})
 
 
 @pytest.mark.parametrize("place", [".", "build", "build/Release"])

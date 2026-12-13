@@ -18,13 +18,24 @@ def wanted() -> set[str]:
     return ({f"level {i}" for i in range(1, 21)} | {f"kind {name}" for name in KINDS.values()}
             | {f"death of {name}" for name in MORTAL} | {f"taking {name}" for name in ITEMS.values()}
             | {f"boss flag {i} cleared" for i in range(1, 5)}
-            | {"the room", "the title", "five shots at once", "15 objects at once", "losing all lives"})
+            | {"the room", "the title", "five shots at once", "15 objects at once", "losing all lives"}
+            | {"the title's tune", "sound off", "sound on again in a level", "sound on again in the lobby"})
 
 
 def seen_in(records: list[bytes]) -> set[str]:
-    seen, before, lives_before = set(), {}, 0
+    seen, before, lives_before, sound_before = set(), {}, 0, 1
     for record in records:
         read = lambda name: FIELDS[name].read(record)
+        sound_on, tune_notes = read("sound_on"), read("tune_notes")
+        if not sound_on and tune_notes == 0:
+            seen.add("sound off")
+        if sound_on and not sound_before:
+            in_lobby = read("level") == 1 and tune_notes == 53
+            if in_lobby or (read("level") > 1 and tune_notes == 0):
+                seen.add("sound on again in the lobby" if in_lobby else "sound on again in a level")
+        sound_before = sound_on
+        if read("place") == 1 and tune_notes == 53:
+            seen.add("the title's tune")
         if read("place") == 1:
             seen.add("the title")
             if lives_before == 1 and read("lives") != 1:

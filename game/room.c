@@ -319,7 +319,7 @@ static bool take_key(struct game *g)
     } else if (g->last_key == SCAN_S && ctrl) {
         g->sound_on = !g->sound_on;
         if (!g->sound_on) {
-            sound_stop_tune(g);
+            sound_stop_all(g);
         } else if (g->level == 1) {
             sound_play_tune(g, TUNE_TITLE);
         }

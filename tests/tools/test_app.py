@@ -8,7 +8,7 @@ import pytest
 
 import built
 
-ENVIRONMENT = {**os.environ, "SDL_VIDEO_DRIVER": "dummy"}
+ENVIRONMENT = {**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
 
 
 def run_game(folder, *args):
@@ -61,3 +61,19 @@ def test_runs_until_it_is_closed(tmp_path, assets, options):
     finally:
         game.kill()
         game.communicate()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="only a signal can close a game without a window")
+def test_runs_without_a_sound_device(tmp_path, assets):
+    game = subprocess.Popen([str(built.program("superkof")), "--assets", str(assets)], cwd=tmp_path,
+                            env={**ENVIRONMENT, "SDL_AUDIO_DRIVER": "none-such"}, stderr=subprocess.PIPE, text=True)
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            game.communicate(timeout=3)
+        game.terminate()
+        _, errors = game.communicate(timeout=10)
+    finally:
+        game.kill()
+        game.communicate()
+    assert game.returncode == 0
+    assert errors.count("\n") == 1 and "no sound" in errors

@@ -41,6 +41,11 @@ CLOCK_WAIT = """repeat
 
     game_LastBiosTick := Mem[$40:$6C];"""
 EDITS = {
+    # The length of the tune that was started last tells which one it is.
+    "SOUND.PAS": [
+        ("  Playing: Boolean;\n", "  Playing: Boolean;\n  trace_Notes: Byte;\n"),
+        ("  CurTune := @Tune;\n", "  CurTune := @Tune;\n  trace_Notes := Count;\n"),
+    ],
     "EMONKEY.PAS": [
         ("  Randomize;\n", ""),
         # The original starts with whatever was in memory; a trace must start the same way every time.

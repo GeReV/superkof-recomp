@@ -118,6 +118,14 @@ enum scene_id {
     ID_FIRST_FREE = 16
 };
 
+/* What is heard now. */
+struct sound_state {
+    bool tune_playing;
+    uint8_t tune;
+    bool jingle; /* the extra-life jingle, which nothing cuts off in the improved game */
+    uint32_t jingle_end_ms;
+};
+
 struct game {
     const struct assets *assets;
     struct renderer renderer;
@@ -175,6 +183,7 @@ struct game {
     bool help_request, score_changed, scroll_in_next;
     uint8_t sound_queue[SOUND_QUEUE_SIZE];
     uint8_t sound_queue_count;
+    struct sound_state sound;
 
     /* smooth motion: written by the game, never read by it */
     struct notice notice;

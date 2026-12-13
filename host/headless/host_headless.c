@@ -19,6 +19,7 @@ static uint32_t time_limit_ms = 60u * 60u * 1000u;
 static int present_count, shutdown_count;
 static uint8_t last_pixels[320 * 200];
 static void (*present_callback)(void);
+static void (*sound_callback)(const struct host_tone *tones, int count, bool repeat);
 static uint32_t present_time_ms;
 static unsigned refresh_rate;
 
@@ -54,6 +55,11 @@ const uint8_t *headless_last_pixels(void)
 void headless_on_present(void (*callback)(void))
 {
     present_callback = callback;
+}
+
+void headless_on_sound(void (*callback)(const struct host_tone *tones, int count, bool repeat))
+{
+    sound_callback = callback;
 }
 
 void headless_set_present_time(uint32_t ms)
@@ -129,6 +135,18 @@ void host_sleep_ms(unsigned ms)
         fprintf(stderr, "headless host: time limit reached\n");
         exit(4);
     }
+}
+
+void host_play_sound(const struct host_tone *tones, int count, bool repeat)
+{
+    if (sound_callback != NULL) {
+        sound_callback(tones, count, repeat);
+    }
+}
+
+void host_stop_sound(void)
+{
+    host_play_sound(NULL, 0, false);
 }
 
 const char *host_program_directory(void)
