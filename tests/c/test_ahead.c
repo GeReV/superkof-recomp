@@ -22,6 +22,7 @@ static void start(void)
     g.objects[PLAYER].hp = FULL_ENERGY;
     g.objects[PLAYER].x = 10;
     g.objects[PLAYER].y = 60;
+    g.trail_slot = 1;
     g.last_tick = 77;
 }
 
