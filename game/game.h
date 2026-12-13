@@ -27,7 +27,7 @@ enum {
     MAX_LIVES = 6
 };
 
-enum { DEFAULT_FPS = 60, MIN_FPS = 10, MAX_FPS = 500 };
+enum { DEFAULT_FPS = 30, FASTER_FPS = 60, MIN_FPS = 10, MAX_FPS = 500 };
 
 /* How the player came into the room, or left it. */
 enum entry_mode { ENTER_FROM_RIGHT, ENTER_FROM_LEFT, ENTER_AT_POSITION, ENTER_AFTER_DEATH };

@@ -149,6 +149,25 @@ static void test_f9(void)
     CHECK(wait_key(&g) == SCAN_M && g.smooth && host_time_ms() - before >= 50);
 }
 
+static unsigned rate_after_f6(unsigned fps, bool original)
+{
+    start();
+    pacer_start(&g.motion.pacer, fps, 0, host_time_ms());
+    g.original = original;
+    press_and_release(SCAN_F6, 10);
+    wait_ms(&g, 20);
+    CHECK(!keys_pending(&g.keys) && !g.keys.down[SCAN_F6]);
+    return g.motion.pacer.fps;
+}
+
+static void test_f6(void)
+{
+    CHECK(rate_after_f6(30, false) == 60);
+    CHECK(rate_after_f6(60, false) == 30);
+    CHECK(rate_after_f6(144, false) == 60);
+    CHECK(rate_after_f6(30, true) == 30);
+}
+
 static int hook_calls;
 
 static bool leave_at_second_call(struct game *game, enum game_place place, void *context)
@@ -226,6 +245,7 @@ int main(int argc, char **argv)
     test_wait_key_returns_queued_key_first();
     test_wait_ms_and_present();
     test_f9();
+    test_f6();
     test_hooks();
     test_quit_in_every_wait(argv[0]);
     return check_result();

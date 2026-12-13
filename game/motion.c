@@ -15,6 +15,11 @@ bool motion_is_smooth(const struct game *g)
     return g->smooth && !g->original;
 }
 
+void motion_set_frame_rate(struct game *g, unsigned fps)
+{
+    pacer_start(&g->motion.pacer, fps, host_set_frame_rate(fps), host_time_ms());
+}
+
 void motion_show_mode(const struct game *g)
 {
     char title[100];
@@ -22,8 +27,8 @@ void motion_show_mode(const struct game *g)
     if (g->original) {
         snprintf(title, sizeof title, "Super Kof - ORIGINAL");
     } else {
-        snprintf(title, sizeof title, "Super Kof - IMPROVED - fast movement %s - smooth pictures %s",
-                 g->quick.on ? "on" : "off", g->smooth ? "on" : "off");
+        snprintf(title, sizeof title, "Super Kof - IMPROVED - fast movement %s - smooth pictures %s - %u FPS",
+                 g->quick.on ? "on" : "off", g->smooth ? "on" : "off", g->motion.pacer.fps);
     }
     host_set_title(title);
 }

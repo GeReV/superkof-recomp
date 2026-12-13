@@ -47,10 +47,25 @@ static bool repeat_held_key(struct game *g)
     return true;
 }
 
+static void switch_improvement(struct game *g, uint8_t scan_code)
+{
+    switch (scan_code) {
+    case SCAN_F6:
+        motion_set_frame_rate(g, g->motion.pacer.fps == FASTER_FPS ? DEFAULT_FPS : FASTER_FPS);
+        break;
+    case SCAN_F7:
+        g->quick.on = !g->quick.on;
+        break;
+    default:
+        g->smooth = !g->smooth;
+        break;
+    }
+}
+
 /* The keys that switch the improvements. They never reach the game. */
 static bool switch_mode(struct game *g, const struct host_event *event)
 {
-    bool is_switch = event->scan_code == SCAN_F7 || event->scan_code == SCAN_F8 || event->scan_code == SCAN_F9;
+    bool is_switch = event->scan_code >= SCAN_F6 && event->scan_code <= SCAN_F9;
 
     if (event->type == HOST_EVENT_QUIT || !is_switch) {
         return false;
@@ -58,10 +73,8 @@ static bool switch_mode(struct game *g, const struct host_event *event)
     if (event->type == HOST_EVENT_KEY_DOWN) {
         if (event->scan_code == SCAN_F9) {
             g->original = !g->original;
-        } else if (!g->original && event->scan_code == SCAN_F8) {
-            g->smooth = !g->smooth;
         } else if (!g->original) {
-            g->quick.on = !g->quick.on;
+            switch_improvement(g, event->scan_code);
         }
         keys_update_done(&g->keys); /* no tap waits for an update any longer */
         motion_show_mode(g);

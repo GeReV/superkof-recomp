@@ -358,6 +358,25 @@ static void test_entering_a_narrow_room(void)
     CHECK(picture_count > 0 && g.quick.running);
 }
 
+/* F6 in a walk, on a 60 Hz display: more pictures from then on, and no leap. */
+static void test_faster_pictures(void)
+{
+    start(true);
+    set_rate(30, 60);
+    down(SETTLED, 0, SCAN_RIGHT);
+    down(SETTLED + 5, 40, SCAN_F6);
+    play(SETTLED + 10);
+    int slow = 0;
+    int fast = 0;
+    for (int i = 1; i < picture_count; i++) {
+        int step = pictures[i].x - pictures[i - 1].x;
+        CHECK(step >= 0 && step <= 5);
+        slow += step != 0 && pictures[i].update >= SETTLED + 2 && pictures[i].update < SETTLED + 5;
+        fast += step != 0 && pictures[i].update >= SETTLED + 6 && pictures[i].update < SETTLED + 9;
+    }
+    CHECK(slow >= 9 && slow <= 11 && fast >= 18 && fast <= 21);
+}
+
 int main(void)
 {
     test_entering_a_narrow_room();
@@ -369,5 +388,6 @@ int main(void)
     test_wall();
     test_switching();
     test_without_smooth_motion();
+    test_faster_pictures();
     return check_result();
 }

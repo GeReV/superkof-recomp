@@ -12,6 +12,9 @@ enum { UPDATE_MS = 110 /* two ticks */ };
 /* Is smooth motion switched on, and not overruled by the original mode? */
 bool motion_is_smooth(const struct game *g);
 
+/* How many pictures a second smooth motion draws from now on. */
+void motion_set_frame_rate(struct game *g, unsigned fps);
+
 /* Names the mode and the improvements in the window's title. */
 void motion_show_mode(const struct game *g);
 

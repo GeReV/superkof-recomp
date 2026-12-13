@@ -25,11 +25,12 @@ The owner's:
 
 1. Two modes, switched in the middle of play; only Improved may differ from the original.
 2. Each improvement has its own switch.
-3. Frame rate stays 60 unless given; the owner plays at 30, so 30 has to look and feel right.
+3. The frame rate is 30 unless given, and a key switches between 30 and 60 in play.
 
 Made here:
 
-4. **Keys:** F9 the mode, F7 fast movement, F8 smooth motion. In Original, F7 and F8 change nothing and show that it is Original. Improved with both on is the start; `--original` starts in Original. Choices are not saved between runs.
+4. **Keys:** F9 the mode, F7 fast movement, F8 smooth motion, F6 the frame rate: from 60 to 30, from anything else to 60.
+   In Original, F6 to F8 change nothing and show that it is Original. Improved with both on is the start; `--original` starts in Original. Choices are not saved between runs.
 5. **Smooth motion without fast movement** keeps its look-ahead, and so its sliding back. It is there for who switches fast movement off on purpose.
 6. **Shots and doors stay on the updates.** The look-ahead shows a shot at once already, and a tap on Down is never lost. Moving them would change what was approved and gain nothing visible.
 7. **Touching stays on the updates too, but uses the player's true pixels.** A player 16 pixels wide moves 8 in an update, so nothing is passed unnoticed.
@@ -54,6 +55,18 @@ Made here:
 | `game/motion.c`, `game/wait.c`, `host/` | show the sign; `host_set_title` goes away again |
 | `tests/c/test_quick.c`, `test_notice.c`, `trace_main.c`, `tests/tools/test_traces.py` | tests |
 | `README.md`, `docs/DEVIATIONS.md`, the spec | documents |
+
+### Task 0: 30 pictures a second, or 60 with F6
+
+**Files:** Modify `game/game.[ch]`, `game/motion.[ch]`, `game/wait.c`, `game/types.h`, `app/main.c`, `README.md`. Test: `tests/c/test_wait.c`, `tests/c/test_quick.c`.
+
+**Interfaces:**
+- `DEFAULT_FPS` 30, `FASTER_FPS` 60, `SCAN_F6` 64.
+- `void motion_set_frame_rate(struct game *g, unsigned fps)`: asks the host and starts the pacer anew. `game_run` uses it too.
+
+- [ ] **Step 1: Write the failing tests:** F6 takes the pacer from 30 to 60 and back, from 144 to 60, does nothing in Original, and never reaches the game; F6 in a walk on a 60 Hz display makes no picture step over 5 pixels and none backwards, and the rate seen changes.
+- [ ] **Step 2: Run** them. Expected: fail.
+- [ ] **Step 3: Implement**, run `make test`, and commit "feat: 30 pictures a second, 60 with F6".
 
 ### Task 1: Touch what the player is seen to touch
 
@@ -116,7 +129,7 @@ No behaviour is planned here; a test that fails is either a mistake to fix or, i
 **Files:** Modify `tests/c/trace_main.c`, `tests/tools/test_traces.py`, `Makefile` if needed; `game/` only for what is found.
 
 **Interfaces:**
-- `trace_main --switch SEED`: plays like `--quick` and presses F7, F8 or F9 at random delays, on average every fourth update, also before key waits and on the title. At every picture it checks:
+- `trace_main --switch SEED`: plays like `--quick` and presses F6, F7, F8 or F9 at random delays, on average every fourth update, also before key waits and on the title. At every picture it checks:
   - the player's pixel place and the camera are inside the level;
   - without a room change, death or a switch to Original since the last picture, the player moved by at most 8 pixels sideways;
   - in Original for more than 2 updates: `quick.running` is false and `quick.beside` is 0.
@@ -135,7 +148,7 @@ No behaviour is planned here; a test that fails is either a mistake to fix or, i
 - `void notice_show(struct game *g, const char *text)`: shows `text` for `NOTICE_MS` = 1500, replacing an older one.
 - `void notice_draw(const struct game *g, uint8_t *pixels)`: draws it, if its time is not over, into a 320x200 picture: 5x7 letters at twice their size, white with a black edge, centred in the playfield, its top at pixel 24. The font is ours, in `notice.c`: the game's has only Hebrew letters and digits.
 - It is drawn into the picture on its way to `host_present`, never into the game's two pages.
-- Texts: `ORIGINAL`, `IMPROVED`, `FAST MOVEMENT ON`, `FAST MOVEMENT OFF`, `SMOOTH ON`, `SMOOTH OFF`. `motion_show_mode` and `host_set_title` are removed, and the window is called "Super Kof" again.
+- Texts: `ORIGINAL`, `IMPROVED`, `30 FPS`, `60 FPS`, `FAST MOVEMENT ON`, `FAST MOVEMENT OFF`, `SMOOTH ON`, `SMOOTH OFF`. `motion_show_mode` and `host_set_title` are removed, and the window is called "Super Kof" again.
 
 - [ ] **Step 1: Write the failing tests** in `test_notice.c`: the sign changes pixels of the picture and none of the game's pages; it is gone after 1500 ms, in a room, in a picture that waits for a key, and in Original; a second text replaces the first; every text fits into 192 pixels; F7 in Original shows `ORIGINAL` and changes no switch.
 - [ ] **Step 2: Run** it. Expected: does not build; after adding empty functions, fails.

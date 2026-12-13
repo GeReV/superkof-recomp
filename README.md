@@ -45,7 +45,7 @@ Build in a separate folder for each system: a `build/` made under WSL cannot be 
 ```sh
 build/superkof                   # Visual Studio: build\Release\superkof.exe
 build/superkof --original        # start in the original mode
-build/superkof --fps 30          # pictures a second of smooth motion, 10 to 500; 60 unless given
+build/superkof --fps 144         # pictures a second of smooth motion, 10 to 500; 30 unless given
 build/superkof --assets DIR
 ```
 
@@ -61,6 +61,7 @@ build/superkof --assets DIR
 | Ctrl+P | pause until the next key |
 | Ctrl+S | sound on and off |
 | F9 | switch between the original and the improved game |
+| F6 | improved game: 30 or 60 pictures a second |
 | F7 | improved game: fast movement on and off |
 | F8 | improved game: smooth motion on and off |
 | Ctrl+Q | back to the lobby, which ends the game; in the lobby: leave the program |
@@ -74,7 +75,7 @@ window's title shows which are on:
   player slides back if a key is released in the middle of a step.
 
 `--fps` changes how often smooth motion draws, not the speed of the game. A rate that does not divide your display's
-evenly, like 45 on a 60 Hz display, looks a little uneven. So does the usual 60 on a 75 or 144 Hz display: try 75 or
+evenly, like 45 on a 60 Hz display, looks a little uneven. So do 30 and 60 on a 75 or 144 Hz display: try 75 or
 72 there. One above the display's rate may show tearing.
 
 After a high score, the letter keys type your name in Hebrew, as on an Israeli keyboard. High scores are kept in
