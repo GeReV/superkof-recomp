@@ -60,6 +60,7 @@ endfunction()
 
 superkof_add_test(test_speaker tests/c/test_speaker.c src/host/speaker.c)
 superkof_add_test(test_key_decoder tests/c/test_key_decoder.c src/host/dos/key_decoder.c)
+superkof_add_test(test_tone_player tests/c/test_tone_player.c src/host/dos/tone_player.c)
 superkof_add_test(test_tunes tests/c/test_tunes.c)
 superkof_add_test(test_sound tests/c/test_sound.c src/host/headless/host_headless.c)
 superkof_add_test(test_palette tests/c/test_palette.c)
