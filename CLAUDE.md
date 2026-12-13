@@ -31,5 +31,5 @@ Idiomatic C with C naming conventions. The Pascal decides behaviour, not how the
 
 ## Build and test
 
-`make build`, `make test`, `make test-asan`, `make assets`, `make dos-check`. In the zsh tool shell use `command make`.
+`make build`, `make test`, `make test-asan`, `make assets`, `make dos`, `make dos-test`, `make dos-check`. In the zsh tool shell use `command make`.
 Put `WATCOM` and `SUPERKOF_RSC` in `local.mk` (ignored by git). Tests that need `MONKEY.RSC` skip without it.

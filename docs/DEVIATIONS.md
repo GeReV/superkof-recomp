@@ -24,6 +24,12 @@ Not differences, though they look like mistakes: a bomber with no room for its b
 an object deleted during its turn leaves the rest of that turn to the object that takes its place; the panel's item
 pictures flicker while a timer runs out.
 
+## Only on DOS
+
+- VGA refreshes 70 times a second, so at 30 pictures a second each one stays for 2 or 3 refreshes.
+- Sweeps change the speaker's pitch 4000 times a second, not at each step. The timer chip takes a new pitch only at
+  the end of a half wave, so the sound is the same; `tests/c/test_tone_player.c` checks that.
+
 ## Only in the improved game
 
 `--original` and F9 bring the original back. F8 switches smooth motion alone.
@@ -38,6 +44,6 @@ pictures flicker while a timer runs out.
 | The player touches things by the column. | By the pixel. | `touches_player` |
 | Everything else moves in steps too. | Smooth motion: everything moves towards where the next step will put it. This is only the picture. The title's scenes slide too, one step behind. | `src/game/motion.c`, `src/game/ahead.c`, `src/game/title.c` |
 | The game stands still while an effect sounds. | It goes on. A new effect cuts off the one before, except that nothing cuts off the extra-life jingle. | `sound_play_queued` |
-| Each new note of a tune clicks. | It fades in instead. | `sound_mode_changed` |
+| Each new note of a tune clicks. | It fades in instead; not on DOS. | `sound_mode_changed` |
 | A landing is heard at the end of the update. | When it happens. | `take_quick_steps` |
 | A key that is pressed and released between two updates does nothing. | It counts. | `keys_release_after_update`, `quick_key_down` |

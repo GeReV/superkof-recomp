@@ -5,7 +5,7 @@ Aharoni, published by BUG Multisystem Ltd. It follows the byte-exact Pascal reco
 project, and is meant to run on Linux, Windows, macOS and 32-bit DOS.
 
 **Status:** the whole game can be played, with the tunes and effects of the PC's speaker. It behaves like the original,
-update by update; the few deliberate differences are in `docs/DEVIATIONS.md`. The DOS build comes next. See
+update by update; the few deliberate differences are in `docs/DEVIATIONS.md`. See
 `docs/superpowers/specs/` for the design and `docs/superpowers/plans/` for the plans.
 
 No game files are included. You need `MONKEY.RSC` from your own copy of the game, with this sha256:
@@ -40,6 +40,29 @@ cmake --build build --config Release
 | macOS | should work, but nobody has tested it |
 
 Build in a separate folder for each system: a `build/` made under WSL cannot be reused by Windows.
+
+### For DOS
+
+With [Open Watcom 2](https://github.com/open-watcom/open-watcom-v2) on Linux and GNU make; `WATCOM` names its folder:
+
+```sh
+make dos WATCOM=/path/to/open-watcom     # build/dos/superkof.exe
+make dos-dist                            # the same with the art, in build/superkof-dos
+```
+
+It needs a 386, VGA and 4 MB of memory. The original game runs at full speed on a fast 386 (33 MHz), the improved one on
+a fast 486 (66 MHz); on slower PCs start it with `--original` or press F9. Loading takes 6 and 2 seconds there. All
+this was only tried in DOSBox-X, at speeds like those PCs', never on a real one.
+
+To play in DOSBox or DOSBox-X, on Windows or elsewhere, copy `build/superkof-dos` to a folder such as
+`C:\superkof-dos`, and type in DOSBox:
+
+```
+mount c C:\superkof-dos
+c:
+cycles 60000
+superkof
+```
 
 ## Play
 
@@ -78,6 +101,8 @@ everything moves about 9 times a second in steps of 8 pixels. The improved one, 
 evenly, like 45 on a 60 Hz display, looks a little uneven. So do 30 and 60 on a 75 or 144 Hz display: try 75 or
 72 there. One above the display's rate may show tearing.
 
+On DOS the tunes click between notes in both modes: the PC's speaker cannot fade.
+
 Ctrl+S turns the sound off, and on again. Without a sound device the game runs silent, and says so in the terminal.
 
 After a high score, the letter keys type your name in Hebrew, as on an Israeli keyboard. High scores are kept in
@@ -114,7 +139,8 @@ If something is wrong, the program names the file and the problem.
 ```sh
 make test         # everything; tests that need MONKEY.RSC skip without it
 make test-asan    # the C tests and the key scripts under sanitizers
-make dos-check    # compile the shared code with Open Watcom for 32-bit DOS
+make dos-check    # compile everything for DOS with Open Watcom
+make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPERKOF_ALL_DOS=1
 ```
 
 `local.mk`, which git ignores, can set `SUPERKOF_RSC` (the path of `MONKEY.RSC`), `WATCOM` (the Open Watcom folder)
@@ -126,4 +152,5 @@ skip without `superkof-re` and its toolchain.
 
 ## Third-party code
 
-`third_party/stb` (stb_image, public domain or MIT) and `third_party/cjson` (cJSON, MIT).
+`third_party/stb` (stb_image, public domain or MIT) and `third_party/cjson` (cJSON, MIT). The DOS program
+contains the extender DOS/32A, Copyright (C) 1996-2006 by Narech K., which comes with Open Watcom.

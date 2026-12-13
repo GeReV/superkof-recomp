@@ -105,11 +105,21 @@ def test_plays_and_quits(game, mode):
     taps = " ".join(f"{down(key)} {up(key)} 9" for key in (F9, F9, F6, F8))
     typed = (f"{START} {down(RIGHT)} 10 {down(UP)} 10 {up(UP)} {up(RIGHT)} 9 {taps} "
              f"{down(RIGHT)} {down(SPACE)} 20 {QUIT}")
-    output = play_typed(game, f"SUPERKOF.EXE {mode}", "IF ERRORLEVEL 1 ECHO failed", typed=typed, cycles=60000, seconds=60)
+    output = play_typed(game, f"SUPERKOF.EXE {mode}", "IF ERRORLEVEL 1 ECHO failed", typed=typed, cycles=60000,
+                        seconds=60)
     loading, *lines = output.splitlines()
     assert loading == "Super Kof is loading..."
     all_ok("\n".join(lines[:4]), 4)
     assert "failed" not in output and "superkof:" not in output
+
+
+def test_a_slow_pc_stays_playable(game):
+    """The improved game is too much for a 386. It has to go on taking keys, and to end."""
+    typed = (f"300 {down(SPACE)} {up(SPACE)} 90 {down(RIGHT)} 10 {down(UP)} 10 {up(UP)} {up(RIGHT)} 20 "
+             f"{down(SPACE)} 20 {up(SPACE)} {QUIT}")
+    output = play_typed(game, "SUPERKOF.EXE", "IF ERRORLEVEL 1 ECHO failed", typed=typed, cycles=8000, seconds=60)
+    all_ok("\n".join(output.splitlines()[1:5]), 4)
+    assert "failed" not in output
 
 
 def test_starts_from_another_folder(game):

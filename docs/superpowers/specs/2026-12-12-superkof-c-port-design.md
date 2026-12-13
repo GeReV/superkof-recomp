@@ -124,8 +124,8 @@ repeated press sets it again, so holding Space keeps firing. Hosts drop hardware
 code repeats the most recently pressed key after 500 ms, then about 11 times a second, the usual PC default. Both
 builds then fire at the same rate whatever the player's settings. Scripts on the headless host list repeats explicitly.
 
-**DOS host:** VGA mode 13h, a 32-bit extender from Open Watcom (DOS/32A or DOS/4GW, the builder's choice), keyboard
-and timer interrupts, PC speaker. Needs a 386 with VGA. All vectors, the timer rate and text mode are restored on
+**DOS host:** VGA mode 13h, the extender DOS/32A, keyboard and timer interrupts, PC speaker. Needs a 386 with VGA and
+4 MB; the improved game needs a fast 486 [measured]. All vectors, the timer rate and text mode are restored on
 every exit, errors included.
 
 **SDL host:** SDL3, for Linux, Windows and macOS [decided]. Linux (under WSL) and Windows are tested by the owner. macOS
@@ -339,5 +339,5 @@ The DOS compiler builds the shared code from stage 1 on, so portability problems
 ## 11. Left to the builder
 
 Exact function signatures and file division; the extender; the JSON library; the build system, provided one command
-builds each target; trace format; the in-between frame rate on DOS; the DOS timer programming; the jump size that
+builds each target; trace format; the DOS timer programming; the jump size that
 counts as "too large to be movement".
