@@ -67,3 +67,69 @@ def test_host_cleans_up(tmp_path, how):
     output = dosbox.run(c, "TESTHOST.EXE save", f"TESTHOST.EXE leave {how}", "TESTHOST.EXE check", cycles=25000,
                         seconds=60)
     all_ok(output, 4)
+
+
+def down(key):
+    return f"xE0 x{key}" if key in ("48", "4B", "4D", "50") else f"x{key}"
+
+
+def up(key):
+    return down(key).replace(f"x{key}", f"x{int(key, 16) | 128:02X}")
+
+
+SPACE, RIGHT, UP, CTRL, Q, F6, F8, F9 = "39", "4D", "48", "1D", "10", "40", "42", "43"
+START = f"90 {down(SPACE)} {up(SPACE)} 60"  # from the title to the lobby
+QUIT = f"{down(CTRL)} {down(Q)} {up(Q)} {up(CTRL)}"  # in the lobby
+
+
+def play_typed(folder, *commands, typed, **options):
+    """Runs commands while typer.exe types: its numbers are waits in ticks."""
+    (folder / "KEYS.TXT").write_text(typed)
+    return dosbox.run(folder, "TYPER.EXE", "TESTHOST.EXE save", *commands, "C:\\TESTHOST.EXE check",
+                      "C:\\TESTHOST.EXE screen", **options)
+
+
+def joined(output):
+    """Without the line breaks at the screen's edge."""
+    return "".join(line.ljust(80) if len(line) < 80 else line for line in output.splitlines())
+
+
+@pytest.fixture(scope="module")
+def game(assets, tmp_path_factory):
+    """A folder with the game, to be drive C."""
+    return drive(tmp_path_factory.mktemp("game") / "c", "superkof.exe", "testhost.exe", "typer.exe", assets=assets)
+
+
+@pytest.mark.parametrize("mode", ["", "--original"])
+def test_plays_and_quits(game, mode):
+    taps = " ".join(f"{down(key)} {up(key)} 9" for key in (F9, F9, F6, F8))
+    typed = (f"{START} {down(RIGHT)} 10 {down(UP)} 10 {up(UP)} {up(RIGHT)} 9 {taps} "
+             f"{down(RIGHT)} {down(SPACE)} 20 {QUIT}")
+    output = play_typed(game, f"SUPERKOF.EXE {mode}", "IF ERRORLEVEL 1 ECHO failed", typed=typed, cycles=60000, seconds=60)
+    loading, *lines = output.splitlines()
+    assert loading == "Super Kof is loading..."
+    all_ok("\n".join(lines[:4]), 4)
+    assert "failed" not in output and "superkof:" not in output
+
+
+def test_starts_from_another_folder(game):
+    (game / "OTHER").mkdir(exist_ok=True)
+    output = play_typed(game, "CD OTHER", "..\\SUPERKOF.EXE", typed=f"{START} {QUIT}", cycles=60000, seconds=60)
+    assert "superkof:" not in output and "FAILED" not in output
+
+
+@pytest.mark.parametrize("arguments, settings, message", [
+    ("--fps x", (), "usage: superkof"),
+    ("--assets NOWHERE", (), "NOWHERE"),
+    ("", ("machine=ega",), "needs a VGA display"),
+])
+def test_says_what_is_wrong(game, arguments, settings, message):
+    output = play_typed(game, f"SUPERKOF.EXE {arguments}", "IF NOT ERRORLEVEL 1 ECHO no error code", typed="1",
+                        cycles=60000, seconds=60, settings=settings)
+    assert message in output and "no error code" not in output
+
+
+def test_says_that_the_art_is_missing(tmp_path):
+    c = drive(tmp_path / "c", "superkof.exe", "testhost.exe", "typer.exe")
+    output = play_typed(c, "SUPERKOF.EXE", typed="1", cycles=60000, seconds=60)
+    assert "There is no assets folder" in joined(output) and "--assets DIR" in joined(output)

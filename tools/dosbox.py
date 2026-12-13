@@ -22,7 +22,7 @@ def run(folder: Path, *commands: str, cycles: int | str = "max", seconds: float 
     for name in ("OUT.TXT", "DONE.TXT"):
         (folder / name).unlink(missing_ok=True)
     lines = ["@ECHO OFF", *([f"AUTOTYPE {keys} > NUL"] if keys else []),
-             *(f"{command} >> OUT.TXT" for command in commands), "ECHO done> DONE.TXT", "EXIT"]
+             *(f"{command} >> C:\\OUT.TXT" for command in commands), "ECHO done> C:\\DONE.TXT", "EXIT"]
     (folder / "RUN.BAT").write_bytes("".join(f"{line}\r\n" for line in lines).encode("ascii"))
     options = [part for setting in (f"cycles={cycles}", f"core={'dynamic' if cycles == 'max' else 'normal'}", *settings)
                for part in ("-set", setting)]

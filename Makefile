@@ -21,7 +21,7 @@ DOS_SHARED := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/render/*.c src/game
 DOS_APP := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/app/*.c))
 DOS_TRACE := $(patsubst %.c,$(DOS)/obj/%.obj,src/host/headless/host_headless.c tests/c/trace_main.c)
 DOS_HOST := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/host/dos/*.c))
-DOS_PROGRAMS := $(DOS)/superkof.exe $(DOS)/trace.exe $(DOS)/testhost.exe
+DOS_PROGRAMS := $(DOS)/superkof.exe $(DOS)/trace.exe $(DOS)/testhost.exe $(DOS)/typer.exe
 DOS_HEADERS := $(wildcard src/*/*.h src/*/*/*.h third_party/*/*.h)
 WATCOM_ENV = WATCOM="$(WATCOM)" INCLUDE="$(WATCOM)/h" PATH="$$PATH:$(WATCOM)/binl64:$(WATCOM)/binw"
 # The extender, DOS/32A, becomes part of the program.
@@ -78,6 +78,12 @@ $(DOS)/superkof.exe: $(DOS_SHARED) $(DOS_APP) $(DOS_HOST)
 $(DOS)/testhost.exe: $(DOS)/obj/tests/dos/test_host.obj $(DOS_HOST)
 	@echo "wlink $@"
 	@$(DOS_LINK)
+
+$(DOS)/typer.exe: tests/dos/typer.c Makefile | dos-watcom
+	@echo "wcc $<"
+	@mkdir -p $(DOS)/obj/tests/dos
+	@$(WATCOM_ENV) wcc -zq -bt=dos -ms -s -ox -wx -we -fo=$(DOS)/obj/tests/dos/typer.obj $<
+	@$(WATCOM_ENV) wlink option quiet system dos name $@ file $(DOS)/obj/tests/dos/typer.obj
 
 $(DOS)/trace.exe: $(DOS_SHARED) $(DOS_TRACE)
 	@echo "wlink $@"

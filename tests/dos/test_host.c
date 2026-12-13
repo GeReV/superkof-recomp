@@ -5,6 +5,8 @@
  *   test_host save       writes down the state of the PC in STATE.TXT; "check" compares with it
  *   test_host leave HOW  starts the host with a sound and ends by: return, abort, assert, error
  *
+ *   test_host screen     prints what is on the text screen: there is no other way to see error messages
+ *
  * Prints a line for each check, "ok" or "FAILED" in front. */
 #include <assert.h>
 #include <conio.h>
@@ -268,6 +270,19 @@ static int save_or_check(bool save)
     return 0;
 }
 
+static int print_screen(void)
+{
+    const char *screen = (const char *)0xB8000;
+
+    for (int y = 0; y < 25; y++) {
+        for (int x = 0; x < 80; x++) {
+            putchar(screen[(y * 80 + x) * 2]);
+        }
+        putchar('\n');
+    }
+    return 0;
+}
+
 static int leave(const char *how)
 {
     char error[200];
@@ -295,6 +310,9 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && strcmp(argv[1], "keys") == 0) {
         return print_keys();
+    }
+    if (argc == 2 && strcmp(argv[1], "screen") == 0) {
+        return print_screen();
     }
     if (argc == 2) {
         return save_or_check(strcmp(argv[1], "save") == 0);
