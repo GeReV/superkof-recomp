@@ -14,6 +14,7 @@ static void start(void)
     memset(&g, 0, sizeof g);
     g.assets = make_fake_assets();
     render_init(&g.renderer);
+    pacer_start(&g.motion.pacer, DEFAULT_FPS, 0, host_time_ms());
     headless_set_time_limit(host_time_ms() + 600000);
 }
 

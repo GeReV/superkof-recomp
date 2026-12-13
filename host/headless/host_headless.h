@@ -24,6 +24,10 @@ void headless_on_present(void (*callback)(void));
 /* How long showing a picture takes, as on a slow computer. 0 unless set. */
 void headless_set_present_time(uint32_t ms);
 
+/* A display: showing a picture waits for the next refresh. 0, as it is at first: no waiting. Set it before the game
+ * asks for its frame rate. */
+void headless_set_refresh_rate(unsigned rate);
+
 int headless_shutdown_count(void);
 
 #endif

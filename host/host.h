@@ -20,6 +20,10 @@ void host_shutdown(void);
 /* Shows a 320x200 image of colour numbers. May wait for the display to be ready for the next picture. */
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3]);
 
+/* How many pictures a second the game means to show. Returns the display's refresh rate if host_present will wait for
+ * the display, or 0 if the caller has to keep the pace itself. */
+unsigned host_set_frame_rate(unsigned fps);
+
 /* Takes the next event; false when none is waiting. */
 bool host_poll_event(struct host_event *event);
 

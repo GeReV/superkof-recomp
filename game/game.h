@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include "game/keys.h"
+#include "game/pacer.h"
 #include "game/scores.h"
 #include "game/types.h"
 #include "render/render.h"
@@ -25,6 +26,8 @@ enum {
     FULL_ENERGY = 10,
     MAX_LIVES = 6
 };
+
+enum { DEFAULT_FPS = 60, MIN_FPS = 10, MAX_FPS = 500 };
 
 /* How the player came into the room, or left it. */
 enum entry_mode { ENTER_FROM_RIGHT, ENTER_FROM_LEFT, ENTER_AT_POSITION, ENTER_AFTER_DEATH };
@@ -45,6 +48,7 @@ struct game_options {
     const char *score_path;
     bool key_repeat; /* a held key is pressed again and again, as on a PC keyboard */
     bool smooth; /* smooth motion in rooms; the player can switch it with F9 */
+    unsigned fps; /* pictures a second of smooth motion; 0: DEFAULT_FPS */
     struct game_hooks hooks;
 };
 
@@ -53,6 +57,7 @@ struct motion {
     struct slide slide;
     uint32_t start_ms, end_ms;
     bool active; /* the last picture shown was one of the slide */
+    struct pacer pacer;
 };
 
 /* Who is who from one update to the next. Objects and shots get numbers from ID_FIRST_FREE on. */

@@ -121,7 +121,15 @@ static void start(void)
     press_count = 0;
     picture_count = 0;
     stop_at = 0;
+    headless_set_refresh_rate(0);
+    pacer_start(&g.motion.pacer, 250, 0, host_time_ms());
     key_wait_count = 0;
+}
+
+static void set_rate(unsigned fps, unsigned refresh)
+{
+    headless_set_refresh_rate(refresh);
+    pacer_start(&g.motion.pacer, fps, host_set_frame_rate(fps), host_time_ms());
 }
 
 static void press(unsigned at_update, uint32_t delay, enum host_event_type type, uint8_t key)
@@ -207,6 +215,75 @@ static void test_quick_response(void)
         CHECK(moved_at >= press_time && moved_at - press_time <= 20);
         CHECK(largest_step(SETTLED - 1) <= 3 && !ever_steps_left());
     }
+}
+
+/* The time from a key press to the first picture with a moved player, the worst of some. */
+static uint32_t slowest_response(unsigned fps, unsigned refresh)
+{
+    uint32_t slowest = 0;
+    for (uint32_t delay = 0; delay <= 100; delay += 5) {
+        start();
+        set_rate(fps, refresh);
+        down(SETTLED, delay, SCAN_RIGHT);
+        play(SETTLED + 4);
+        for (int i = 0; i < picture_count; i++) {
+            if (pictures[i].update >= SETTLED && pictures[i].x > START_X * COLUMN_W) {
+                uint32_t took = pictures[i].time - press_time;
+                slowest = took > slowest ? took : slowest;
+                break;
+            }
+        }
+    }
+    return slowest;
+}
+
+static void test_response_at_other_rates(void)
+{
+    CHECK(slowest_response(30, 0) <= 34);
+    CHECK(slowest_response(60, 0) <= 20);
+    CHECK(slowest_response(144, 0) <= 20);
+    /* Here the time until the picture is on the screen counts too. */
+    CHECK(slowest_response(30, 60) <= 60);
+    CHECK(slowest_response(60, 60) <= 42);
+}
+
+static void test_picture_rate(void)
+{
+    static const unsigned rates[] = {30, 60, 75, 144, 240};
+    for (size_t i = 0; i < sizeof rates / sizeof rates[0]; i++) {
+        start();
+        set_rate(rates[i], 0);
+        play(93);
+        uint32_t time = pictures[picture_count - 1].time - pictures[0].time;
+        double rate = (picture_count - 1) * 1000.0 / time;
+        CHECK(rate > rates[i] * 0.98 && rate < rates[i] * 1.02);
+    }
+}
+
+/* At 30 on a 60 Hz display: each picture is there for two refreshes, and each moves the walking player. */
+static void test_thirty_on_sixty(void)
+{
+    start();
+    set_rate(30, 60);
+    down(SETTLED, 0, SCAN_RIGHT);
+    play(SETTLED + 11);
+    int same = 0;
+    int runs = 0;
+    for (int i = 1; i < picture_count; i++) {
+        if (pictures[i - 1].update <= SETTLED + 1 || pictures[i].x >= 14 * COLUMN_W) {
+            continue; /* from there on the camera moves instead */
+        }
+        int step = pictures[i].x - pictures[i - 1].x;
+        if (step == 0) {
+            same++;
+            continue;
+        }
+        CHECK(step == 2 || step == 3);
+        CHECK(runs == 0 || same == 1);
+        same = 0;
+        runs++;
+    }
+    CHECK(runs >= 15);
 }
 
 static void test_stops_where_the_rules_say(void)
@@ -349,9 +426,10 @@ static void test_f9_in_a_slide(void)
     CHECK(was_off && !pictures[picture_count - 1].classic);
 }
 
-static uint32_t time_for_updates(bool smooth, uint32_t present_ms)
+static uint32_t time_for_updates_at(unsigned fps, unsigned refresh, bool smooth, uint32_t present_ms)
 {
     start();
+    set_rate(fps, refresh);
     g.smooth = smooth;
     g.key_repeat = true;
     g.map.tiles[12][FLOOR_ROW - 1] = 1; /* or the player leaves the room */
@@ -360,6 +438,11 @@ static uint32_t time_for_updates(bool smooth, uint32_t present_ms)
     play(SETTLED + 101);
     headless_set_present_time(0);
     return update_times[SETTLED + 100] - update_times[SETTLED];
+}
+
+static uint32_t time_for_updates(bool smooth, uint32_t present_ms)
+{
+    return time_for_updates_at(60, 0, smooth, present_ms);
 }
 
 static bool is_about(uint32_t time, uint32_t wanted)
@@ -374,6 +457,11 @@ static void test_pace(void)
     CHECK(is_about(time_for_updates(true, 0), 10930));
     CHECK(is_about(time_for_updates(true, 17), 10930));
     CHECK(is_about(time_for_updates(true, 40), 10930));
+    CHECK(is_about(time_for_updates_at(10, 0, true, 0), 10930));
+    CHECK(is_about(time_for_updates_at(240, 0, true, 17), 10930)); /* more than the computer can do */
+    CHECK(is_about(time_for_updates_at(30, 60, true, 0), 10930));
+    CHECK(is_about(time_for_updates_at(60, 60, true, 0), 10930));
+    CHECK(is_about(time_for_updates_at(60, 144, true, 0), 10930));
 }
 
 static void test_after_a_long_stop(void)
@@ -407,6 +495,9 @@ static void test_only_in_rooms(void)
 int main(void)
 {
     test_quick_response();
+    test_response_at_other_rates();
+    test_picture_rate();
+    test_thirty_on_sixty();
     test_stops_where_the_rules_say();
     test_turning_round();
     test_nervous_fingers();

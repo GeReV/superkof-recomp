@@ -7,7 +7,6 @@
 #include "host/host.h"
 
 enum { POLL_MS = 5, PRESENT_EVERY_MS = 50, TICKS_PER_UPDATE = 2 };
-enum { SLIDE_PICTURE_MS = 4 /* for hosts that do not wait for the display */ };
 
 /* The PC's clock interrupt: CLOCK_HZ / 65536 ticks a second. */
 #define CLOCK_HZ 1193182u
@@ -102,14 +101,10 @@ static void idle(struct game *g, uint32_t *presented_at_ms, unsigned ms)
     take_events(g);
 }
 
-/* One round of a room's wait with smooth motion. Showing a picture usually waits for the display. */
+/* One round of a room's wait with smooth motion. */
 static void idle_sliding(struct game *g)
 {
-    uint32_t begin = host_time_ms();
-
-    motion_present(g);
-    uint32_t took = host_time_ms() - begin;
-    host_sleep_ms(took < SLIDE_PICTURE_MS ? SLIDE_PICTURE_MS - took : 1);
+    motion_round(g);
     if (take_events(g)) {
         motion_keys_changed(g);
     }

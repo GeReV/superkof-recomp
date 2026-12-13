@@ -40,7 +40,6 @@ static bool open_window(const char *title)
         !SDL_SetRenderLogicalPresentation(sdl_renderer, SHOWN_W, SHOWN_H, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
         return false;
     }
-    SDL_SetRenderVSync(sdl_renderer, 1); /* not every system can; pictures then come at the caller's pace */
     texture = SDL_CreateTexture(sdl_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, IMAGE_W, IMAGE_H);
     return texture != NULL && SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 }
@@ -70,6 +69,18 @@ void host_shutdown(void)
         window = NULL;
     }
     SDL_Quit();
+}
+
+unsigned host_set_frame_rate(unsigned fps)
+{
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    unsigned refresh = mode != NULL ? (unsigned)(mode->refresh_rate + 0.5f) : 0;
+
+    if (fps <= refresh && SDL_SetRenderVSync(sdl_renderer, 1)) {
+        return refresh;
+    }
+    SDL_SetRenderVSync(sdl_renderer, SDL_RENDERER_VSYNC_DISABLED);
+    return 0;
 }
 
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])

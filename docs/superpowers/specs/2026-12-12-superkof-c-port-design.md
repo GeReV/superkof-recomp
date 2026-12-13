@@ -214,7 +214,7 @@ is run with `--classic` (changed 2026-12-13; before, it was off without `-smooth
 routine and never reaches the game.
 
 - The game still updates about 9 times a second. During the wait between updates, the renderer draws extra frames that
-  slide the scroll position and each sprite, at up to the display's rate.
+  slide the scroll position and each sprite, 60 times a second or as `--fps` says (added 2026-12-13).
 - **They slide towards the next update, not from the last one** (changed 2026-12-13: sliding from the last one showed a
   key press 120 to 220 ms late, and the owner felt it). The next update is worked out ahead of time on a copy of the
   game, with the keys as they are. When a key changes, that is done again, and everything goes on from where it is on

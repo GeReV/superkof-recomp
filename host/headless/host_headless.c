@@ -20,6 +20,7 @@ static int present_count, shutdown_count;
 static uint8_t last_pixels[320 * 200];
 static void (*present_callback)(void);
 static uint32_t present_time_ms;
+static unsigned refresh_rate;
 
 void headless_push(enum host_event_type type, uint8_t scan_code, uint32_t delay_ms)
 {
@@ -60,6 +61,11 @@ void headless_set_present_time(uint32_t ms)
     present_time_ms = ms;
 }
 
+void headless_set_refresh_rate(unsigned rate)
+{
+    refresh_rate = rate;
+}
+
 int headless_shutdown_count(void)
 {
     return shutdown_count;
@@ -78,12 +84,21 @@ void host_shutdown(void)
     shutdown_count++;
 }
 
+unsigned host_set_frame_rate(unsigned fps)
+{
+    return fps <= refresh_rate ? refresh_rate : 0;
+}
+
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
 {
     (void)rgb;
     memcpy(last_pixels, pixels, sizeof last_pixels);
     present_count++;
     now_ms += present_time_ms;
+    if (refresh_rate > 0) {
+        uint64_t refresh = (uint64_t)now_ms * refresh_rate / 1000 + 1;
+        now_ms = (uint32_t)((refresh * 1000 + refresh_rate - 1) / refresh_rate);
+    }
     if (present_callback != NULL) {
         present_callback();
     }

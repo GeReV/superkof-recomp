@@ -12,6 +12,7 @@
 #include "game/setup.h"
 #include "game/sound.h"
 #include "game/title.h"
+#include "host/host.h"
 
 /* game_QuitToDos, EMONKEY 1000:0924 */
 void game_quit(const struct game *g)
@@ -124,6 +125,8 @@ void game_run(const struct assets *assets, const struct game_options *options)
     g->key_repeat = options->key_repeat;
     g->smooth = options->smooth;
     g->hooks = options->hooks;
+    unsigned fps = options->fps != 0 ? options->fps : DEFAULT_FPS;
+    pacer_start(&g->motion.pacer, fps, host_set_frame_rate(fps), host_time_ms());
     g->sound_on = true;
     g->next_life_score = 10000; /* never set back: a second game has to beat the first one's */
 

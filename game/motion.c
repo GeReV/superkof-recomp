@@ -65,18 +65,30 @@ void motion_keys_changed(struct game *g)
     }
 }
 
-void motion_present(struct game *g)
+static const uint8_t *picture_now(struct game *g)
 {
     struct motion *m = &g->motion;
-    const uint8_t *pixels = render_shown_pixels(&g->renderer);
 
     if (!m->active) {
         aim(g, host_time_ms()); /* smooth motion was just switched on */
     }
-    if (m->active) {
-        pixels = scene_compose(&m->slide, &g->renderer, progress_at(m, host_time_ms()));
+    if (!m->active) {
+        return render_shown_pixels(&g->renderer);
     }
-    host_present(pixels, g->assets->palette.rgb);
+    return scene_compose(&m->slide, &g->renderer, progress_at(m, host_time_ms()));
+}
+
+void motion_round(struct game *g)
+{
+    struct pacer *pacer = &g->motion.pacer;
+
+    if (pacer_is_due(pacer, host_time_ms())) {
+        host_present(picture_now(g), g->assets->palette.rgb);
+    } else if (pacer->refresh > 0) {
+        const uint8_t *last = g->motion.active ? g->renderer.pages[COMPOSED_PAGE] : render_shown_pixels(&g->renderer);
+        host_present(last, g->assets->palette.rgb);
+    }
+    host_sleep_ms(pacer_sleep_ms(pacer, host_time_ms()));
 }
 
 void motion_stop(struct game *g)

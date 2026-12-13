@@ -13,8 +13,9 @@ void motion_update_done(struct game *g);
 /* A key went up or down during the wait, or was repeated. */
 void motion_keys_changed(struct game *g);
 
-/* Shows the picture of this moment. */
-void motion_present(struct game *g);
+/* One round of waiting: shows the picture of this moment if one is due, or the last one again where that keeps the
+ * display's pace. Then sleeps for a few milliseconds. */
+void motion_round(struct game *g);
 
 /* Something else was shown: the next slide starts from the shown page. */
 void motion_stop(struct game *g);
