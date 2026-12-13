@@ -1,5 +1,6 @@
 /* wait.h: the only place where the game waits, reads the clock or takes events from the host.
  *
+ * While a room waits for its next update with smooth motion on, it shows the last one sliding into place.
  * Every wait shows the screen when it starts and again now and then, handles the keyboard, and ends the program when
  * the window is closed. */
 #ifndef SUPERKOF_GAME_WAIT_H

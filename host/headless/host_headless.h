@@ -14,6 +14,16 @@ void headless_advance(uint32_t ms);
 void headless_set_time_limit(uint32_t ms);
 
 int headless_present_count(void);
+
+/* The last picture shown, 320x200 colour numbers; NULL before the first. */
+const uint8_t *headless_last_pixels(void);
+
+/* Called after each picture; NULL for nothing. */
+void headless_on_present(void (*callback)(void));
+
+/* How long showing a picture takes, as on a slow computer. 0 unless set. */
+void headless_set_present_time(uint32_t ms);
+
 int headless_shutdown_count(void);
 
 #endif

@@ -209,8 +209,9 @@ with `cJSON` [call]. Both compile with `wcc386`.
 It applies to play in a room. The title scenes, door animation and full-screen pictures keep the original stepping
 [call].
 
-One toggle covers sprites and scrolling [call]: the `-smooth` command-line option, and F9 while playing. F9 is taken by
-the shared wait routine and never reaches the game.
+One toggle covers sprites and scrolling [call]: F9 while playing. Smooth motion is on at the start unless the program
+is run with `--classic` (changed 2026-12-13; before, it was off without `-smooth`). F9 is taken by the shared wait
+routine and never reaches the game.
 
 - The game still updates about 9 times a second. During the wait between updates, the renderer draws extra frames that
   slide the scroll position and each sprite from the previous update to the current one, at up to the display's rate.
@@ -287,6 +288,8 @@ Tests that need the original files are skipped, with a message, when they are ab
 3. The SDL host complete and playable, with sound; the owner tunes the sound and scroll-in durations.
 4. The DOS host complete and playable.
 5. Smooth motion on both.
+
+Changed 2026-12-13 at the owner's wish: smooth motion came right after 2, on the SDL host. DOS gets it with 4.
 
 The DOS compiler builds the shared code from stage 1 on, so portability problems show early.
 

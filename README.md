@@ -4,8 +4,8 @@ A reimplementation in C of **Super Kof** (Hebrew for "Super Monkey"), a 1991 MS-
 Aharoni, published by BUG Multisystem Ltd. It follows the byte-exact Pascal reconstruction in the `superkof-re`
 project, and is meant to run on Linux, Windows, macOS and 32-bit DOS.
 
-**Status: stage 2.** The whole game can be played, without sound. It behaves like the original, update by update; the few
-deliberate differences are in `docs/DEVIATIONS.md`. Sound, the DOS build and smooth motion come next. See `docs/superpowers/specs/` for the design and `docs/superpowers/plans/` for the plans.
+**Status:** the whole game can be played, without sound. It behaves like the original, update by update; the few
+deliberate differences are in `docs/DEVIATIONS.md`. Sound and the DOS build come next. See `docs/superpowers/specs/` for the design and `docs/superpowers/plans/` for the plans.
 
 No game files are included. You need `MONKEY.RSC` from your own copy of the game, with this sha256:
 `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f`
@@ -44,6 +44,7 @@ Build in a separate folder for each system: a `build/` made under WSL cannot be 
 
 ```sh
 build/superkof                   # Visual Studio: build\Release\superkof.exe
+build/superkof --classic         # start with the original's stepping motion
 build/superkof --assets DIR
 ```
 
@@ -58,7 +59,11 @@ build/superkof --assets DIR
 | F1 | help |
 | Ctrl+P | pause until the next key |
 | Ctrl+S | sound on and off |
+| F9 | smooth motion on and off |
 | Ctrl+Q | back to the lobby, which ends the game; in the lobby: leave the program |
+
+The original moves everything about 9 times a second, in steps of 8 pixels. Smooth motion shows the way between two
+steps at your display's rate. It changes only the picture, not the game, which you see about a tenth of a second late.
 
 After a high score, the letter keys type your name in Hebrew, as on an Israeli keyboard. High scores are kept in
 `score.dat` in the folder you start the game from. The file has the original's format.

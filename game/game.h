@@ -44,6 +44,7 @@ struct game_options {
     uint32_t seed;
     const char *score_path;
     bool key_repeat; /* a held key is pressed again and again, as on a PC keyboard */
+    bool smooth; /* smooth motion in rooms; the player can switch it with F9 */
     struct game_hooks hooks;
 };
 
@@ -72,6 +73,8 @@ struct game {
     bool key_repeat;
     uint8_t repeat_key; /* 0: none */
     uint32_t repeat_at_ms;
+    bool smooth;
+    uint32_t slide_start_ms; /* when the tick of the last update began */
 
     /* the level */
     uint8_t level; /* 1 to 20 */

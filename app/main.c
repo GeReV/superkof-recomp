@@ -1,6 +1,8 @@
 /* superkof: the game.
  *
- *   superkof [--assets DIR]
+ *   superkof [--classic] [--assets DIR]
+ *
+ * --classic starts without smooth motion; F9 switches it at any time.
  *
  * High scores are kept in score.dat in the current folder. */
 #include <stdio.h>
@@ -17,13 +19,16 @@
 #include "game/level_data.h"
 #include "host/host.h"
 
-static bool parse_arguments(int argc, char **argv, const char **assets_directory)
+static bool parse_arguments(int argc, char **argv, const char **assets_directory, bool *smooth)
 {
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--assets") != 0 || i + 1 >= argc) {
+        if (strcmp(argv[i], "--classic") == 0) {
+            *smooth = false;
+        } else if (strcmp(argv[i], "--assets") == 0 && i + 1 < argc) {
+            *assets_directory = argv[++i];
+        } else {
             return false;
         }
-        *assets_directory = argv[++i];
     }
     return true;
 }
@@ -38,8 +43,9 @@ static int fail(const char *error, struct assets *assets)
 int main(int argc, char **argv)
 {
     const char *assets_directory = NULL;
-    if (!parse_arguments(argc, argv, &assets_directory)) {
-        fprintf(stderr, "usage: superkof [--assets DIR]\n");
+    bool smooth = true;
+    if (!parse_arguments(argc, argv, &assets_directory, &smooth)) {
+        fprintf(stderr, "usage: superkof [--classic] [--assets DIR]\n");
         return 2;
     }
     if (assets_directory == NULL) {
@@ -64,6 +70,7 @@ int main(int argc, char **argv)
     options.seed = (uint32_t)time(NULL);
     options.score_path = "score.dat";
     options.key_repeat = true;
+    options.smooth = smooth;
     game_run(assets, &options);
     return 0;
 }

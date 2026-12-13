@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 enum { MAX_EVENTS = 256 };
 
@@ -16,6 +17,9 @@ static int event_count;
 static uint32_t now_ms;
 static uint32_t time_limit_ms = 60u * 60u * 1000u;
 static int present_count, shutdown_count;
+static uint8_t last_pixels[320 * 200];
+static void (*present_callback)(void);
+static uint32_t present_time_ms;
 
 void headless_push(enum host_event_type type, uint8_t scan_code, uint32_t delay_ms)
 {
@@ -41,6 +45,21 @@ int headless_present_count(void)
     return present_count;
 }
 
+const uint8_t *headless_last_pixels(void)
+{
+    return present_count > 0 ? last_pixels : NULL;
+}
+
+void headless_on_present(void (*callback)(void))
+{
+    present_callback = callback;
+}
+
+void headless_set_present_time(uint32_t ms)
+{
+    present_time_ms = ms;
+}
+
 int headless_shutdown_count(void)
 {
     return shutdown_count;
@@ -61,9 +80,13 @@ void host_shutdown(void)
 
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
 {
-    (void)pixels;
     (void)rgb;
+    memcpy(last_pixels, pixels, sizeof last_pixels);
     present_count++;
+    now_ms += present_time_ms;
+    if (present_callback != NULL) {
+        present_callback();
+    }
 }
 
 bool host_poll_event(struct host_event *event)

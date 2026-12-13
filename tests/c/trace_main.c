@@ -365,6 +365,7 @@ int main(int argc, char **argv)
     struct game_options options = {0};
     options.seed = (uint32_t)seed;
     options.score_path = score_path;
+    options.smooth = runner.smooth;
     options.hooks.context = &runner;
     options.hooks.before_update = before_update;
     options.hooks.before_key_wait = before_key_wait;

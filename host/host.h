@@ -17,7 +17,7 @@ struct host_event {
 bool host_init(const char *title, char *error, size_t error_size);
 void host_shutdown(void);
 
-/* Shows a 320x200 image of colour numbers. */
+/* Shows a 320x200 image of colour numbers. May wait for the display to be ready for the next picture. */
 void host_present(const uint8_t *pixels, const uint8_t rgb[256][3]);
 
 /* Takes the next event; false when none is waiting. */

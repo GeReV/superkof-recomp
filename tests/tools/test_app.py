@@ -32,7 +32,7 @@ def test_message_without_assets_says_where_it_looked(tmp_path):
 def test_unknown_arguments_show_the_usage(tmp_path, arguments):
     result = run_game(tmp_path, *arguments)
     assert result.returncode == 2
-    assert "usage: superkof [--assets DIR]" in result.stderr
+    assert "usage: superkof [--classic] [--assets DIR]" in result.stderr
 
 
 def test_refuses_a_sprite_that_lost_a_frame(tmp_path, assets):
@@ -46,8 +46,9 @@ def test_refuses_a_sprite_that_lost_a_frame(tmp_path, assets):
     assert "spr17" in result.stderr
 
 
-def test_runs_until_it_is_closed(tmp_path, assets):
-    game = subprocess.Popen([str(built.program("superkof")), "--assets", str(assets)], cwd=tmp_path, env=ENVIRONMENT,
+@pytest.mark.parametrize("options", [[], ["--classic"]])
+def test_runs_until_it_is_closed(tmp_path, assets, options):
+    game = subprocess.Popen([str(built.program("superkof")), *options, "--assets", str(assets)], cwd=tmp_path, env=ENVIRONMENT,
                             stderr=subprocess.PIPE, text=True)
     try:
         with pytest.raises(subprocess.TimeoutExpired):
