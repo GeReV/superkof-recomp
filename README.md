@@ -4,8 +4,9 @@ A reimplementation in C of **Super Kof** (Hebrew for "Super Monkey"), a 1991 MS-
 Aharoni, published by BUG Multisystem Ltd. It follows the byte-exact Pascal reconstruction in the `superkof-re`
 project, and is meant to run on Linux, Windows, macOS and 32-bit DOS.
 
-**Status:** the whole game can be played, without sound. It behaves like the original, update by update; the few
-deliberate differences are in `docs/DEVIATIONS.md`. Sound and the DOS build come next. See `docs/superpowers/specs/` for the design and `docs/superpowers/plans/` for the plans.
+**Status:** the whole game can be played, with the tunes and effects of the PC's speaker. It behaves like the original,
+update by update; the few deliberate differences are in `docs/DEVIATIONS.md`. The DOS build comes next. See
+`docs/superpowers/specs/` for the design and `docs/superpowers/plans/` for the plans.
 
 No game files are included. You need `MONKEY.RSC` from your own copy of the game, with this sha256:
 `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f`
@@ -76,6 +77,8 @@ everything moves about 9 times a second in steps of 8 pixels. The improved one, 
 `--fps` changes how often smooth motion draws, not the speed of the game. A rate that does not divide your display's
 evenly, like 45 on a 60 Hz display, looks a little uneven. So do 30 and 60 on a 75 or 144 Hz display: try 75 or
 72 there. One above the display's rate may show tearing.
+
+Ctrl+S turns the sound off, and on again. Without a sound device the game runs silent, and says so in the terminal.
 
 After a high score, the letter keys type your name in Hebrew, as on an Israeli keyboard. High scores are kept in
 `score.dat` in the folder you start the game from. The file has the original's format.

@@ -84,7 +84,8 @@ Dependencies go one way: `game -> render -> host.h`, and `game -> host.h`.
 - Data that lives in the original executable (object placements, warps, tunes, spawn rates) stays in C tables.
 - `KeyDown[]` and the 16-entry key ring are game memory. The host delivers scan-code events; the game may also clear
   keys itself, as firing does.
-- The 18.2 Hz tune sequencer is game code, because game logic reads `Sound.Playing`.
+- The game knows whether a tune plays, because its logic reads `Sound.Playing`. The host keeps the tune's time: a sweep
+  changes the tone every few microseconds, and a wait held up by the display would make a tune uneven.
 
 ### 4.2 Renderer
 
@@ -106,12 +107,12 @@ Dependencies go one way: `game -> render -> host.h`, and `game -> host.h`.
 | show an image | 320x200, 8-bit, plus a 256-entry palette |
 | time | the 18.2 Hz tick count, and a finer clock for in-between frames |
 | key events | PC set-1 scan codes, press and release, without repeats |
-| tone on/off | a PIT divisor, as the original programs the speaker |
+| play a list of tones, stop | PIT divisors and lengths in PIT clocks: a whole tune or effect at once (changed 2026-12-13) |
 | start, stop, fatal error | one clean shutdown path, usable from inside any wait |
 
 **One place waits.** The original blocks in many places: the tick loops in `game_PlayRoom` and the title scenes,
 `ReadScan`, `Delay`, the speaker sweeps and the scroll-in. All of them go through one shared wait routine that takes
-host events, advances the tune sequencer at 18.2 Hz and, in smooth mode, shows in-between frames. Nothing else reads
+host events and, in smooth mode, shows in-between frames. Nothing else reads
 the clock or the keyboard. This keeps the game's blocking structure intact, keeps an SDL window responsive, and lets
 the headless host control time completely.
 
@@ -286,7 +287,7 @@ Each gets a comment in the code and a line in `docs/DEVIATIONS.md`.
 | Reads and writes past table ends: scan codes over 83, the 10-entry blank loop, "entry 0" of the score table | bounded, keeping the result a player would normally see |
 | An object can be deleted twice in one update, by falling off-screen or by deleting itself and then being culled, which can drop the count to 0 and hang the game (defects 3 and 4) | the double deletion is kept, but no deletion path may remove the player's entry |
 | On the first monkey pickup, the follower can be drawn with a frame number that was never set | frame 0 draws nothing |
-| Speaker sweeps and the scroll-in run as fast as the CPU allows, and sweeps hold up the game while they play | fixed durations, still blocking; see below |
+| Speaker sweeps and the scroll-in run as fast as the CPU allows, and sweeps hold up the game while they play | fixed durations, see below; effects hold up only the original mode |
 | A disk error on `score.dat` halts with interrupts hooked | treated as no score file |
 
 **Durations.** There is no single correct speed: it depended on the player's PC. Starting values are measured from the
@@ -316,7 +317,7 @@ Tests that need the original files are skipped, with a message, when they are ab
 
 1. Extractor, asset loader, and the renderer showing a static level on the SDL host.
 2. Game logic with the headless host, checked by traces as each part lands.
-3. The SDL host complete and playable, with sound; the owner tunes the sound and scroll-in durations.
+3. Sound on the SDL host; the owner tunes the sound and scroll-in durations.
 4. The DOS host complete and playable.
 5. Smooth motion on both.
 
