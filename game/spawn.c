@@ -5,7 +5,10 @@
 #include "game/object.h"
 #include "game/random.h"
 
-/* Sets only what the original sets: the rest, such as aux, stays from the slot's last object. */
+/* With the sprite and energy given by the caller: spawn_SlowWalkerSprite2, spawn_FastWalker, spawn_SlowWalkerSprite7,
+ * spawn_SlowWalkerSprite21, spawn_ChaseHopper and spawn_HomingFlyer, EMONKEY 1000:22e1 to 23f9 and 1000:2575.
+ *
+ * Sets only what the original sets: the rest, such as aux, stays from the slot's last object. */
 static void become(struct object *object, enum object_kind kind, uint8_t sprite, uint8_t hp)
 {
     object->kind = (int8_t)kind;
@@ -14,6 +17,7 @@ static void become(struct object *object, enum object_kind kind, uint8_t sprite,
     object->coll_class = CLASS_ENEMY;
 }
 
+/* spawn_FlyerSprite3, spawn_FlyerSprite2B and spawn_FlyerSpriteC, EMONKEY 1000:21f3 to 2297 */
 static void become_flyer(struct object *object, uint8_t sprite, uint8_t hp)
 {
     become(object, KIND_BOUNCING_FLYER, sprite, hp);
@@ -25,6 +29,7 @@ static uint8_t either_sprite(struct game *g, uint8_t first, uint8_t second)
     return random_below(&g->random_seed, 2) == 0 ? first : second;
 }
 
+/* spawn_BouncingBall, EMONKEY 1000:243b */
 static void become_ball(const struct game *g, struct object *object, uint8_t sprite)
 {
     become(object, KIND_BOUNCING_BALL, sprite, 0);
@@ -33,12 +38,14 @@ static void become_ball(const struct game *g, struct object *object, uint8_t spr
     object->y = 0;
 }
 
+/* spawn_Hopper, EMONKEY 1000:24c5 */
 static void become_hopper(struct game *g, struct object *object)
 {
     object->aux = 0;
     become(object, KIND_HOPPER, either_sprite(g, 9, 34), 3);
 }
 
+/* spawn_Bomber, EMONKEY 1000:251f */
 static void become_bomber(struct object *object, uint8_t sprite)
 {
     become(object, KIND_BOMBER, sprite, 2);

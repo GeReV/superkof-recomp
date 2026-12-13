@@ -68,8 +68,20 @@ static void test_score_file_damaged(void)
     }
 
     write_file(bytes, 88);
+    CHECK(!scores_load(table, SCORE_FILE) && is_blank(table));
+
+    /* The right size, with one bad entry: a score below 0, then a name of 7 letters. */
+    memset(bytes, 0, 88);
+    bytes[5 * 11 + 10] = 0x80;
+    write_file(bytes, 88);
+    CHECK(!scores_load(table, SCORE_FILE) && is_blank(table));
+    bytes[5 * 11 + 10] = 0;
+    bytes[7 * 11] = 7;
+    write_file(bytes, 88);
+    CHECK(!scores_load(table, SCORE_FILE) && is_blank(table));
+    bytes[7 * 11] = 6;
+    write_file(bytes, 88);
     CHECK(scores_load(table, SCORE_FILE));
-    CHECK(strlen(table[7].name) == 6 && table[7].score == -1);
 }
 
 static void test_score_file_unwritable(void)

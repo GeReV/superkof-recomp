@@ -77,10 +77,6 @@ void hs_show_table(struct game *g, int highlight)
     for (int i = 0; i < SCORE_ENTRIES; i++) {
         char line[32];
         int32_t score = g->scores[i].score;
-        /* Only a damaged file holds a score below 0. */
-        if (score < 0) {
-            score = 0;
-        }
         if (score > MAX_SHOWN_SCORE) {
             score = MAX_SHOWN_SCORE;
         }

@@ -39,7 +39,7 @@ Measured on 2026-12-13 with a throwaway version of Task 1:
 
 ## Review Focus
 
-1. The window is closed, or Ctrl+Q pressed, during a pause, a picture, a door animation or name entry: the program ends at once and cleanly (Tasks 4, 8).
+1. The window is closed during a pause, a picture, a door animation or name entry: the program ends at once and cleanly. Ctrl+Q works where the original takes it, in rooms only (Tasks 4, 8).
 2. `score.dat` is missing, short, read-only or full of garbage: the game starts with empty or safely drawn scores and never crashes (Task 3).
 3. The computer sleeps, or the program is stopped for a minute, then goes on: play continues at normal speed, without a burst of updates (Task 4).
 4. More than 16 keys are pressed during a pause: the oldest are dropped, as in the original, and nothing overflows (Task 2).

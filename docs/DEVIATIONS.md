@@ -8,11 +8,11 @@ new trace differs, the cause is either in this list or a mistake in the C.
 | Variables start with whatever was in memory. Object 0 could then open the high-score board at a closed spot. | Everything starts at zero, and without a door nothing opens. | `game_run`, `try_door` |
 | Scan codes over 83 read and write past the key table. | They are ignored. | `keys_press`, `keys_release` |
 | Drawing 1 life runs a loop from 0 to 255 and fills memory. The original never gets there in normal play. | Nothing is drawn. | `hud_set_lives` |
-| The score table reads past its ends: the cell loop, "entry 0", scores below 0 or too long for the cells. | Bounded, with the picture a player would normally see. | `hs_show_table`, `game/scores.c` |
+| The score table reads past its ends: the cell loop, "entry 0", scores too long for the cells. | Bounded, with the picture a player would normally see. | `hs_show_table`, `game/scores.c` |
 | An object can be deleted twice in one update. That can bring the object count to 0 and hang the game. | The double deletion stays, but the player's entry is never removed. | `obj_delete` |
 | The first time the monkey is picked up, the follower can be drawn with a frame number that was never set. | Frame 0 draws nothing. | `game_sprite_frame` |
 | Level maps and the list of collision blocks have no limits. | Reading stops at the last map column, adding at the 40th block. | `coll_add_map_blocks_around`, `add_tile_block` |
-| A disk error on `SCORE.DAT` stops the program with its interrupt handlers still installed. A short file is an error too. | A missing, unreadable, short or long file counts as no file; a failed save is ignored. | `scores_load`, `scores_save` |
+| A disk error on `SCORE.DAT` stops the program with its interrupt handlers still installed. A file of any size or content is taken as it is; a score below 0 in it asks for a name at the start. | A missing or unreadable file, one of the wrong size, and one with a score below 0 or a name over 6 letters count as no file. A failed save is ignored. | `scores_load`, `scores_save` |
 | Sounds and the scroll-in run as fast as the computer can. | The scroll-in has a fixed speed, `SCROLL_IN_STEP_MS`. Sounds are silent until stage 3. | `game/wait.h`, `game/sound.c` |
 | Frame counts come from the resource file. | They are fixed: the assets must have the original number of frames and tiles, or the program does not start. | `game_check_assets` |
 | The random seed comes from the DOS clock. | The host gives it. | `game_run` |

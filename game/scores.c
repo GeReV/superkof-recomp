@@ -15,18 +15,20 @@ static void clear_table(struct score_entry table[SCORE_ENTRIES])
     }
 }
 
-static void read_entry(struct score_entry *entry, const uint8_t *bytes)
+/* Returns false for what the game never writes: a name that is too long, or a score below 0. */
+static bool read_entry(struct score_entry *entry, const uint8_t *bytes)
 {
-    int length = bytes[0];
+    size_t length = bytes[0];
     if (length > SCORE_NAME_LENGTH) {
-        length = SCORE_NAME_LENGTH;
+        return false;
     }
-    memcpy(entry->name, bytes + 1, (size_t)length);
+    memcpy(entry->name, bytes + 1, length);
     entry->name[length] = '\0';
 
     const uint8_t *score = bytes + 1 + SCORE_NAME_LENGTH;
     uint32_t value = score[0] | (uint32_t)score[1] << 8 | (uint32_t)score[2] << 16 | (uint32_t)score[3] << 24;
     entry->score = (int32_t)value;
+    return entry->score >= 0;
 }
 
 static void write_entry(const struct score_entry *entry, uint8_t *bytes)
@@ -57,7 +59,10 @@ bool scores_load(struct score_entry table[SCORE_ENTRIES], const char *path)
         return false;
     }
     for (int i = 0; i < SCORE_ENTRIES; i++) {
-        read_entry(&table[i], bytes + i * ENTRY_BYTES);
+        if (!read_entry(&table[i], bytes + i * ENTRY_BYTES)) {
+            clear_table(table);
+            return false;
+        }
     }
     return true;
 }

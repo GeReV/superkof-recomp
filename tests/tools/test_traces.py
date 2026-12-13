@@ -126,3 +126,15 @@ def test_trace_matches(script, assets, tmp_path):
     assert compared.returncode == 0, compared.stdout + compared.stderr
     if (ref / "SCORE.DAT").exists():
         assert (ours / "SCORE.DAT").read_bytes() == (ref / "SCORE.DAT").read_bytes()
+
+
+def test_damaged_score_file_starts_like_none(assets, tmp_path):
+    for name in ("none", "damaged"):
+        (tmp_path / name).mkdir()
+    (tmp_path / "damaged" / "SCORE.DAT").write_bytes(b"\xff" * 88)
+    for name in ("none", "damaged"):
+        result = subprocess.run([str(program("trace_main")), str(TRACES / "title.txt"), str(assets), str(tmp_path / name)],
+                                capture_output=True, text=True, timeout=120)
+        assert result.returncode == 0, result.stderr
+    for output in ("STATE.BIN", "PIX.BIN"):
+        assert (tmp_path / "damaged" / output).read_bytes() == (tmp_path / "none" / output).read_bytes()
