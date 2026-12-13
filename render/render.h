@@ -14,6 +14,7 @@ enum {
     SCREEN_H = 200,
     COLUMN_W = 8,
     PAGE_COUNT = 2,
+    COMPOSED_PAGE = 2, /* no page of the game: scene.c draws the pictures between updates here */
     PLAYFIELD_X = 16,
     PLAYFIELD_Y = 16,
     PLAYFIELD_W = 192,
@@ -28,7 +29,7 @@ enum draw_mode {
 };
 
 struct renderer {
-    uint8_t pages[PAGE_COUNT][SCREEN_W * SCREEN_H];
+    uint8_t pages[PAGE_COUNT + 1][SCREEN_W * SCREEN_H];
     uint8_t draw_page, shown_page;
 };
 
@@ -53,6 +54,11 @@ void render_sprite(struct renderer *r, const struct sprite_frame *frame, int x, 
 /* Draws the level's tiles. scroll_x is in columns, 0 to (map width - 12) * 2; tiles are two columns wide. */
 void render_playfield(struct renderer *r, const struct tile_set *set, const struct level_map *map, int scroll_x,
                       unsigned frame_counter);
+
+/* The same two in pixels: x and y from the playfield's corner, scroll_x from the level's left end. */
+void render_sprite_at(struct renderer *r, const struct sprite_frame *frame, int x, int y);
+void render_playfield_at(struct renderer *r, const struct tile_set *set, const struct level_map *map, int scroll_x,
+                         unsigned frame_counter);
 
 /* One step (0 to SCROLL_IN_STEPS - 1) of sliding page 1's playfield down over page 0's, whatever pages are current. */
 void render_scroll_in_step(struct renderer *r, int step);

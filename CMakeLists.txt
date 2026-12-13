@@ -59,6 +59,7 @@ endfunction()
 
 superkof_add_test(test_palette tests/c/test_palette.c)
 superkof_add_test(test_render tests/c/test_render.c)
+superkof_add_test(test_scene tests/c/test_scene.c)
 superkof_add_test(test_game_core tests/c/test_game_core.c)
 superkof_add_test(test_hud tests/c/test_hud.c)
 superkof_add_test(test_scores tests/c/test_scores.c)

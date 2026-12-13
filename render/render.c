@@ -100,11 +100,32 @@ void render_picture(struct renderer *r, const struct image_view *view)
     blit(r, PLAYFIELD_X, PLAYFIELD_Y, view, DRAW_OPAQUE, &playfield_rect);
 }
 
+void render_sprite_at(struct renderer *r, const struct sprite_frame *frame, int x, int y)
+{
+    blit(r, PLAYFIELD_X + x + frame->draw_dx, PLAYFIELD_Y + y + frame->draw_dy, &frame->view, DRAW_MASKED,
+         &playfield_rect);
+}
+
 /* spr_DrawClipped, EMONKEY 1000:0000 */
 void render_sprite(struct renderer *r, const struct sprite_frame *frame, int x, int y, int scroll_x)
 {
-    blit(r, PLAYFIELD_X + (x - scroll_x) * COLUMN_W + frame->draw_dx, PLAYFIELD_Y + y + frame->draw_dy,
-         &frame->view, DRAW_MASKED, &playfield_rect);
+    render_sprite_at(r, frame, (x - scroll_x) * COLUMN_W, y);
+}
+
+void render_playfield_at(struct renderer *r, const struct tile_set *set, const struct level_map *map, int scroll_x,
+                         unsigned frame_counter)
+{
+    assert(scroll_x >= 0 && scroll_x <= (map->width - MIN_MAP_COLS) * TILE_SIZE);
+    int first_col = scroll_x / TILE_SIZE;
+    int hidden = scroll_x % TILE_SIZE;
+    int cols = MIN_MAP_COLS + (hidden > 0 ? 1 : 0);
+    for (int col = 0; col < cols; col++) {
+        for (int row = 0; row < MAP_ROWS; row++) {
+            const struct tile *tile = &set->tiles[map->tiles[first_col + col][row]];
+            blit(r, PLAYFIELD_X - hidden + col * TILE_SIZE, PLAYFIELD_Y + row * TILE_SIZE,
+                 &tile->frames[frame_counter % tile->frame_count], DRAW_OPAQUE, &playfield_rect);
+        }
+    }
 }
 
 /* map_DrawPlayfield, EMONKEY 1000:133f. The original draws the half tiles at an odd scroll's edges with routines of
@@ -112,17 +133,7 @@ void render_sprite(struct renderer *r, const struct sprite_frame *frame, int x, 
 void render_playfield(struct renderer *r, const struct tile_set *set, const struct level_map *map, int scroll_x,
                       unsigned frame_counter)
 {
-    assert(scroll_x >= 0 && scroll_x <= (map->width - MIN_MAP_COLS) * 2);
-    int first_col = scroll_x / 2;
-    int left = PLAYFIELD_X - scroll_x % 2 * COLUMN_W;
-    int cols = MIN_MAP_COLS + scroll_x % 2;
-    for (int col = 0; col < cols; col++) {
-        for (int row = 0; row < MAP_ROWS; row++) {
-            const struct tile *tile = &set->tiles[map->tiles[first_col + col][row]];
-            blit(r, left + col * TILE_SIZE, PLAYFIELD_Y + row * TILE_SIZE,
-                 &tile->frames[frame_counter % tile->frame_count], DRAW_OPAQUE, &playfield_rect);
-        }
-    }
+    render_playfield_at(r, set, map, scroll_x * COLUMN_W, frame_counter);
 }
 
 /* One pass of the outer loop of vid_ScrollInPlayfield, EMONKEY 1000:087b */
