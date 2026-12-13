@@ -57,6 +57,7 @@ function(superkof_add_test name)
   add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
 endfunction()
 
+superkof_add_test(test_speaker tests/c/test_speaker.c host/speaker.c)
 superkof_add_test(test_palette tests/c/test_palette.c)
 superkof_add_test(test_render tests/c/test_render.c)
 superkof_add_test(test_scene tests/c/test_scene.c)

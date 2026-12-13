@@ -13,6 +13,18 @@ struct host_event {
     uint8_t scan_code; /* PC set 1, for key events. Hosts never send repeats. */
 };
 
+/* Sound is measured in clocks of the PC's timer chip. A tick of the 18.2 Hz clock has 65536. */
+enum { HOST_SOUND_CLOCKS = 1193182 /* a second */, HOST_MAX_TONES = 192 };
+
+/* A square wave of HOST_SOUND_CLOCKS / divisor Hz; divisor 0 is silence. A sweep adds "step" to the divisor
+ * "steps" - 1 times, and each divisor lasts step_clocks. A plain tone has 1 step. */
+struct host_tone {
+    uint16_t divisor;
+    int16_t step;
+    uint16_t steps;
+    uint32_t step_clocks;
+};
+
 /* Opens the screen. On failure returns false and fills error. */
 bool host_init(const char *title, char *error, size_t error_size);
 void host_shutdown(void);
