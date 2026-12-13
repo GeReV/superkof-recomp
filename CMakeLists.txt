@@ -58,6 +58,7 @@ function(superkof_add_test name)
 endfunction()
 
 superkof_add_test(test_speaker tests/c/test_speaker.c host/speaker.c)
+superkof_add_test(test_tunes tests/c/test_tunes.c)
 superkof_add_test(test_palette tests/c/test_palette.c)
 superkof_add_test(test_render tests/c/test_render.c)
 superkof_add_test(test_scene tests/c/test_scene.c)
@@ -87,6 +88,10 @@ endif()
 add_executable(dump_tool tests/c/dump_tool.c)
 target_link_libraries(dump_tool PRIVATE superkof_shared)
 superkof_set_warnings(dump_tool)
+
+add_executable(sound_tool tests/c/sound_tool.c host/speaker.c)
+target_link_libraries(sound_tool PRIVATE superkof_shared)
+superkof_set_warnings(sound_tool)
 
 add_executable(trace_main tests/c/trace_main.c host/headless/host_headless.c)
 target_link_libraries(trace_main PRIVATE superkof_shared)
