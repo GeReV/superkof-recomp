@@ -16,6 +16,7 @@ new trace differs, the cause is either in this list or a mistake in the C.
 | Sounds and the scroll-in run as fast as the computer can. | The scroll-in has a fixed speed, `SCROLL_IN_STEP_MS`. Sounds are silent until stage 3. | `game/wait.h`, `game/sound.c` |
 | Frame counts come from the resource file. | They are fixed: the assets must have the original number of frames and tiles, or the program does not start. | `game_check_assets` |
 | In rooms, everything moves in steps, about 9 times a second. | With smooth motion on, everything moves towards where the next step will put it, so a key shows at once. The game itself is the same. `--classic` and F9 bring the steps back. | `game/motion.c`, `game/ahead.c` |
+| A key that is pressed and released between two updates does nothing. | With smooth motion on, the next update sees it. Its effect is on the screen before that. | `keys_release_after_update` |
 | F9 is a key like any other, so it ends a picture or a pause. | It switches smooth motion and never reaches the game. | `take_events` |
 | The random seed comes from the DOS clock. | The host gives it. | `game_run` |
 

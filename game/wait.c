@@ -57,6 +57,7 @@ static bool take_events(struct game *g)
         if (event.type != HOST_EVENT_QUIT && event.scan_code == SCAN_F9) { /* never reaches the game */
             if (event.type == HOST_EVENT_KEY_DOWN) {
                 g->smooth = !g->smooth;
+                keys_update_done(&g->keys); /* no tap waits for an update any longer */
             }
             continue;
         }
@@ -70,7 +71,11 @@ static bool take_events(struct game *g)
             }
             break;
         case HOST_EVENT_KEY_UP:
-            keys_release(&g->keys, event.scan_code);
+            if (g->motion.active) {
+                keys_release_after_update(&g->keys, event.scan_code); /* it shows already: it has to happen */
+            } else {
+                keys_release(&g->keys, event.scan_code);
+            }
             if (g->repeat_key == event.scan_code) {
                 g->repeat_key = 0;
             }
@@ -115,6 +120,7 @@ bool wait_update(struct game *g, enum game_place place)
     bool leave = false;
 
     ahead_leave(g);
+    keys_update_done(&g->keys);
     if (g->hooks.before_update != NULL) {
         leave = g->hooks.before_update(g, place, g->hooks.context);
     }

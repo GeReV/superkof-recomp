@@ -245,6 +245,48 @@ static void test_nervous_fingers(void)
     CHECK(largest_step(SETTLED - 1) <= 3 && ends_where_the_rules_say());
 }
 
+/* A tap between two updates, at the beginning, in the middle or at the end of the wait, counts at the next one. */
+static void test_short_tap(void)
+{
+    for (uint32_t delay = 0; delay <= 80; delay += 20) {
+        start();
+        down(SETTLED, delay, SCAN_UP);
+        up(SETTLED, delay + 15, SCAN_UP);
+        play(SETTLED + 2);
+        CHECK(g.objects[PLAYER].y < PLAYER_Y && !g.keys.down[SCAN_UP]);
+
+        start();
+        g.smooth = false;
+        down(SETTLED, delay, SCAN_UP);
+        up(SETTLED, delay + 15, SCAN_UP);
+        play(SETTLED + 2);
+        CHECK(g.objects[PLAYER].y == PLAYER_Y && !g.keys.down[SCAN_UP]);
+    }
+}
+
+static void test_tap_and_f9(void)
+{
+    start();
+    down(SETTLED, 10, SCAN_UP);
+    up(SETTLED, 20, SCAN_UP);
+    down(SETTLED, 30, SCAN_F9);
+    play(SETTLED + 2);
+    CHECK(g.objects[PLAYER].y == PLAYER_Y && !g.keys.down[SCAN_UP]);
+}
+
+/* Holding a key longer than a tap must not add a step after it is released. */
+static void test_no_step_too_many(void)
+{
+    for (uint32_t delay = 0; delay <= 100; delay += 10) {
+        start();
+        g.key_repeat = true;
+        down(SETTLED, 0, SCAN_RIGHT);
+        up(SETTLED + 8, delay, SCAN_RIGHT);
+        play(SETTLED + 12);
+        CHECK(g.objects[PLAYER].x == START_X + 8);
+    }
+}
+
 static void test_wall(void)
 {
     start();
@@ -368,6 +410,9 @@ int main(void)
     test_stops_where_the_rules_say();
     test_turning_round();
     test_nervous_fingers();
+    test_short_tap();
+    test_tap_and_f9();
+    test_no_step_too_many();
     test_wall();
     test_steady_walk();
     test_first_pictures();

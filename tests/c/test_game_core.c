@@ -83,6 +83,39 @@ static void test_key_ring(void)
     CHECK(!keys_pending(&keys));
 }
 
+static void test_short_tap(void)
+{
+    struct keys keys;
+    memset(&keys, 0, sizeof keys);
+
+    keys_press(&keys, SCAN_UP);
+    keys_release_after_update(&keys, SCAN_UP);
+    CHECK(keys.down[SCAN_UP]);
+    keys_update_done(&keys);
+    CHECK(!keys.down[SCAN_UP]);
+
+    keys_press(&keys, SCAN_UP); /* an update saw it while it was held */
+    keys_update_done(&keys);
+    CHECK(keys.down[SCAN_UP]);
+    keys_press(&keys, SCAN_UP); /* repeated by the keyboard */
+    keys_release_after_update(&keys, SCAN_UP);
+    CHECK(!keys.down[SCAN_UP]);
+
+    keys_press(&keys, SCAN_UP); /* tapped, then held */
+    keys_release_after_update(&keys, SCAN_UP);
+    keys_press(&keys, SCAN_UP);
+    keys_update_done(&keys);
+    CHECK(keys.down[SCAN_UP]);
+    keys_release(&keys, SCAN_UP);
+    CHECK(!keys.down[SCAN_UP]);
+
+    keys_press(&keys, SCAN_SPACE);
+    keys_release_after_update(&keys, SCAN_SPACE);
+    keys.down[SCAN_SPACE] = false; /* as the game does after a shot */
+    keys_update_done(&keys);
+    CHECK(!keys.down[SCAN_SPACE]);
+}
+
 static void test_unknown_scan_codes(void)
 {
     struct keys keys, before;
@@ -93,6 +126,7 @@ static void test_unknown_scan_codes(void)
     for (int code = 84; code < 256; code++) {
         keys_press(&keys, (uint8_t)code);
         keys_release(&keys, (uint8_t)code);
+        keys_release_after_update(&keys, (uint8_t)code);
     }
     CHECK(memcmp(&keys, &before, sizeof keys) == 0);
 }
@@ -303,6 +337,7 @@ int main(void)
     test_identities();
     test_random();
     test_key_ring();
+    test_short_tap();
     test_unknown_scan_codes();
     test_spawn();
     test_move_left_is_pushed_right();
