@@ -11,12 +11,14 @@
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
-enum { FLOOR_ROW = 7, BODY_ROWS = 19, PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS, START_X = 4, SETTLED = 6 };
+enum { FLOOR_ROW = 7, BODY_COLS = 2, BODY_ROWS = 19, PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS, START_X = 4, SETTLED = 6 };
 enum { MAX_PICTURES = 4000, SPRITE_COMPANION = 32, SPRITE_ITEM = 16 };
+enum { SPRITE_FOLLOWER = 0, FOLLOWER_COLOR = 5, FOLLOWER_LOWER = 3 };
 
 struct picture {
     uint32_t time;
     int x, y;
+    int follower_x, follower_y; /* -1: not there */
     unsigned update;
 };
 
@@ -35,24 +37,41 @@ static int press_count;
 static unsigned update, last_update;
 static uint32_t press_time;
 
-/* Finds the player's top left corner. */
-static void note_picture(void)
+/* Finds the top left corner of what has this colour. It measures from the right edge: the follower comes from the left
+ * and may cover the rest. */
+static bool find_color(uint8_t color, int *found_x, int *found_y)
 {
     const uint8_t *pixels = headless_last_pixels();
 
     for (int y = 0; y < PLAYFIELD_H; y++) {
         const uint8_t *row = pixels + (PLAYFIELD_Y + y) * SCREEN_W + PLAYFIELD_X;
         for (int x = 0; x < PLAYFIELD_W; x++) {
-            if (row[x] == FAKE_SPRITE_COLOR && picture_count < MAX_PICTURES) {
-                struct picture *picture = &pictures[picture_count++];
-                picture->time = host_time_ms();
-                picture->x = x;
-                picture->y = y;
-                picture->update = update;
-                return;
+            if (row[x] == color) {
+                while (x + 1 < PLAYFIELD_W && row[x + 1] == color) {
+                    x++;
+                }
+                *found_x = x - BODY_COLS * COLUMN_W + 1;
+                *found_y = y;
+                return true;
             }
         }
     }
+    return false;
+}
+
+static void note_picture(void)
+{
+    struct picture picture = {0};
+
+    if (picture_count == MAX_PICTURES || !find_color(FAKE_SPRITE_COLOR, &picture.x, &picture.y)) {
+        return;
+    }
+    if (!find_color(FOLLOWER_COLOR, &picture.follower_x, &picture.follower_y)) {
+        picture.follower_x = picture.follower_y = -1;
+    }
+    picture.time = host_time_ms();
+    picture.update = update;
+    pictures[picture_count++] = picture;
 }
 
 static bool before_update(struct game *game, enum game_place place, void *context)
@@ -84,6 +103,9 @@ static void start(bool quick)
     }
     for (int f = 0; f < fake.sprites[SPRITE_COMPANION].frame_count; f++) {
         fake.sprites[SPRITE_COMPANION].frames[f].view.height = 0;
+    }
+    for (int f = 0; f < fake.sprites[SPRITE_FOLLOWER].frame_count; f++) {
+        fake.sprites[SPRITE_FOLLOWER].frames[f] = fake_frame(FOLLOWER_COLOR, 2, 16);
     }
     g.assets = &fake;
     render_init(&g.renderer);
@@ -417,6 +439,70 @@ static void test_item_counts_once(void)
     }
 }
 
+static void start_with_follower(void)
+{
+    start(true);
+    g.follower_on = true;
+    g.objects[FOLLOWER].x = START_X;
+    g.objects[FOLLOWER].y = PLAYER_Y + FOLLOWER_LOWER;
+    g.objects[FOLLOWER].frame = 1;
+}
+
+static void test_follower_walks_evenly(void)
+{
+    start_with_follower();
+    set_rate(30, 60);
+    down(SETTLED, 0, SCAN_RIGHT);
+    play(SETTLED + 10);
+    int steps = 0;
+    for (int i = 1; i < picture_count; i++) {
+        int step = pictures[i].follower_x - pictures[i - 1].follower_x;
+        if (pictures[i - 1].follower_x >= START_X * COLUMN_W + 4 && pictures[i].x < 14 * COLUMN_W && step != 0) {
+            CHECK(step == 2 || step == 3);
+            CHECK(abs(pictures[i].x - pictures[i].follower_x - 16) <= 2);
+            steps++;
+        }
+    }
+    CHECK(steps >= 15);
+}
+
+static void test_follower_takes_the_players_path(void)
+{
+    start_with_follower();
+    down(SETTLED, 0, SCAN_RIGHT);
+    down(SETTLED + 1, 0, SCAN_UP);
+    up(SETTLED + 2, 0, SCAN_UP);
+    up(SETTLED + 8, 30, SCAN_RIGHT);
+    play(SETTLED + 20);
+    int highest = PLAYER_Y;
+    for (int i = 0; i < picture_count; i++) {
+        bool seen = pictures[i].update < SETTLED;
+        for (int j = 0; j <= i && !seen; j++) {
+            seen = abs(pictures[j].x - pictures[i].follower_x) <= 2 &&
+                   abs(pictures[j].y + FOLLOWER_LOWER - pictures[i].follower_y) <= 2;
+        }
+        CHECK(seen);
+        highest = pictures[i].follower_y < highest ? pictures[i].follower_y : highest;
+    }
+    CHECK(highest < PLAYER_Y - 15);
+    CHECK(last_picture()->follower_y == PLAYER_Y + FOLLOWER_LOWER); /* it lands, though the player stands still */
+}
+
+static void test_follower_after_switching(void)
+{
+    for (uint32_t delay = 0; delay < 110; delay += 20) {
+        start_with_follower();
+        down(SETTLED, 0, SCAN_RIGHT);
+        down(SETTLED + 4, delay, SCAN_F9);
+        up(SETTLED + 4, delay, SCAN_F9);
+        down(SETTLED + 6, delay, SCAN_F9);
+        play(SETTLED + 9);
+        for (int i = 1; i < picture_count; i++) {
+            CHECK(abs(pictures[i].follower_x - pictures[i - 1].follower_x) <= 16);
+        }
+    }
+}
+
 int main(void)
 {
     test_entering_a_narrow_room();
@@ -431,5 +517,8 @@ int main(void)
     test_faster_pictures();
     test_touching_by_pixels();
     test_item_counts_once();
+    test_follower_walks_evenly();
+    test_follower_takes_the_players_path();
+    test_follower_after_switching();
     return check_result();
 }

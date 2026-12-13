@@ -96,7 +96,7 @@ Made here:
 - `quick_place_player` also places `ID_FOLLOWER`: between the ring's two oldest places by the same progress as the player, 3 pixels lower, with the follower sprite's frame for the older place. The ring starts filled with the player's place when fast movement starts, and when the follower is picked up.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `test_follower_walks_evenly`: follower on, walk right for 10 updates at 30 on 60 Hz. Its picture steps are 2 or 3 pixels, never backwards, and it ends 64 pixels behind the player.
+  - `test_follower_walks_evenly`: follower on, walk right for 10 updates at 30 on 60 Hz. Its picture steps are 2 or 3 pixels, never backwards, and it ends 16 pixels behind the player.
   - `test_follower_takes_the_players_path`: walk and jump. Each place where the follower is seen, less the 3 pixels, is within 2 pixels of one where the player was seen.
   - `test_follower_after_switching`: F9 in the walk: no step over 16 pixels.
 

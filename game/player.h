@@ -19,6 +19,9 @@ void player_draw(struct game *g);
 /* p1_DrawCompanion: the monkey on the shoulder. */
 void p1_draw_companion(struct game *g);
 
+/* The follower's frame for one of the player's. */
+uint8_t player_follower_frame(uint8_t player_frame);
+
 /* Lets the follower start where the player is. */
 void p1_reset_follower_trail(struct game *g);
 

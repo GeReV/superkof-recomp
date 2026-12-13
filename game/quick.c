@@ -1,5 +1,7 @@
 #include "game/quick.h"
 
+#include <stdlib.h>
+
 #include "game/collision.h"
 #include "game/motion.h"
 #include "game/object.h"
@@ -14,6 +16,8 @@ enum {
     HIGHEST_Y = -10,
     MAX_FALL_SPEED = 14,
     MAX_CAMERA_STEP = 4,
+    FOLLOWER_LOWER = 3,
+    FOLLOWER_LOST = 4 * COLUMN_W, /* further away than it can be behind */
     LAST_LEVEL_ARENA_X = 50
 };
 
@@ -60,6 +64,67 @@ static struct quick_place place_now(const struct game *g, int32_t camera)
     return place;
 }
 
+static struct follower_place follow_me(const struct game *g)
+{
+    struct follower_place place;
+
+    place.x = player_pixel_x(g);
+    place.y = g->objects[PLAYER].y;
+    place.player_frame = g->objects[PLAYER].frame;
+    return place;
+}
+
+void quick_restart_path(struct game *g)
+{
+    struct quick *q = &g->quick;
+
+    for (int i = 0; i < FOLLOWER_STEPS; i++) {
+        q->path[i] = follow_me(g);
+    }
+    q->path_next = 0;
+    q->follower_from = q->follower_to = q->path[0];
+}
+
+/* A path from where the original's rules have the follower. */
+static void lead_to_player(struct game *g)
+{
+    struct quick *q = &g->quick;
+    const struct object *follower = &g->objects[FOLLOWER];
+
+    quick_restart_path(g);
+    int32_t way_x = q->follower_to.x - follower->x * COLUMN_W;
+    int32_t way_y = q->follower_to.y - (follower->y - FOLLOWER_LOWER);
+    if (labs((long)way_x) > FOLLOWER_LOST || labs((long)way_y) > FOLLOWER_LOST) {
+        return;
+    }
+    for (int i = 0; i < FOLLOWER_STEPS; i++) {
+        q->path[i].x -= way_x * (FOLLOWER_STEPS - 1 - i) / FOLLOWER_STEPS;
+        q->path[i].y -= way_y * (FOLLOWER_STEPS - 1 - i) / FOLLOWER_STEPS;
+    }
+    q->follower_to.x -= way_x;
+    q->follower_to.y -= way_y;
+    q->follower_from = q->follower_to;
+}
+
+static bool is_in_the_air(uint8_t follower_frame)
+{
+    return follower_frame == 3 || follower_frame == 6;
+}
+
+/* Moves when the player does, and on until it has landed, like p1_update_follower. */
+static void move_follower(struct game *g)
+{
+    struct quick *q = &g->quick;
+    bool moved = q->to.x != q->from.x || q->to.y != q->from.y;
+
+    q->follower_from = q->follower_to;
+    if (moved || is_in_the_air(player_follower_frame(q->follower_to.player_frame))) {
+        q->follower_to = q->path[q->path_next];
+        q->path[q->path_next] = follow_me(g);
+        q->path_next = (uint8_t)((q->path_next + 1) % FOLLOWER_STEPS);
+    }
+}
+
 void quick_wait_begins(struct game *g)
 {
     struct quick *q = &g->quick;
@@ -70,6 +135,7 @@ void quick_wait_begins(struct game *g)
         q->running = true;
         q->from = q->to = place_now(g, g->scroll_x * COLUMN_W);
         q->clock_ms = host_time_ms();
+        lead_to_player(g);
     } else if (q->running && !is_wanted(g) && q->beside == 0) {
         q->running = false; /* the original's rules only know whole columns */
     }
@@ -293,6 +359,7 @@ static void take_step(struct game *g, uint32_t time)
     q->from = q->to;
     q->to = place_now(g, follow_with_camera(g, q->to.camera));
     q->step_ms = time;
+    move_follower(g);
 }
 
 /* Nothing would happen in a step without a key. */
@@ -398,6 +465,12 @@ void quick_place_player(const struct game *g, struct slide *slide, uint32_t time
         if (moves_with_player(sprite->id)) {
             sprite->x = x;
             sprite->y = y;
+        } else if (sprite->id == ID_FOLLOWER) {
+            const struct follower_place *from = &q->follower_from;
+            const struct follower_place *to = &q->follower_to;
+            sprite->x = from->x + (to->x - from->x) * passed / UPDATE_MS;
+            sprite->y = from->y + (to->y - from->y) * passed / UPDATE_MS + FOLLOWER_LOWER;
+            sprite->frame = game_sprite_frame(g, g->objects[FOLLOWER].sprite, player_follower_frame(to->player_frame));
         } else if (is_parallax(sprite->id)) {
             const struct parallax_layer *layer = &g->parallax[sprite->id - ID_PARALLAX];
             int frames = g->assets->sprites[layer->sprite].frame_count;

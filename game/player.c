@@ -399,10 +399,11 @@ void p1_reset_follower_trail(struct game *g)
     g->trail[0].y = g->objects[PLAYER].y;
     g->trail[0].frame = 1;
     g->trail[1] = g->trail[0];
+    quick_restart_path(g);
 }
 
 /* The follower's sprite has 3 frames for each side; the player's frames 1 to 4 and 5 to 8 are cut down to them. */
-static uint8_t follower_frame(uint8_t player_frame)
+uint8_t player_follower_frame(uint8_t player_frame)
 {
     switch (player_frame) {
     case 4:
@@ -435,7 +436,7 @@ void p1_update_follower(struct game *g)
         struct trail_step *step = &g->trail[g->trail_slot - 1];
         follower->x = step->x;
         follower->y = (int16_t)(step->y + 3);
-        follower->frame = follower_frame(step->frame);
+        follower->frame = player_follower_frame(step->frame);
         step->x = player->x;
         step->y = player->y;
         step->frame = player->frame;

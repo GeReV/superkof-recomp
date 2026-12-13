@@ -17,6 +17,9 @@ void quick_reset(struct game *g);
 /* The wait for the next update begins: switches fast movement on or off if that was asked for. */
 void quick_wait_begins(struct game *g);
 
+/* The follower has just come to the player. */
+void quick_restart_path(struct game *g);
+
 /* Takes the quarter steps that are due. Returns true if the player looks different or is in another column. */
 bool quick_take_steps(struct game *g);
 

@@ -70,6 +70,14 @@ struct quick_place {
     int32_t x, y, camera;
 };
 
+enum { FOLLOWER_STEPS = 8 }; /* how many steps the follower is behind the player */
+
+/* Where the follower goes. */
+struct follower_place {
+    int32_t x, y;
+    uint8_t player_frame;
+};
+
 /* Fast movement; see quick.h. */
 struct quick {
     bool on;      /* the player wants it */
@@ -83,6 +91,9 @@ struct quick {
     bool tapped[QUICK_KEY_COUNT]; /* pressed since the last step, perhaps released again */
     struct quick_place from, to;  /* the last step */
     uint32_t step_ms;             /* when it was due */
+    struct follower_place path[FOLLOWER_STEPS]; /* the player's last places, a ring */
+    uint8_t path_next;                          /* the oldest of them */
+    struct follower_place follower_from, follower_to;
 };
 
 /* Who is who from one update to the next. Objects and shots get numbers from ID_FIRST_FREE on. */
