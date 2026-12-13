@@ -151,6 +151,38 @@ static void test_odd_lists(void)
     CHECK(is_silent(0, 1000));
 }
 
+static int loudest(int from, int to)
+{
+    int most = 0;
+
+    for (int i = from; i < to; i++) {
+        most = abs(samples[i]) > most ? abs(samples[i]) : most;
+    }
+    return most;
+}
+
+/* Notes fade in and out instead of clicking; sweeps, which are all click, do not. */
+static void test_soft_notes(void)
+{
+    const struct host_tone tones[] = {{3000, 0, 1, TICK}, {3000, 0, 1, TICK}, {9000, 4, 1001, 35}};
+    enum { EDGE = 2636, FADE = RATE / 1000 * SPEAKER_FADE_MS };
+
+    memset(&speaker, 0, sizeof speaker);
+    speaker_set_soft(&speaker, true);
+    speaker_play(&speaker, tones, 3, false);
+    speaker_render(&speaker, samples, 8000, RATE);
+    CHECK(loudest(0, 5) < SPEAKER_VOLUME / 10 && loudest(EDGE - 5, EDGE + 5) < SPEAKER_VOLUME / 10);
+    CHECK(loudest(FADE, EDGE - FADE) == SPEAKER_VOLUME && loudest(EDGE + FADE, 2 * EDGE - FADE) == SPEAKER_VOLUME);
+    int half = loudest(EDGE + FADE / 2 - 5, EDGE + FADE / 2 + 5);
+    CHECK(half > SPEAKER_VOLUME * 4 / 10 && half < SPEAKER_VOLUME * 6 / 10);
+    CHECK(loudest(2 * EDGE + 3, 2 * EDGE + 10) == SPEAKER_VOLUME);
+
+    speaker_set_soft(&speaker, false);
+    speaker_play(&speaker, tones, 3, false);
+    speaker_render(&speaker, samples, 8000, RATE);
+    CHECK(samples[0] == SPEAKER_VOLUME && samples[EDGE + 3] == SPEAKER_VOLUME);
+}
+
 int main(void)
 {
     test_pitch();
@@ -160,5 +192,6 @@ int main(void)
     test_chunks();
     test_repeat();
     test_odd_lists();
+    test_soft_notes();
     return check_result();
 }

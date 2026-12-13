@@ -1,6 +1,7 @@
 /* sound_tool: write the game's sounds as WAV files, to hear them without playing, or print the notes.
  *
- *   sound_tool DIR [STEP_CLOCKS]    title.wav, scores.wav and victory.wav, one round each; one file for each effect;
+ *   sound_tool DIR [STEP_CLOCKS]    title.wav, scores.wav and victory.wav, one round each, and the same without
+ *                                   clicks as title2.wav and so on; one file for each effect;
  *                                   effects.wav with all of them, half a second apart. STEP_CLOCKS: see game/tunes.h.
  *   sound_tool --notes              "TUNE NOTE TICKS DIVISOR" for each note
  *
@@ -55,11 +56,12 @@ static FILE *open_wave(const char *directory, const char *name)
     return file;
 }
 
-static void write_sound(FILE *file, const struct host_tone *tones, int count, uint32_t ms)
+static void write_sound(FILE *file, const struct host_tone *tones, int count, uint32_t ms, bool soft)
 {
     static struct speaker speaker;
     uint32_t left = ms * (RATE / 1000);
 
+    speaker_set_soft(&speaker, soft);
     speaker_play(&speaker, tones, count, false);
     while (left > 0) {
         int16_t samples[512];
@@ -88,10 +90,13 @@ static void write_waves(const char *directory, unsigned step_clocks)
 {
     struct host_tone tones[HOST_MAX_TONES];
 
-    for (int i = 0; i < TUNE_COUNT; i++) {
-        FILE *file = open_wave(directory, tune_names[i]);
-        int count = tune_tones((enum tune)i, tones);
-        write_sound(file, tones, count, tones_length_ms(tones, count));
+    for (int i = 0; i < TUNE_COUNT * 2; i++) {
+        bool soft = i >= TUNE_COUNT;
+        char name[20];
+        snprintf(name, sizeof name, "%s%s", tune_names[i % TUNE_COUNT], soft ? "2" : "");
+        FILE *file = open_wave(directory, name);
+        int count = tune_tones((enum tune)(i % TUNE_COUNT), tones);
+        write_sound(file, tones, count, tones_length_ms(tones, count), soft);
         close_wave(file);
     }
     FILE *all = open_wave(directory, "effects");
@@ -99,9 +104,9 @@ static void write_waves(const char *directory, unsigned step_clocks)
         FILE *file = open_wave(directory, effect_names[i]);
         int count = effect_tones((enum sound_effect)i, step_clocks, tones);
         uint32_t length = tones_length_ms(tones, count);
-        write_sound(file, tones, count, length);
+        write_sound(file, tones, count, length, false);
         close_wave(file);
-        write_sound(all, tones, count, length + PAUSE_MS);
+        write_sound(all, tones, count, length + PAUSE_MS, false);
     }
     close_wave(all);
 }

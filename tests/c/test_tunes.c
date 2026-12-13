@@ -17,13 +17,12 @@ static void test_tunes(void)
     CHECK(tune_note_count(TUNE_VICTORY) == 62);
 
     int count = tune_tones(TUNE_TITLE, tones);
-    CHECK(count == 55); /* two rests */
+    CHECK(count == 53);
     CHECK(is_tone(&tones[0], 2838, 0, 1, 3 * 65536));
     CHECK(is_tone(&tones[25], 3789, 0, 1, 15 * 65536));
-    CHECK(is_tone(&tones[26], 0, 0, 1, 65536)); /* a rest of three ticks is silent for one */
-    CHECK(is_tone(&tones[27], 3789, 0, 1, 2 * 65536));
-    CHECK(is_tone(&tones[53], 0, 0, 1, 65536));
-    CHECK(is_tone(&tones[54], 4253, 0, 1, 2 * 65536));
+    CHECK(is_tone(&tones[26], 0, 0, 1, 3 * 65536)); /* a rest */
+    CHECK(is_tone(&tones[51], 4253, 0, 1, 21 * 65536));
+    CHECK(is_tone(&tones[52], 0, 0, 1, 3 * 65536));
 
     for (int tune = 0; tune < TUNE_COUNT; tune++) {
         uint32_t ticks = 0;

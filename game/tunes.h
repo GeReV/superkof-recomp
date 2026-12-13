@@ -17,7 +17,7 @@ enum {
     EFFECT_MAX_TONES = 3,
     /* How long a sweep holds each divisor. The original's loop ran as fast as the computer could, so this stands for
      * the computer's speed: 119 an XT, 35 a 6 MHz AT, 19 and 10 a 286 at 8 and 12 MHz, 4 a 486. */
-    SWEEP_STEP_CLOCKS = 10
+    SWEEP_STEP_CLOCKS = 35 /* the owner's choice, by ear */
 };
 
 int tune_note_count(enum tune tune);

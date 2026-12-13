@@ -44,7 +44,7 @@ def test_tunes_match_the_pascal():
 def test_waves(tmp_path):
     result = sound_tool(tmp_path)
     assert result.returncode == 0, result.stderr
-    assert {p.stem for p in tmp_path.iterdir()} == {*TUNES, *EFFECTS, "effects"}
+    assert {p.stem for p in tmp_path.iterdir()} == {*TUNES, *(f"{name}2" for name in TUNES), *EFFECTS, "effects"}
     lengths = {}
     for path in tmp_path.iterdir():
         with wave.open(str(path)) as sound:
@@ -52,7 +52,7 @@ def test_waves(tmp_path):
             lengths[path.stem] = sound.getnframes() / 48000
             assert any(sound.readframes(sound.getnframes()))
     for name, tune in notes().items():
-        assert lengths[name] == pytest.approx(sum(ticks for ticks, _ in tune) * 65536 / 1193182, abs=0.001)
+        assert lengths[name] == lengths[f"{name}2"] == pytest.approx(sum(ticks for ticks, _ in tune) * 65536 / 1193182, abs=0.001)
     assert lengths["life"] == pytest.approx(0.3, abs=0.001)
 
 

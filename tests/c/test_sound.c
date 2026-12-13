@@ -14,7 +14,7 @@
 
 enum { MAX_REPORTS = 200, MAX_PRESSES = 16, SETTLED = 6 };
 enum { FLOOR_ROW = 7, BODY_ROWS = 19, PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS, START_X = 4 };
-enum { TITLE_TONES = 55, SCORES_TONES = 55, VICTORY_TONES = 62 };
+enum { TITLE_TONES = 53, SCORES_TONES = 55, VICTORY_TONES = 62 };
 
 struct report {
     uint32_t time;
@@ -362,6 +362,38 @@ static void test_screens_start_their_tunes(void)
     remove("test_sound.dat");
 }
 
+/* Nothing reaches the host from a copy that looks ahead, whatever it comes to call one day. */
+static void test_a_copy_is_silent(void)
+{
+    start(true);
+    sound_play_tune(&g, TUNE_TITLE);
+    report_count = 0;
+    static struct game copy;
+    copy = g;
+    copy.ahead = true;
+    uint32_t before = host_time_ms();
+    sound_play_tune(&copy, TUNE_VICTORY);
+    sound_stop_tune(&copy);
+    sound_stop_all(&copy);
+    copy.sound.tune_playing = false;
+    sound_queue_effect(&copy, SOUND_EXTRA_LIFE);
+    sound_play_queued(&copy);
+    CHECK(report_count == 0 && host_time_ms() == before);
+}
+
+/* Original keeps the clicks between the notes, as the PC had them; F9 switches in the middle of a tune. */
+static void test_clicks_only_in_original(void)
+{
+    start(false);
+    sound_mode_changed(&g);
+    CHECK(headless_sound_is_soft());
+    for (int i = 0; i < 2; i++) {
+        headless_push(HOST_EVENT_KEY_DOWN, SCAN_F9, 1);
+        wait_ms(&g, 50);
+        CHECK(headless_sound_is_soft() == !g.original);
+    }
+}
+
 int main(void)
 {
     test_effects_in_a_row();
@@ -376,5 +408,7 @@ int main(void)
     test_ctrl_s();
     test_switching_while_standing_still();
     test_screens_start_their_tunes();
+    test_a_copy_is_silent();
+    test_clicks_only_in_original();
     return check_result();
 }

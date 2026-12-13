@@ -20,6 +20,7 @@ static int present_count, shutdown_count;
 static uint8_t last_pixels[320 * 200];
 static void (*present_callback)(void);
 static void (*sound_callback)(const struct host_tone *tones, int count, bool repeat);
+static bool soft_sound;
 static uint32_t present_time_ms;
 static unsigned refresh_rate;
 
@@ -147,6 +148,16 @@ void host_play_sound(const struct host_tone *tones, int count, bool repeat)
 void host_stop_sound(void)
 {
     host_play_sound(NULL, 0, false);
+}
+
+void host_soften_sound(bool soft)
+{
+    soft_sound = soft;
+}
+
+bool headless_sound_is_soft(void)
+{
+    return soft_sound;
 }
 
 const char *host_program_directory(void)

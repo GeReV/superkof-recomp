@@ -15,6 +15,9 @@ void sound_play_queued(struct game *g);
 void sound_play_tune(struct game *g, enum tune tune);
 void sound_stop_tune(struct game *g);
 
+/* To be called when the game starts and when its mode changes. */
+void sound_mode_changed(const struct game *g);
+
 /* Stops effects too. */
 void sound_stop_all(struct game *g);
 

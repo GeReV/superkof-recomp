@@ -61,30 +61,16 @@ static struct host_tone plain_tone(uint16_t divisor, uint32_t clocks)
     return tone;
 }
 
-/* As snd_Int1CHandler, EMONKEY 1797:0000, plays them: it closes the speaker's gate at the first tick of a rest, and
- * opens it again at every other one. So a rest is one tick long, and then the note before it comes back. */
+/* As snd_Int1CHandler, EMONKEY 1797:0000, plays them. For a rest it closes the speaker's gate for one tick only, but it
+ * has also reset the timer chip, which then stays silent until the next note gives it a divisor. */
 int tune_tones(enum tune tune, struct host_tone tones[HOST_MAX_TONES])
 {
-    int count = 0;
-    uint16_t last = 0;
-
+    assert(tunes[tune].count <= HOST_MAX_TONES);
     for (int i = 0; i < tunes[tune].count; i++) {
         const struct tune_note *note = &tunes[tune].notes[i];
-        uint32_t ticks = note->ticks;
-        assert(count + 2 <= HOST_MAX_TONES);
-        if (note->divisor == 0) {
-            tones[count] = plain_tone(0, TICK_CLOCKS);
-            count++;
-            ticks--;
-        } else {
-            last = note->divisor;
-        }
-        if (ticks > 0) {
-            tones[count] = plain_tone(last, ticks * TICK_CLOCKS);
-            count++;
-        }
+        tones[i] = plain_tone(note->divisor, (uint32_t)note->ticks * TICK_CLOCKS);
     }
-    return count;
+    return tunes[tune].count;
 }
 
 /* ega_SpeakerSweep, EMONKEY 17ca:0000. It plays the first divisor, and all up to the last one. */

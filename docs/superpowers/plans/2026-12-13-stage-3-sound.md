@@ -19,6 +19,10 @@
 - No game file, WAV or other extracted sound in git. Stage files by name. `../superkof-re` is read-only. Nothing is merged without the owner's word.
 - Tests never play through real speakers: `SDL_AUDIO_DRIVER=dummy`.
 
+> **Corrected after the review (2026-12-14):** rests are silent for their whole length. The chip has been reset and stays
+> silent without a divisor; the original's recorded sound shows it. The paragraph on rests below and Decision 6 are wrong.
+> The owner chose 35 clocks for the sweeps, and tunes without clicks in Improved only.
+
 ## What the original does
 
 - **Tunes** (`SOUND.PAS`, tables in `MONKEY.INC`): notes of (ticks, divisor) at 18.2 Hz, played by the timer interrupt. All three are started with repeats 0, so they loop until stopped. They play on during pauses and waits.

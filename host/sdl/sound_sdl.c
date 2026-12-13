@@ -63,6 +63,17 @@ void host_play_sound(const struct host_tone *tones, int count, bool repeat)
     }
 }
 
+void host_soften_sound(bool soft)
+{
+    if (stream != NULL) {
+        SDL_LockAudioStream(stream);
+        speaker_set_soft(&speaker, soft);
+        SDL_UnlockAudioStream(stream);
+    } else {
+        speaker_set_soft(&speaker, soft);
+    }
+}
+
 void host_stop_sound(void)
 {
     if (stream != NULL) {

@@ -4,7 +4,10 @@
 
 void speaker_play(struct speaker *s, const struct host_tone *tones, int count, bool repeat)
 {
+    bool soft = s->soft;
+
     memset(s, 0, sizeof *s);
+    s->soft = soft;
     s->repeat = repeat;
     for (int i = 0; i < count && s->count < HOST_MAX_TONES; i++) {
         if (tones[i].steps > 0 && tones[i].step_clocks > 0) { /* a list without length would repeat for ever */
@@ -86,17 +89,35 @@ static int64_t advance(struct speaker *s, int64_t time, unsigned rate, int *side
     return part;
 }
 
+static int volume_now(const struct speaker *s, unsigned rate)
+{
+    if (!s->soft || s->count == 0 || s->tones[s->tone].steps > 1) {
+        return SPEAKER_VOLUME;
+    }
+    int64_t length = (int64_t)s->tones[s->tone].step_clocks * rate;
+    int64_t left = s->started ? s->step_left : length;
+    int64_t to_edge = length - left < left ? length - left : left;
+    int64_t fade = (int64_t)HOST_SOUND_CLOCKS * rate / 1000 * SPEAKER_FADE_MS;
+    return to_edge < fade ? (int)(to_edge * SPEAKER_VOLUME / fade) : SPEAKER_VOLUME;
+}
+
 void speaker_render(struct speaker *s, int16_t *samples, int count, unsigned rate)
 {
     for (int i = 0; i < count; i++) {
         int64_t left = HOST_SOUND_CLOCKS; /* the time of one sample */
         int64_t sum = 0;
+        int volume = volume_now(s, rate);
         while (left > 0 && s->count > 0) {
             int side;
             int64_t part = advance(s, left, rate, &side);
             sum += side * part;
             left -= part;
         }
-        samples[i] = (int16_t)(sum * SPEAKER_VOLUME / HOST_SOUND_CLOCKS); /* the average keeps it from whistling */
+        samples[i] = (int16_t)(sum * volume / HOST_SOUND_CLOCKS); /* the average keeps it from whistling */
     }
+}
+
+void speaker_set_soft(struct speaker *s, bool soft)
+{
+    s->soft = soft;
 }

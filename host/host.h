@@ -48,6 +48,10 @@ void host_sleep_ms(unsigned ms);
 void host_play_sound(const struct host_tone *tones, int count, bool repeat);
 void host_stop_sound(void);
 
+/* Soft: plain tones fade in and out for a moment, where the PC's speaker clicks. Also changes what plays already. A
+ * host that cannot do it does nothing. */
+void host_soften_sound(bool soft);
+
 /* The program's own folder, ending in a separator, or "" if unknown. Works before host_init. */
 const char *host_program_directory(void);
 

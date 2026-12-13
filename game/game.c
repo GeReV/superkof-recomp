@@ -130,6 +130,7 @@ void game_run(const struct assets *assets, const struct game_options *options)
     motion_set_frame_rate(g, options->fps != 0 ? options->fps : DEFAULT_FPS);
     g->hooks = options->hooks;
     g->sound_on = true;
+    sound_mode_changed(g);
     g->next_life_score = 10000; /* never set back: a second game has to beat the first one's */
 
     render_init(&g->renderer);

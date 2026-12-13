@@ -876,6 +876,23 @@ static void test_stomping_under_a_ceiling(void)
     }
 }
 
+/* F9 in the air: the original game must not stand still for the landing on an old picture. */
+static void test_f9_in_a_jump_with_sound(void)
+{
+    for (uint32_t at = 0; at < 1100; at += 2) {
+        start(true);
+        g.sound_on = true;
+        down(SETTLED, 0, SCAN_RIGHT);
+        down(SETTLED, 5, SCAN_UP);
+        up(SETTLED, 60, SCAN_UP);
+        down(SETTLED, 100 + at, SCAN_F9);
+        play(SETTLED + 14);
+        for (int i = 1; i < picture_count; i++) {
+            CHECK(pictures[i].x >= pictures[i - 1].x);
+        }
+    }
+}
+
 int main(void)
 {
     test_entering_a_narrow_room();
@@ -906,5 +923,6 @@ int main(void)
     test_leaving_the_room();
     test_no_hurt_after_a_stomp();
     test_stomping_under_a_ceiling();
+    test_f9_in_a_jump_with_sound();
     return check_result();
 }

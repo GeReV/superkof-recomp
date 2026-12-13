@@ -1,5 +1,6 @@
 #include "game/sound.h"
 
+#include "game/quick.h"
 #include "game/wait.h"
 
 /* evt_QueueSound, EMONKEY 1000:1611 */
@@ -45,7 +46,7 @@ void sound_play_queued(struct game *g)
     g->sound.jingle = jingle;
     g->sound.jingle_end_ms = host_time_ms() + length_ms;
     host_play_sound(tones, count, false);
-    if (g->original) {
+    if (g->original && !quick_is_running(g)) { /* F9 may have come in the middle of fast movement */
         wait_ms(g, length_ms);
     }
 }
@@ -80,4 +81,9 @@ void sound_stop_all(struct game *g)
     g->sound.tune_playing = false;
     g->sound.jingle = false;
     host_stop_sound();
+}
+
+void sound_mode_changed(const struct game *g)
+{
+    host_soften_sound(!g->original);
 }

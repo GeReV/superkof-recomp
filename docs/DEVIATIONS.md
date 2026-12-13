@@ -20,8 +20,8 @@ update by update. If a new trace differs, the cause is either in the first list 
 | F6, F8 and F9 are keys like any other, so they end a picture or a pause. | They switch the modes and never reach the game. A sign says so for a moment. | `switch_mode`, `game/notice.c` |
 | The random seed comes from the DOS clock. | The host gives it. | `game_run` |
 
-Not differences, though they look like mistakes: a rest in a tune is silent for one tick, and then the note before it
-comes back; a bomber with no room for its bomb throws down the last object instead; an object deleted during its turn leaves the rest of that turn to the object that takes its place; the panel's item
+Not differences, though they look like mistakes: a bomber with no room for its bomb throws down the last object instead;
+an object deleted during its turn leaves the rest of that turn to the object that takes its place; the panel's item
 pictures flicker while a timer runs out.
 
 ## Only in the improved game
@@ -38,5 +38,6 @@ pictures flicker while a timer runs out.
 | The player touches things by the column. | By the pixel. | `touches_player` |
 | Everything else moves in steps too. | Smooth motion: everything moves towards where the next step will put it. This is only the picture. The title's scenes slide too, one step behind. | `game/motion.c`, `game/ahead.c`, `game/title.c` |
 | The game stands still while an effect sounds. | It goes on. A new effect cuts off the one before, except that nothing cuts off the extra-life jingle. | `sound_play_queued` |
+| Each new note of a tune clicks. | It fades in instead. | `sound_mode_changed` |
 | A landing is heard at the end of the update. | When it happens. | `take_quick_steps` |
 | A key that is pressed and released between two updates does nothing. | It counts. | `keys_release_after_update`, `quick_key_down` |

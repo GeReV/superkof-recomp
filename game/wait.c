@@ -74,6 +74,7 @@ static bool switch_mode(struct game *g, const struct host_event *event)
     if (event->type == HOST_EVENT_KEY_DOWN) {
         if (event->scan_code == SCAN_F9) {
             g->original = !g->original;
+            sound_mode_changed(g);
             notice_show(g, g->original ? "ORIGINAL" : "IMPROVED");
         } else if (g->original) {
             notice_show(g, "ORIGINAL"); /* where there is nothing to switch */
