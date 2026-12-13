@@ -19,16 +19,16 @@ import argparse
 import hashlib
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+import dosbox
+
 ROOT = Path(__file__).resolve().parents[1]
 REF = ROOT / "tools" / "pascal_ref"
-RE = Path(os.environ.get("SUPERKOF_RE") or ROOT.parent / "superkof-re").resolve()
-DOSBOX = RE / "toolchain" / "dosbox-x" / "dosbox-x"
+RE = dosbox.RE
 BUILD = ROOT / "build" / "pascal"
 CACHE = ROOT / "build" / "traces" / "ref"
 SOURCES = ["EMONKEY.PAS", "MONKEY.INC", "M1.INC", "M2.INC", "M3.INC", "M4.INC", "M5.INC", "EGA.PAS", "SOUND.PAS",
@@ -100,23 +100,10 @@ def build(texts: dict[str, str]) -> Path:
 
 def run_dos(folder: Path) -> None:
     """Run EMONKEY.EXE in folder, unattended. Raises TraceError if it does not end by itself."""
-    (folder / "RUN.BAT").write_bytes(b"@ECHO OFF\r\nEMONKEY.EXE > OUT.TXT\r\nECHO done> DONE.TXT\r\nEXIT\r\n")
-    process = subprocess.Popen(
-        [str(DOSBOX), "-defaultconf", "-nopromptfolder", "-nogui", "-silent", "-set", "cycles=max", "-set",
-         "core=dynamic", "-c", f"mount c {folder}", "-c", "c:", "-c", "RUN.BAT"],
-        env={**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}, stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
-        process.wait(timeout=RUN_SECONDS)
-    except subprocess.TimeoutExpired:
-        raise TraceError(f"the game was still running after {RUN_SECONDS} s; does the script end with E?") from None
-    finally:
-        if process.poll() is None:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.wait()
-    if not (folder / "DONE.TXT").exists():
-        raise TraceError("DOSBox-X ended before the game did")
-    output = (folder / "OUT.TXT").read_bytes().decode("cp437").strip()
+        output = dosbox.run(folder, "EMONKEY.EXE", seconds=RUN_SECONDS)
+    except dosbox.DosError as e:
+        raise TraceError(f"{e}; does the script end with E?") from None
     if "Runtime error" in output:
         raise TraceError(f"the game stopped: {output}")
 
@@ -157,7 +144,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--score", type=Path)
     ap.add_argument("--no-cache", action="store_true")
     args = ap.parse_args(argv)
-    for needed in (RE / "src/EMONKEY.PAS", RE / "scripts/pasbuild", RE / "orig/MONKEY.RSC", DOSBOX):
+    for needed in (RE / "src/EMONKEY.PAS", RE / "scripts/pasbuild", RE / "orig/MONKEY.RSC", dosbox.DOSBOX):
         if not needed.exists():
             print(f"pascal_trace: {needed} not found (set SUPERKOF_RE)", file=sys.stderr)
             return 3

@@ -4,6 +4,7 @@
 #   make test-asan   the C tests and the key scripts under the address and undefined-behaviour sanitizers
 #   make assets      extract MONKEY.RSC into assets/
 #   make dos-check   compile the shared code with Open Watcom for 32-bit DOS
+#   make dos-test    build for DOS and test that in DOSBox-X (all key scripts with SUPERKOF_ALL_DOS=1)
 # Settings such as WATCOM and SUPERKOF_RSC can go into local.mk, which git ignores.
 -include local.mk
 
@@ -12,11 +13,18 @@ export SUPERKOF_RSC
 SUPERKOF_RE ?= ../superkof-re
 export SUPERKOF_RE
 
-WCC_FLAGS := -zq -bt=dos -za99 -i=src -i=.
-DOS_PROJECT_SOURCES := $(wildcard src/render/*.c src/game/*.c src/app/*.c)
-DOS_VENDOR_SOURCES := $(wildcard third_party/*/*.c)
+# One set of flags for checking and for the programs: -ox optimizes, -3r is for a 386.
+WCC_FLAGS := -zq -bt=dos -za99 -ox -3r -i=src -i=.
+DOS := build/dos
+DOS_SHARED := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/render/*.c src/game/*.c third_party/*/*.c))
+DOS_APP := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/app/*.c))
+DOS_TRACE := $(patsubst %.c,$(DOS)/obj/%.obj,src/host/headless/host_headless.c tests/c/trace_main.c)
+DOS_HEADERS := $(wildcard src/*/*.h src/*/*/*.h third_party/*/*.h)
+WATCOM_ENV = WATCOM="$(WATCOM)" INCLUDE="$(WATCOM)/h" PATH="$$PATH:$(WATCOM)/binl64:$(WATCOM)/binw"
+# The extender, DOS/32A, becomes part of the program.
+DOS_LINK = $(WATCOM_ENV) wlink option quiet system dos32a option stack=64k name $@ file { $(filter %.obj,$^) }
 
-.PHONY: build test test-asan assets dos-check clean
+.PHONY: build test test-asan assets dos-check dos-test dos-watcom clean
 
 build:
 	cmake -S . -B build
@@ -35,12 +43,28 @@ test-asan:
 assets:
 	tools/extract_assets --rsc "$(SUPERKOF_RSC)"
 
-dos-check:
-	@if [ -z "$(WATCOM)" ]; then echo "dos-check: set WATCOM to the Open Watcom directory (environment or local.mk)" >&2; exit 1; fi
-	@mkdir -p build/dos
-	@set -e; export WATCOM="$(WATCOM)" INCLUDE="$(WATCOM)/h"; \
-	for f in $(DOS_VENDOR_SOURCES); do echo "wcc386 $$f"; "$(WATCOM)/binl64/wcc386" $(WCC_FLAGS) -fo=build/dos/ $$f; done; \
-	for f in $(DOS_PROJECT_SOURCES); do echo "wcc386 $$f"; "$(WATCOM)/binl64/wcc386" $(WCC_FLAGS) -wx -we -fo=build/dos/ $$f; done
+dos-check: $(DOS_SHARED) $(DOS_APP)
+
+dos-test: build $(DOS)/trace.exe
+	SUPERKOF_DOS="$(CURDIR)/$(DOS)" uv run --with pytest pytest tests/tools/test_dos.py -q -p no:cacheprovider
+
+dos-watcom:
+	@if [ -z "$(WATCOM)" ]; then echo "set WATCOM to the Open Watcom directory (environment or local.mk)" >&2; exit 1; fi
+
+# Warnings are errors, except in third_party.
+$(DOS)/obj/third_party/%.obj: third_party/%.c $(DOS_HEADERS) Makefile | dos-watcom
+	@mkdir -p $(@D)
+	@echo "wcc386 $<"
+	@$(WATCOM_ENV) wcc386 $(WCC_FLAGS) -fo=$@ $<
+
+$(DOS)/obj/%.obj: %.c $(DOS_HEADERS) Makefile | dos-watcom
+	@mkdir -p $(@D)
+	@echo "wcc386 $<"
+	@$(WATCOM_ENV) wcc386 $(WCC_FLAGS) $(EXTRA_FLAGS) -wx -we -fo=$@ $<
+
+$(DOS)/trace.exe: $(DOS_SHARED) $(DOS_TRACE)
+	@echo "wlink $@"
+	@$(DOS_LINK)
 
 clean:
 	rm -rf build
