@@ -134,6 +134,7 @@
 
 ## Known limits
 
+- A jump begins one update after the update that sees the key: 64 ms on average, up to about 120 ms at 60.
 - Hits, shots and enemies still happen on the beat of the original, 9 times a second. A shot appears with the next update, not with the key.
 - A key pressed just before an update makes the player catch up over the next 40 to 150 ms.
 - If this still feels slow, the beat itself is the cause. A separate mode with faster rules would then be the next thing to design.

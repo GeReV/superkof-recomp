@@ -63,11 +63,13 @@ build/superkof --assets DIR
 | F9 | smooth motion on and off |
 | Ctrl+Q | back to the lobby, which ends the game; in the lobby: leave the program |
 
-The original moves everything about 9 times a second, in steps of 8 pixels. Smooth motion slides
-everything towards its next place, and shows a key press at once. It changes only the picture, not the rules.
+The original moves everything about 9 times a second, in steps of 8 pixels. Smooth motion slides everything towards
+its next place, and shows a key press at once. It changes only the picture, not the rules: a jump still begins on the
+original's beat, up to a tenth of a second after the key.
 
 `--fps` changes how often smooth motion draws, not the speed of the game. A rate that does not divide your display's
-evenly, like 45 on a 60 Hz display, looks a little uneven. One above the display's rate may show tearing.
+evenly, like 45 on a 60 Hz display, looks a little uneven. So does the usual 60 on a 75 or 144 Hz display: try 75 or
+72 there. One above the display's rate may show tearing.
 
 After a high score, the letter keys type your name in Hebrew, as on an Israeli keyboard. High scores are kept in
 `score.dat` in the folder you start the game from. The file has the original's format.

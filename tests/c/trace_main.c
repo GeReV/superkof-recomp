@@ -354,6 +354,8 @@ static void check_slide(struct runner *runner, struct game *g)
     const uint8_t *shown = render_shown_pixels(&g->renderer);
     const uint8_t *picture = shown;
     static struct slide slide;
+    static struct renderer renderer; /* a copy: the game may show its composed page again */
+
 
     runner->room_updates++;
     if (scene_count(&g->scenes) == 0) {
@@ -368,8 +370,9 @@ static void check_slide(struct runner *runner, struct game *g)
     }
     slide_stay(&slide, before);
     slide_turn(&slide, SLIDE_END, before, now);
+    renderer = g->renderer;
     for (int i = 0; i < 4; i++) {
-        picture = scene_compose(&slide, &g->renderer, steps[i]);
+        picture = scene_compose(&slide, &renderer, steps[i]);
     }
     for (int i = 0; i < SCREEN_W * SCREEN_H; i++) {
         if (picture[i] != shown[i]) {

@@ -80,16 +80,67 @@ static void test_no_burst(void)
     CHECK(pacer_is_due(&pacer, 5034));
 }
 
+/* Pictures in ten seconds where showing one takes work_ms and then waits for the display, or does not wait. */
+static int count_rounds(unsigned real, unsigned work_ms, uint32_t *now)
+{
+    int count = 0;
+    uint32_t from = *now;
+
+    while (*now - from < 11000) {
+        bool due = pacer_is_due(&pacer, *now);
+        count += due && *now - from >= 1000;
+        *now += work_ms;
+        if (real > 0) {
+            *now = ((*now * real / 1000 + 1) * 1000 + real - 1) / real;
+        }
+        *now += pacer_sleep_ms(&pacer, *now);
+    }
+    return count;
+}
+
+static int count_with(unsigned fps, unsigned told, unsigned real, unsigned work_ms)
+{
+    uint32_t now = 0;
+    pacer_start(&pacer, fps, told, now);
+    return count_rounds(real, work_ms, &now);
+}
+
 /* The display is said to set the pace, but showing a picture returns at once. */
 static void test_display_that_does_not_wait(void)
 {
-    int count = 0;
-    pacer_start(&pacer, 30, 60, 0);
-    for (uint32_t now = 0; now < 11000; now += pacer_sleep_ms(&pacer, now)) {
+    CHECK(count_with(30, 60, 0, 0) >= 290 && count_with(30, 60, 0, 0) <= 320);
+    CHECK(count_with(60, 60, 0, 0) >= 580 && count_with(60, 60, 0, 0) <= 640);
+}
+
+static void test_slow_pictures(void)
+{
+    CHECK(count_with(60, 60, 60, 8) >= 590);
+    CHECK(count_with(60, 60, 60, 12) >= 590);
+    CHECK(count_with(144, 144, 144, 4) >= 1400);
+    CHECK(count_with(30, 60, 60, 20) >= 290);
+    CHECK(count_with(60, 144, 60, 0) >= 590); /* the window is on another display */
+}
+
+/* A minimised window may stop waiting for a while. */
+static void test_even_again_after_not_waiting(void)
+{
+    uint32_t now = 0;
+    uint32_t last = 0;
+    int uneven = 0;
+
+    pacer_start(&pacer, 30, 60, now);
+    count_rounds(0, 0, &now);
+    count_rounds(60, 0, &now);
+    for (int i = 0; i < 600; i++) {
         bool due = pacer_is_due(&pacer, now);
-        count += due && now >= 1000;
+        now = ((now * 60 / 1000 + 1) * 1000 + 59) / 60;
+        if (due) {
+            uneven += last != 0 && (now - last < 32 || now - last > 35);
+            last = now;
+        }
+        now += pacer_sleep_ms(&pacer, now);
     }
-    CHECK(count >= 299 && count <= 301);
+    CHECK(uneven == 0);
 }
 
 int main(void)
@@ -99,5 +150,7 @@ int main(void)
     test_timer();
     test_no_burst();
     test_display_that_does_not_wait();
+    test_slow_pictures();
+    test_even_again_after_not_waiting();
     return check_result();
 }

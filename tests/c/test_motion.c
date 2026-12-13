@@ -11,6 +11,7 @@
 #include "tests/c/fake_assets.h"
 
 enum { FLOOR_ROW = 7, PLAYER_Y = FLOOR_ROW * TILE_SIZE - 16, START_X = 4, SETTLED = 6 };
+enum { STALE = 201 /* no art has this colour */ };
 enum { MAX_PICTURES = 4000, SPRITE_COMPANION = 32 };
 
 struct picture {
@@ -19,6 +20,7 @@ struct picture {
     int rule_x; /* where the rules have the player and the camera */
     unsigned update;
     bool classic; /* it is the shown page itself */
+    bool stale;   /* it was composed before something else covered the room */
 };
 
 struct press {
@@ -38,6 +40,7 @@ static uint32_t press_time; /* of the last scripted event */
 static uint32_t update_times[200];
 static unsigned key_waits[10]; /* the updates in which the game waited for a key */
 static int key_wait_count;
+static uint32_t key_wait_ms;
 static unsigned stop_at; /* the computer sleeps before this update */
 
 static void note_picture(void)
@@ -55,6 +58,7 @@ static void note_picture(void)
         picture->x = x;
         picture->rule_x = (g.objects[PLAYER].x - g.scroll_x) * COLUMN_W;
         picture->update = update;
+        picture->stale = pixels[0] == STALE;
         picture->classic = memcmp(pixels, render_shown_pixels(&g.renderer), SCREEN_W * SCREEN_H) == 0;
     }
 }
@@ -81,7 +85,8 @@ static bool before_update(struct game *game, enum game_place place, void *contex
 static void press_enter(struct game *game, void *context)
 {
     (void)context;
-    headless_advance(1000);
+    headless_advance(key_wait_ms);
+    memset(g.renderer.pages[COMPOSED_PAGE], STALE, sizeof g.renderer.pages[COMPOSED_PAGE]);
     keys_press(&game->keys, SCAN_ENTER);
     if (key_wait_count < 10) {
         key_waits[key_wait_count++] = update;
@@ -124,6 +129,7 @@ static void start(void)
     headless_set_refresh_rate(0);
     pacer_start(&g.motion.pacer, 250, 0, host_time_ms());
     key_wait_count = 0;
+    key_wait_ms = 1000;
 }
 
 static void set_rate(unsigned fps, unsigned refresh)
@@ -405,6 +411,49 @@ static void test_first_pictures(void)
     }
 }
 
+/* With fewer new pictures than refreshes, the old one is shown again. Not after the room was covered. */
+static void test_nothing_stale(void)
+{
+    static const unsigned rates[][2] = {{30, 60}, {60, 144}, {60, 60}, {30, 0}};
+    for (size_t i = 0; i < sizeof rates / sizeof rates[0]; i++) {
+        for (uint32_t extra = 0; extra < 70; extra += 7) {
+            start();
+            memset(g.renderer.pages[COMPOSED_PAGE], STALE, sizeof g.renderer.pages[COMPOSED_PAGE]);
+            set_rate(rates[i][0], rates[i][1]);
+            key_wait_ms = 1000 + extra;
+            g.scroll_in_next = true;
+            keys_press(&g.keys, SCAN_RIGHT);
+            down(SETTLED, 0, SCAN_F1);
+            play(SETTLED + 6);
+            int stale = 0;
+            for (int k = 0; k < picture_count; k++) {
+                stale += pictures[k].stale;
+            }
+            CHECK(stale == 0 && key_wait_count > 0);
+        }
+    }
+}
+
+/* After a pause the game takes two steps in a row. The picture catches up quickly, but does not hop. */
+static void test_no_hop_after_a_pause(void)
+{
+    for (uint32_t extra = 0; extra < 110; extra += 10) {
+        start();
+        set_rate(60, 60);
+        key_wait_ms = 1000 + extra;
+        down(SETTLED - 2, 0, SCAN_RIGHT);
+        down(SETTLED, 0, SCAN_CTRL);
+        down(SETTLED, 0, SCAN_P);
+        up(SETTLED + 2, 0, SCAN_CTRL);
+        play(SETTLED + 6);
+        for (int i = 1; i < picture_count; i++) {
+            if (pictures[i - 1].update > SETTLED) {
+                CHECK(pictures[i].x - pictures[i - 1].x <= 5);
+            }
+        }
+    }
+}
+
 static void test_f9_in_a_slide(void)
 {
     start();
@@ -507,6 +556,8 @@ int main(void)
     test_wall();
     test_steady_walk();
     test_first_pictures();
+    test_nothing_stale();
+    test_no_hop_after_a_pause();
     test_f9_in_a_slide();
     test_pace();
     test_after_a_long_stop();

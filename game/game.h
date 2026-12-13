@@ -57,6 +57,7 @@ struct motion {
     struct slide slide;
     uint32_t start_ms, end_ms;
     bool active; /* the last picture shown was one of the slide */
+    bool composed; /* since it became active, so that picture can be shown again */
     struct pacer pacer;
 };
 
