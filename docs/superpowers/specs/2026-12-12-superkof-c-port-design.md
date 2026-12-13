@@ -35,7 +35,7 @@ devices, widescreen, a browser build, a 16-bit DOS build.
 
 **Anti-goals** (failure even if it runs)
 
-- Platform headers or `#ifdef`s for a host in `game/` or `render/`.
+- Platform headers or `#ifdef`s for a host in `src/game/` or `src/render/`.
 - Anything in Improved that changes Original.
 - Any game file or extracted art in git or in an executable.
 
@@ -63,12 +63,15 @@ shows a finished image.
 ## 4. Structure
 
 ```
-game/       translated game logic; knows render.h, host.h and nothing of the platform
-render/     shared software renderer and asset loading
-host/       host.h, plus dos/, sdl/ and headless/
-tools/      extractor, trace comparison
+src/game/    translated game logic; knows render.h, host.h and nothing of the platform
+src/render/  shared software renderer and asset loading
+src/host/    host.h, plus dos/, sdl/ and headless/
+src/app/     the program: options, finding the assets
+src/viewer/  a program that shows the levels
+tools/       extractor, trace comparison
 tests/
-assets/     extracted files (git-ignored)
+third_party/ stb_image, cJSON
+assets/      extracted files (git-ignored)
 docs/
 ```
 
@@ -217,7 +220,7 @@ with `cJSON` [call]. Both compile with `wcc386`.
 
 In Original, F6 and F8 do nothing. Fast movement had a switch, F7, until the owner found it redundant (2026-12-13). A sign in the playfield names what was switched, for 1.5 seconds.
 
-**Fast movement** (`game/quick.c`). The original moves the player 8 pixels at a time, 9 times a second. Pictures
+**Fast movement** (`src/game/quick.c`). The original moves the player 8 pixels at a time, 9 times a second. Pictures
 between such steps either came late or had to be taken back when a key was released, and the owner felt both. With fast
 movement the player walks, jumps and falls in quarter steps of 2 pixels, 36 times a second, on a clock that starts with
 the key press. Monsters, shots, doors and timers keep the original's updates.

@@ -2,7 +2,7 @@
  *
  *   sound_tool DIR [STEP_CLOCKS]    title.wav, scores.wav and victory.wav, one round each, and the same without
  *                                   clicks as title2.wav and so on; one file for each effect;
- *                                   effects.wav with all of them, half a second apart. STEP_CLOCKS: see game/tunes.h.
+ *                                   effects.wav with all of them, half a second apart. STEP_CLOCKS: src/game/tunes.h.
  *   sound_tool --notes              "TUNE NOTE TICKS DIVISOR" for each note
  *
  * The files are the original's music: never put them into git. Exit: 0 done, 1 cannot write, 2 usage. */

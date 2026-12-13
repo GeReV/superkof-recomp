@@ -5,8 +5,10 @@ Open Watcom. The source of truth for behaviour is the byte-exact Pascal rebuild 
 that repository as **read-only**.
 
 - Design: `docs/superpowers/specs/2026-12-12-superkof-c-port-design.md`. Plans: `docs/superpowers/plans/`.
+- The code is in `src/` (`game`, `render`, `host`, `app`, `viewer`), and `#include` lines start from there:
+  `"game/game.h"`. `third_party/`, `tests/` and `tools/` are beside it.
 - Dependencies go one way: `game -> render -> host/host.h`, and `game -> host/host.h`.
-- No platform headers and no host `#ifdef`s in `game/` or `render/`.
+- No platform headers and no host `#ifdef`s in `src/game/` or `src/render/`.
 - C99 as accepted by `wcc386 -za99`, gcc, clang and MSVC 2022: no VLAs, no compiler extensions.
 - No game file, extracted art, toolchain or build output in git. **Stage files by name, never `git add -A`**: the
   sandbox leaves empty placeholder dotfiles in the project root.

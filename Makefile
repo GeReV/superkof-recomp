@@ -12,8 +12,8 @@ export SUPERKOF_RSC
 SUPERKOF_RE ?= ../superkof-re
 export SUPERKOF_RE
 
-WCC_FLAGS := -zq -bt=dos -za99 -i=.
-DOS_PROJECT_SOURCES := $(wildcard render/*.c game/*.c) $(wildcard app/*.c)
+WCC_FLAGS := -zq -bt=dos -za99 -i=src -i=.
+DOS_PROJECT_SOURCES := $(wildcard src/render/*.c src/game/*.c src/app/*.c)
 DOS_VENDOR_SOURCES := $(wildcard third_party/*/*.c)
 
 .PHONY: build test test-asan assets dos-check clean

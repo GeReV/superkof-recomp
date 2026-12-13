@@ -3,7 +3,7 @@ import re
 
 from test_traces import ROOT, TRACES, reference, tf
 
-HEADER = (ROOT / "game/types.h").read_text()
+HEADER = (ROOT / "src/game/types.h").read_text()
 KINDS = {int(value): name for name, value in re.findall(r"\bKIND_(\w+) = (\d+)", HEADER) if name != "COUNT"}
 ITEMS = {int(value): name for name, value in re.findall(r"\bITEM_(\w+) = (\d+)", HEADER)}
 KIND_OF = {name: value for value, name in KINDS.items()}
