@@ -3,6 +3,7 @@
 #   make test        all tests (those that need MONKEY.RSC skip without it)
 #   make test-asan   the C tests and the key scripts under the address and undefined-behaviour sanitizers
 #   make assets      extract MONKEY.RSC into assets/
+#   make dos         the game for 32-bit DOS: build/dos/superkof.exe (needs Open Watcom)
 #   make dos-check   compile the shared code with Open Watcom for 32-bit DOS
 #   make dos-test    build for DOS and test that in DOSBox-X (all key scripts with SUPERKOF_ALL_DOS=1)
 # Settings such as WATCOM and SUPERKOF_RSC can go into local.mk, which git ignores.
@@ -19,12 +20,14 @@ DOS := build/dos
 DOS_SHARED := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/render/*.c src/game/*.c third_party/*/*.c))
 DOS_APP := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/app/*.c))
 DOS_TRACE := $(patsubst %.c,$(DOS)/obj/%.obj,src/host/headless/host_headless.c tests/c/trace_main.c)
+DOS_HOST := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/host/dos/*.c))
+DOS_PROGRAMS := $(DOS)/superkof.exe $(DOS)/trace.exe $(DOS)/testhost.exe
 DOS_HEADERS := $(wildcard src/*/*.h src/*/*/*.h third_party/*/*.h)
 WATCOM_ENV = WATCOM="$(WATCOM)" INCLUDE="$(WATCOM)/h" PATH="$$PATH:$(WATCOM)/binl64:$(WATCOM)/binw"
 # The extender, DOS/32A, becomes part of the program.
 DOS_LINK = $(WATCOM_ENV) wlink option quiet system dos32a option stack=64k name $@ file { $(filter %.obj,$^) }
 
-.PHONY: build test test-asan assets dos-check dos-test dos-watcom clean
+.PHONY: build test test-asan assets dos dos-check dos-test dos-watcom clean
 
 build:
 	cmake -S . -B build
@@ -43,9 +46,11 @@ test-asan:
 assets:
 	tools/extract_assets --rsc "$(SUPERKOF_RSC)"
 
-dos-check: $(DOS_SHARED) $(DOS_APP)
+dos: $(DOS)/superkof.exe
 
-dos-test: build $(DOS)/trace.exe
+dos-check: $(DOS_SHARED) $(DOS_APP) $(DOS_HOST)
+
+dos-test: build $(DOS_PROGRAMS)
 	SUPERKOF_DOS="$(CURDIR)/$(DOS)" uv run --with pytest pytest tests/tools/test_dos.py -q -p no:cacheprovider
 
 dos-watcom:
@@ -61,6 +66,18 @@ $(DOS)/obj/%.obj: %.c $(DOS_HEADERS) Makefile | dos-watcom
 	@mkdir -p $(@D)
 	@echo "wcc386 $<"
 	@$(WATCOM_ENV) wcc386 $(WCC_FLAGS) $(EXTRA_FLAGS) -wx -we -fo=$@ $<
+
+# The host may use what Open Watcom has for DOS. What runs in an interrupt finds some other stack: -s -zu.
+$(DOS)/obj/src/host/dos/%.obj: EXTRA_FLAGS := -ze -s -zu
+$(DOS)/obj/src/host/dos/host_dos.obj $(DOS)/obj/tests/dos/test_host.obj: EXTRA_FLAGS := -ze
+
+$(DOS)/superkof.exe: $(DOS_SHARED) $(DOS_APP) $(DOS_HOST)
+	@echo "wlink $@"
+	@$(DOS_LINK)
+
+$(DOS)/testhost.exe: $(DOS)/obj/tests/dos/test_host.obj $(DOS_HOST)
+	@echo "wlink $@"
+	@$(DOS_LINK)
 
 $(DOS)/trace.exe: $(DOS_SHARED) $(DOS_TRACE)
 	@echo "wlink $@"
