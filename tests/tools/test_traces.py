@@ -150,6 +150,19 @@ def test_improved_game_survives(script, assets, tmp_path):
     play(script, assets, tmp_path / "improved", "--quick")
 
 
+@pytest.mark.parametrize("seed", ["1", "2", "3"])
+@pytest.mark.parametrize("script", sorted(TRACES.glob("*.txt")), ids=lambda p: p.stem)
+def test_switching_survives(script, seed, assets, tmp_path):
+    play(script, assets, tmp_path / "switched", "--switch", seed)
+
+
+@pytest.mark.parametrize("script", sorted(TRACES.glob("*.txt")), ids=lambda p: p.stem)
+def test_original_after_switching(script, assets, tmp_path):
+    play(script, assets, tmp_path / "original")
+    play(script, assets, tmp_path / "switched", "--switch", "0")
+    same_output(tmp_path / "original", tmp_path / "switched")
+
+
 def test_damaged_score_file_starts_like_none(assets, tmp_path):
     for name in ("none", "damaged"):
         (tmp_path / name).mkdir()

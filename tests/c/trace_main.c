@@ -1,12 +1,14 @@
 /* trace_main: play a key script on the C game and record its state after every update.
  *
- *   trace_main [--smooth] SCRIPT ASSETS OUT_DIR [SCORE_FILE]
+ *   trace_main [--smooth | --quick | --switch SEED] SCRIPT ASSETS OUT_DIR [SCORE_FILE]
  *
  * Writes OUT_DIR/STATE.BIN and OUT_DIR/PIX.BIN in the form tools/trace_format.py describes. The game saves its scores
  * in SCORE_FILE, by default OUT_DIR/SCORE.DAT. Scripts are the same as for tools/pascal_trace.
  * With --smooth it also draws pictures between the updates, and checks that each slide ends on the classic picture. And
  * it looks ahead before each update, and checks that this shows what the update then draws and changes nothing.
- * Exit: 0 the script's end was reached, 1 error, 2 usage, 4 the game waited for ever, 5 a slide ended wrong. */
+ * --quick plays with every improvement and compares nothing. --switch also presses F6 to F9 at random moments, and checks
+ * that the player and the modes stay sound; SEED 0 only goes to the improved game and back before the script's first key.
+ * Exit: 0 the script's end was reached, 1 error, 2 usage, 4 the game waited for ever, 5 a check failed. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,6 +36,17 @@ struct runner {
     unsigned answer_read, answer_write;
     bool smooth;
     unsigned room_updates, slides;
+
+    bool switching;
+    uint32_t switch_seed;
+    const struct game *played;
+    bool moved_by_script;      /* so the player may leap */
+    unsigned original_updates; /* in a row */
+    bool had_place;            /* the player was alive and in this level at the last picture: */
+    uint8_t last_level;
+    bool died;
+    int last_x;
+    unsigned last_update;
 
     const struct game *game; /* waits for an update in a room, and has not looked ahead yet */
     bool looked, saw;        /* looked ahead; there was something to see */
@@ -248,6 +261,7 @@ static bool run_command(struct runner *runner, struct game *g, const struct comm
         runner->answers[runner->answer_write++ % WAIT_QUEUE_SIZE] = (uint8_t)command->a;
         return false;
     case 'G':
+        runner->moved_by_script = true;
         g->level = (uint8_t)command->a;
         g->entry_x = (uint16_t)command->b;
         g->entry_y = (uint16_t)command->c;
@@ -255,6 +269,7 @@ static bool run_command(struct runner *runner, struct game *g, const struct comm
         g->entry_mode = ENTER_AT_POSITION;
         return true;
     case 'S':
+        runner->moved_by_script = true;
         set_value(g, command->a, command->b, command->c);
         return false;
     case 'P':
@@ -383,6 +398,75 @@ static void check_slide(struct runner *runner, struct game *g)
     }
 }
 
+static void switching_fails(const struct runner *runner, const char *what)
+{
+    const struct game *g = runner->played;
+    fprintf(stderr, "trace_main: update %u, level %d: %s, from %d to column %d and %d pixels\n", runner->update, g->level,
+            what, runner->last_x, g->objects[PLAYER].x, g->quick.beside);
+    exit(5);
+}
+
+/* At each picture. */
+static void check_switching(void)
+{
+    struct runner *runner = &runner_state;
+    /* Between two pictures there can be a step of the original for each update, and two of fast movement. */
+    int max_way = (int)(runner->update - runner->last_update + 1) * COLUMN_W + 4;
+    const struct game *g = runner->played;
+
+    if (g == NULL) {
+        return;
+    }
+    const struct object *player = &g->objects[PLAYER];
+    runner->died = runner->died || player->kind == KIND_PLAYER_DEAD; /* lives again before the next room begins */
+    bool has_place = !runner->died && player->kind == KIND_PLAYER && player->hp > 0 && !g->scroll_in_next;
+    int x = player->x * COLUMN_W + g->quick.beside;
+    if (has_place && runner->had_place && runner->last_level == g->level && !runner->moved_by_script &&
+        abs(x - runner->last_x) > max_way) {
+        switching_fails(runner, "the player leapt");
+    }
+    if (has_place && (x < -3 * COLUMN_W || x > (g->map.width * 2 + 1) * COLUMN_W)) {
+        switching_fails(runner, "the player is outside the level");
+    }
+    if (has_place && g->original && runner->original_updates > 2 && (g->quick.running || g->quick.beside != 0)) {
+        switching_fails(runner, "fast movement goes on in the original game");
+    }
+    runner->had_place = has_place;
+    runner->last_level = g->level;
+    runner->last_x = x;
+    runner->last_update = runner->update;
+}
+
+static uint32_t switch_random(struct runner *runner, uint32_t range)
+{
+    runner->switch_seed = runner->switch_seed * 1103515245u + 12345u;
+    return (runner->switch_seed >> 16) % range;
+}
+
+static void press_switch(uint8_t key, uint32_t delay)
+{
+    headless_push(HOST_EVENT_KEY_DOWN, key, delay);
+    headless_push(HOST_EVENT_KEY_UP, key, 0);
+}
+
+static void switch_at_random(struct runner *runner, const struct game *g, enum game_place place)
+{
+    runner->played = place == PLACE_ROOM ? g : NULL;
+    if (place != PLACE_ROOM || g->scroll_in_next) {
+        runner->had_place = false; /* a room begins */
+        runner->died = false;
+    }
+    runner->moved_by_script = false;
+    runner->original_updates = g->original && place == PLACE_ROOM ? runner->original_updates + 1 : 0;
+    if (runner->switch_seed == 0) {
+        if (runner->update == 3 || runner->update == 6) {
+            press_switch(SCAN_F9, 30);
+        }
+    } else if (switch_random(runner, 4) == 0) {
+        press_switch((uint8_t)(SCAN_F6 + switch_random(runner, 4)), switch_random(runner, 110));
+    }
+}
+
 static bool before_update(struct game *g, enum game_place place, void *context)
 {
     struct runner *runner = context;
@@ -390,6 +474,9 @@ static bool before_update(struct game *g, enum game_place place, void *context)
 
     write_state(runner, g, place);
     runner->update++;
+    if (runner->switching) {
+        switch_at_random(runner, g, place);
+    }
     if (runner->smooth) {
         check_ahead(runner, g, place);
     }
@@ -415,6 +502,7 @@ static void before_key_wait(struct game *g, void *context)
     uint8_t key = SCAN_ENTER;
 
     runner->waited = true;
+    runner->played = NULL; /* a picture, perhaps between two rooms */
     if (keys_pending(&g->keys)) {
         return;
     }
@@ -456,8 +544,14 @@ int main(int argc, char **argv)
         argc--;
         argv++;
     }
+    if (argc > 2 && strcmp(argv[1], "--switch") == 0) {
+        runner->switching = true;
+        runner->switch_seed = (uint32_t)strtoul(argv[2], NULL, 10);
+        argc -= 2;
+        argv += 2;
+    }
     if (argc != 4 && argc != 5) {
-        fprintf(stderr, "usage: trace_main [--smooth | --quick] SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n");
+        fprintf(stderr, "usage: trace_main [--smooth | --quick | --switch SEED] SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n");
         return 2;
     }
     runner->script = fopen(argv[1], "r");
@@ -478,11 +572,16 @@ int main(int argc, char **argv)
         headless_on_present(look_ahead);
     }
 
+    if (runner->switching) {
+        headless_on_present(check_switching);
+    }
+
     struct game_options options = {0};
     options.seed = (uint32_t)seed;
     options.score_path = score_path;
-    options.smooth = runner->smooth || quick;
-    options.quick = quick;
+    options.smooth = runner->smooth || quick || runner->switching;
+    options.quick = quick || runner->switching;
+    options.original = runner->switching && runner->switch_seed == 0;
     options.hooks.context = runner;
     options.hooks.before_update = before_update;
     options.hooks.before_key_wait = before_key_wait;
