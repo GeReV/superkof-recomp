@@ -133,17 +133,17 @@ static void test_f9(void)
 {
     start();
     g.key_repeat = true;
-    press_and_release(SCAN_F9, 10);
+    press_and_release(SCAN_F8, 10);
     wait_ms(&g, 20);
-    CHECK(g.smooth && !keys_pending(&g.keys) && !g.keys.down[SCAN_F9]);
+    CHECK(g.smooth && !keys_pending(&g.keys) && !g.keys.down[SCAN_F8]);
 
-    headless_push(HOST_EVENT_KEY_DOWN, SCAN_F9, 10); /* held: switches once */
+    headless_push(HOST_EVENT_KEY_DOWN, SCAN_F8, 10); /* held: switches once */
     wait_update(&g, PLACE_ROOM);
     wait_update(&g, PLACE_ROOM);
     CHECK(presses(3000) == 0 && !g.smooth);
-    headless_push(HOST_EVENT_KEY_UP, SCAN_F9, 0);
+    headless_push(HOST_EVENT_KEY_UP, SCAN_F8, 0);
 
-    press_and_release(SCAN_F9, 10);
+    press_and_release(SCAN_F8, 10);
     press_and_release(SCAN_M, 50);
     uint32_t before = host_time_ms();
     CHECK(wait_key(&g) == SCAN_M && g.smooth && host_time_ms() - before >= 50);

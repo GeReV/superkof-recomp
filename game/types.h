@@ -82,6 +82,8 @@ enum scan_code {
     SCAN_M = 50,
     SCAN_SPACE = 57,
     SCAN_F1 = 59,
+    SCAN_F7 = 65,
+    SCAN_F8 = 66,
     SCAN_F9 = 67,
     SCAN_UP = 72,
     SCAN_LEFT = 75,

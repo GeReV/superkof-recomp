@@ -4,6 +4,7 @@
 
 #include "game/ahead.h"
 #include "game/motion.h"
+#include "game/quick.h"
 #include "host/host.h"
 
 enum { POLL_MS = 5, PRESENT_EVERY_MS = 50, TICKS_PER_UPDATE = 2 };
@@ -46,6 +47,28 @@ static bool repeat_held_key(struct game *g)
     return true;
 }
 
+/* The keys that switch the improvements. They never reach the game. */
+static bool switch_mode(struct game *g, const struct host_event *event)
+{
+    bool is_switch = event->scan_code == SCAN_F7 || event->scan_code == SCAN_F8 || event->scan_code == SCAN_F9;
+
+    if (event->type == HOST_EVENT_QUIT || !is_switch) {
+        return false;
+    }
+    if (event->type == HOST_EVENT_KEY_DOWN) {
+        if (event->scan_code == SCAN_F9) {
+            g->original = !g->original;
+        } else if (!g->original && event->scan_code == SCAN_F8) {
+            g->smooth = !g->smooth;
+        } else if (!g->original) {
+            g->quick.on = !g->quick.on;
+        }
+        keys_update_done(&g->keys); /* no tap waits for an update any longer */
+        motion_show_mode(g);
+    }
+    return true;
+}
+
 /* Returns true if a key changed. */
 static bool take_events(struct game *g)
 {
@@ -53,24 +76,21 @@ static bool take_events(struct game *g)
     bool changed = false;
 
     while (host_poll_event(&event)) {
-        if (event.type != HOST_EVENT_QUIT && event.scan_code == SCAN_F9) { /* never reaches the game */
-            if (event.type == HOST_EVENT_KEY_DOWN) {
-                g->smooth = !g->smooth;
-                keys_update_done(&g->keys); /* no tap waits for an update any longer */
-            }
+        if (switch_mode(g, &event)) {
             continue;
         }
         changed = true;
         switch (event.type) {
         case HOST_EVENT_KEY_DOWN:
             keys_press(&g->keys, event.scan_code);
+            quick_key_down(g, event.scan_code);
             if (g->key_repeat) {
                 g->repeat_key = event.scan_code;
                 g->repeat_at_ms = host_time_ms() + REPEAT_DELAY_MS;
             }
             break;
         case HOST_EVENT_KEY_UP:
-            if (g->motion.active) {
+            if (g->motion.active && !quick_key_up(g, event.scan_code)) {
                 keys_release_after_update(&g->keys, event.scan_code); /* it shows already: it has to happen */
             } else {
                 keys_release(&g->keys, event.scan_code);
@@ -104,10 +124,19 @@ static void idle(struct game *g, uint32_t *presented_at_ms, unsigned ms)
 /* One round of a room's wait with smooth motion. */
 static void idle_sliding(struct game *g)
 {
+    bool moved = quick_take_steps(g);
+    if (moved) {
+        motion_keys_changed(g);
+    }
     motion_round(g);
     if (take_events(g)) {
         motion_keys_changed(g);
     }
+}
+
+static bool is_sliding(const struct game *g, enum game_place place)
+{
+    return place == PLACE_ROOM && (motion_is_smooth(g) || quick_is_running(g));
 }
 
 bool wait_update(struct game *g, enum game_place place)
@@ -125,7 +154,10 @@ bool wait_update(struct game *g, enum game_place place)
     }
 
     uint32_t presented_at_ms = host_time_ms();
-    if (place == PLACE_ROOM && g->smooth) {
+    if (place == PLACE_ROOM) {
+        quick_wait_begins(g);
+    }
+    if (is_sliding(g, place)) {
         motion_update_done(g);
         idle_sliding(g); /* at least once, even when the next update is already due */
     } else {
@@ -133,7 +165,7 @@ bool wait_update(struct game *g, enum game_place place)
     }
     /* The original compares single bytes, so an update that meets the counter's wrap-around comes a tick early. */
     while (abs(tick_now() - g->last_tick) < TICKS_PER_UPDATE) {
-        if (place == PLACE_ROOM && g->smooth) {
+        if (is_sliding(g, place)) {
             idle_sliding(g);
         } else {
             idle(g, &presented_at_ms, POLL_MS);
@@ -141,6 +173,9 @@ bool wait_update(struct game *g, enum game_place place)
     }
     g->update_at_ms = tick_start_ms();
     g->last_tick = tick_now();
+    if (place == PLACE_ROOM) {
+        quick_take_steps(g);
+    }
     return false;
 }
 

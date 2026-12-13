@@ -7,6 +7,14 @@
 
 #include "game/game.h"
 
+enum { UPDATE_MS = 110 /* two ticks */ };
+
+/* Is smooth motion switched on, and not overruled by the original mode? */
+bool motion_is_smooth(const struct game *g);
+
+/* Names the mode and the improvements in the window's title. */
+void motion_show_mode(const struct game *g);
+
 /* The last update is drawn and shown, and the wait for the next one begins. */
 void motion_update_done(struct game *g);
 

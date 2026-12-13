@@ -24,6 +24,8 @@ void host_present(const uint8_t *pixels, const uint8_t rgb[256][3]);
  * the display, or 0 if the caller has to keep the pace itself. */
 unsigned host_set_frame_rate(unsigned fps);
 
+void host_set_title(const char *title);
+
 /* Takes the next event; false when none is waiting. */
 bool host_poll_event(struct host_event *event);
 

@@ -1,9 +1,9 @@
 /* superkof: the game.
  *
- *   superkof [--classic] [--fps N] [--assets DIR]
+ *   superkof [--original] [--fps N] [--assets DIR]
  *
- * --classic starts without smooth motion; F9 switches it at any time. --fps sets how many pictures a second smooth
- * motion shows, 10 to 500. The game itself keeps its speed.
+ * --original starts without improvements. F9 switches between the original and the improved game at any time, F7 fast
+ * movement and F8 smooth motion. --fps sets how many pictures a second smooth motion shows, 10 to 500.
  *
  * High scores are kept in score.dat in the current folder. */
 #include <stdio.h>
@@ -35,8 +35,8 @@ static bool parse_fps(const char *text, unsigned *fps)
 static bool parse_arguments(int argc, char **argv, const char **assets_directory, struct game_options *options)
 {
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--classic") == 0) {
-            options->smooth = false;
+        if (strcmp(argv[i], "--original") == 0) {
+            options->original = true;
         } else if (strcmp(argv[i], "--fps") == 0 && i + 1 < argc) {
             if (!parse_fps(argv[++i], &options->fps)) {
                 return false;
@@ -63,8 +63,9 @@ int main(int argc, char **argv)
     struct game_options options;
     memset(&options, 0, sizeof options);
     options.smooth = true;
+    options.quick = true;
     if (!parse_arguments(argc, argv, &assets_directory, &options)) {
-        fprintf(stderr, "usage: superkof [--classic] [--fps N] [--assets DIR]\n");
+        fprintf(stderr, "usage: superkof [--original] [--fps N] [--assets DIR]\n");
         return 2;
     }
     if (assets_directory == NULL) {

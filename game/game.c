@@ -6,6 +6,7 @@
 #include "game/ahead.h"
 #include "game/hud.h"
 #include "game/level_data.h"
+#include "game/motion.h"
 #include "game/object.h"
 #include "game/room.h"
 #include "game/screens.h"
@@ -123,7 +124,10 @@ void game_run(const struct assets *assets, const struct game_options *options)
     g->random_seed = options->seed;
     g->score_path = options->score_path;
     g->key_repeat = options->key_repeat;
+    g->original = options->original;
     g->smooth = options->smooth;
+    g->quick.on = options->quick;
+    motion_show_mode(g);
     g->hooks = options->hooks;
     unsigned fps = options->fps != 0 ? options->fps : DEFAULT_FPS;
     pacer_start(&g->motion.pacer, fps, host_set_frame_rate(fps), host_time_ms());

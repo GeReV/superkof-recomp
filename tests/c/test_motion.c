@@ -352,7 +352,7 @@ static void test_tap_and_f9(void)
     start();
     down(SETTLED, 10, SCAN_UP);
     up(SETTLED, 20, SCAN_UP);
-    down(SETTLED, 30, SCAN_F9);
+    down(SETTLED, 30, SCAN_F8);
     play(SETTLED + 2);
     CHECK(g.objects[PLAYER].y == PLAYER_Y && !g.keys.down[SCAN_UP]);
 }
@@ -458,8 +458,8 @@ static void test_f9_in_a_slide(void)
 {
     start();
     down(SETTLED, 0, SCAN_RIGHT);
-    down(SETTLED + 2, 50, SCAN_F9);
-    down(SETTLED + 4, 50, SCAN_F9);
+    down(SETTLED + 2, 50, SCAN_F8);
+    down(SETTLED + 4, 50, SCAN_F8);
     play(SETTLED + 7);
     bool was_off = false;
     for (int i = 1; i < picture_count; i++) {

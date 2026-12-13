@@ -44,7 +44,7 @@ Build in a separate folder for each system: a `build/` made under WSL cannot be 
 
 ```sh
 build/superkof                   # Visual Studio: build\Release\superkof.exe
-build/superkof --classic         # start with the original's stepping motion
+build/superkof --original        # start in the original mode
 build/superkof --fps 30          # pictures a second of smooth motion, 10 to 500; 60 unless given
 build/superkof --assets DIR
 ```
@@ -60,12 +60,18 @@ build/superkof --assets DIR
 | F1 | help |
 | Ctrl+P | pause until the next key |
 | Ctrl+S | sound on and off |
-| F9 | smooth motion on and off |
+| F9 | switch between the original and the improved game |
+| F7 | improved game: fast movement on and off |
+| F8 | improved game: smooth motion on and off |
 | Ctrl+Q | back to the lobby, which ends the game; in the lobby: leave the program |
 
-The original moves everything about 9 times a second, in steps of 8 pixels. Smooth motion slides everything towards
-its next place, and shows a key press at once. It changes only the picture, not the rules: a jump still begins on the
-original's beat, up to a tenth of a second after the key.
+The original moves everything about 9 times a second, in steps of 8 pixels. The improved game adds two things, and the
+window's title shows which are on:
+
+- Fast movement: the player walks, jumps and falls in steps of 2 pixels, 36 times a second. Everything else keeps its
+  pace. This changes the rules a little. It is a trial.
+- Smooth motion: everything slides towards its next place. It changes only the picture. Without fast movement, the
+  player slides back if a key is released in the middle of a step.
 
 `--fps` changes how often smooth motion draws, not the speed of the game. A rate that does not divide your display's
 evenly, like 45 on a 60 Hz display, looks a little uneven. So does the usual 60 on a 75 or 144 Hz display: try 75 or

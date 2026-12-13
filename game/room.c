@@ -7,6 +7,7 @@
 #include "game/object.h"
 #include "game/player.h"
 #include "game/projectiles.h"
+#include "game/quick.h"
 #include "game/screens.h"
 #include "game/sound.h"
 #include "game/spawn.h"
@@ -23,6 +24,7 @@ static void start_room(struct game *g)
     g->end_countdown = 0;
     g->objects[PLAYER].sprite = SPRITE_PLAYER;
     scene_reset(&g->scenes);
+    quick_reset(g);
 }
 
 /* Levels 2 to 20 form a row. Returns true if the player walked out of this one. */

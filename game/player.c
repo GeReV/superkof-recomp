@@ -4,6 +4,7 @@
 #include "game/doors.h"
 #include "game/hud.h"
 #include "game/object.h"
+#include "game/quick.h"
 #include "game/screens.h"
 #include "game/sound.h"
 
@@ -115,7 +116,7 @@ static void move_player(struct game *g, struct object *player)
     obj_probe_ground(g, player);
 }
 
-static int8_t jump_speed(const struct game *g)
+int8_t player_jump_speed(const struct game *g)
 {
     return g->super_jump_timer > 0 ? -11 : -9;
 }
@@ -133,7 +134,7 @@ static void walk(struct game *g, struct object *player)
         player->frame = player->frame <= FRAME_JUMP_RIGHT ? FRAME_WALK_RIGHT : FRAME_WALK_LEFT;
     }
     if (g->keys.down[SCAN_UP]) {
-        player->dy = jump_speed(g);
+        player->dy = player_jump_speed(g);
     }
 }
 
@@ -146,12 +147,34 @@ static void choose_air_frame(struct object *player)
     }
 }
 
+void player_choose_frame(struct game *g, struct object *player, bool change_legs)
+{
+    if (player->frame >= FRAME_SHOOT_RIGHT) {
+        return;
+    }
+    if (!obj_is_on_ground(player)) {
+        choose_air_frame(player);
+        return;
+    }
+    if (player->frame == FRAME_JUMP_RIGHT || player->frame == FRAME_JUMP_LEFT) {
+        sound_queue_effect(g, SOUND_LAND);
+    }
+    uint8_t first = player->dx > 0 || (player->dx == 0 && player->frame <= FRAME_JUMP_RIGHT) ? FRAME_WALK_RIGHT
+                                                                                            : FRAME_WALK_LEFT;
+    bool walking = player->frame == first || player->frame == first + 1;
+    if (player->dx == 0 || !walking) {
+        player->frame = first;
+    } else if (change_legs) {
+        player->frame = (uint8_t)(player->frame == first ? first + 1 : first);
+    }
+}
+
 /* Lands on an enemy, or on an item. */
-static void stomp(struct game *g, struct object *player)
+void player_stomp(struct game *g, struct object *player)
 {
     int index = player->ground_block + 1;
 
-    player->dy = jump_speed(g);
+    player->dy = player_jump_speed(g);
     if (g->objects[index].kind != KIND_ITEM && g->objects[index].hp > 0) {
         obj_hit_and_score(g, index, 2);
     }
@@ -341,14 +364,18 @@ bool player_update(struct game *g)
 
     coll_build_object_blocks(g);
     coll_add_map_blocks_around(g, PLAYER);
-    move_player(g, player);
-    if (obj_is_on_ground(player)) {
-        walk(g, player);
+    if (quick_is_running(g)) {
+        player_choose_frame(g, player, false); /* it has moved already; this ends a shooting frame in the air */
     } else {
-        choose_air_frame(player);
-    }
-    if (player->ground_class == CLASS_ENEMY) {
-        stomp(g, player);
+        move_player(g, player);
+        if (obj_is_on_ground(player)) {
+            walk(g, player);
+        } else {
+            choose_air_frame(player);
+        }
+        if (player->ground_class == CLASS_ENEMY) {
+            player_stomp(g, player);
+        }
     }
     if (g->keys.down[SCAN_M] && g->item_flags[SLOT_SCROLL]) {
         use_scroll(g);

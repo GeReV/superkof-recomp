@@ -145,6 +145,11 @@ def test_smooth_motion_changes_nothing(script, assets, tmp_path):
     same_output(tmp_path / "classic", tmp_path / "smooth")
 
 
+@pytest.mark.parametrize("script", sorted(TRACES.glob("*.txt")), ids=lambda p: p.stem)
+def test_improved_game_survives(script, assets, tmp_path):
+    play(script, assets, tmp_path / "improved", "--quick")
+
+
 def test_damaged_score_file_starts_like_none(assets, tmp_path):
     for name in ("none", "damaged"):
         (tmp_path / name).mkdir()

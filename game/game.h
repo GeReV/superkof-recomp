@@ -47,7 +47,9 @@ struct game_options {
     uint32_t seed;
     const char *score_path;
     bool key_repeat; /* a held key is pressed again and again, as on a PC keyboard */
-    bool smooth; /* smooth motion in rooms; the player can switch it with F9 */
+    bool original; /* starts with every improvement off; F9 switches between the original and the improved game */
+    bool smooth; /* improvement: smooth motion in rooms, F8 */
+    bool quick; /* improvement: fast movement of the player, F7 */
     unsigned fps; /* pictures a second of smooth motion; 0: DEFAULT_FPS */
     struct game_hooks hooks;
 };
@@ -59,6 +61,28 @@ struct motion {
     bool active; /* the last picture shown was one of the slide */
     bool composed; /* since it became active, so that picture can be shown again */
     struct pacer pacer;
+};
+
+enum quick_key { QUICK_LEFT, QUICK_RIGHT, QUICK_UP, QUICK_KEY_COUNT };
+
+/* In pixels of the level. */
+struct quick_place {
+    int32_t x, y, camera;
+};
+
+/* Fast movement; see quick.h. */
+struct quick {
+    bool on;      /* the player wants it */
+    bool running; /* it moves the player now */
+    int8_t beside;    /* pixels from the player's column to the player */
+    int8_t direction; /* of the last step */
+    uint32_t clock_ms;   /* step number n comes n quarters of an update after this */
+    uint8_t step;        /* the number of the next one, 0 to 3 */
+    uint8_t fall_step;   /* the part of an update's fall or rise that comes next */
+    uint8_t walked;      /* pixels since the legs last changed */
+    bool tapped[QUICK_KEY_COUNT]; /* pressed since the last step, perhaps released again */
+    struct quick_place from, to;  /* the last step */
+    uint32_t step_ms;             /* when it was due */
 };
 
 /* Who is who from one update to the next. Objects and shots get numbers from ID_FIRST_FREE on. */
@@ -86,7 +110,9 @@ struct game {
     bool key_repeat;
     uint8_t repeat_key; /* 0: none */
     uint32_t repeat_at_ms;
+    bool original; /* all improvements are off, whatever they are set to */
     bool smooth;
+    struct quick quick;
     uint32_t update_at_ms; /* when the tick of the last update began */
 
     /* the level */

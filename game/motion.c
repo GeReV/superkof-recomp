@@ -1,12 +1,63 @@
 #include "game/motion.h"
 
+#include <stdio.h>
+
 #include "game/ahead.h"
+#include "game/quick.h"
 #include "host/host.h"
 
 enum {
-    UPDATE_MS = 110,   /* two ticks */
     MIN_SLIDE_MS = 50, /* a late key must not make anything jump; the slide then runs on past the update */
 };
+
+bool motion_is_smooth(const struct game *g)
+{
+    return g->smooth && !g->original;
+}
+
+void motion_show_mode(const struct game *g)
+{
+    char title[100];
+
+    if (g->original) {
+        snprintf(title, sizeof title, "Super Kof - ORIGINAL");
+    } else {
+        snprintf(title, sizeof title, "Super Kof - IMPROVED - fast movement %s - smooth pictures %s",
+                 g->quick.on ? "on" : "off", g->smooth ? "on" : "off");
+    }
+    host_set_title(title);
+}
+
+/* Where the look-ahead sees things at the next update. With fast movement the player is not among them, and without
+ * smooth motion only the player's looks are taken from it. */
+static const struct scene *scene_to_reach(const struct game *g, const struct scene *current)
+{
+    static struct scene mixed;
+    const struct scene *next = ahead_scene(g);
+
+    if (next == NULL) {
+        return current;
+    }
+    if (!quick_is_running(g)) {
+        return next;
+    }
+    if (motion_is_smooth(g)) {
+        mixed = *next;
+        quick_hold_player(&mixed, current);
+        return &mixed;
+    }
+    mixed = *current;
+    for (int i = 0; i < mixed.count; i++) {
+        struct scene_sprite *sprite = &mixed.sprites[i];
+        for (int j = 0; j < next->count; j++) {
+            if ((sprite->id == ID_PLAYER || sprite->id == ID_COMPANION) && next->sprites[j].id == sprite->id) {
+                *sprite = next->sprites[j];
+            }
+        }
+    }
+    quick_hold_player(&mixed, current);
+    return &mixed;
+}
 
 static int progress_at(const struct motion *m, uint32_t time)
 {
@@ -29,10 +80,7 @@ static void aim(struct game *g, uint32_t time)
         return;
     }
     const struct scene *current = scene_finished(&g->scenes, 0);
-    const struct scene *next = ahead_scene(g);
-    if (next == NULL) {
-        next = current;
-    }
+    const struct scene *next = scene_to_reach(g, current);
     if (!m->active) {
         slide_stay(&m->slide, current);
         m->start_ms = m->end_ms = time;
@@ -82,7 +130,14 @@ static const uint8_t *picture_now(struct game *g)
         return render_shown_pixels(&g->renderer);
     }
     m->composed = true;
-    return scene_compose(&m->slide, &g->renderer, progress_at(m, host_time_ms()));
+    uint32_t time = host_time_ms();
+    if (quick_is_running(g)) {
+        static struct slide with_player;
+        with_player = m->slide;
+        quick_place_player(g, &with_player, time);
+        return scene_compose(&with_player, &g->renderer, progress_at(m, time));
+    }
+    return scene_compose(&m->slide, &g->renderer, progress_at(m, time));
 }
 
 void motion_round(struct game *g)

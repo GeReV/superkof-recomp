@@ -71,6 +71,11 @@ void host_shutdown(void)
     SDL_Quit();
 }
 
+void host_set_title(const char *title)
+{
+    SDL_SetWindowTitle(window, title);
+}
+
 unsigned host_set_frame_rate(unsigned fps)
 {
     const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));

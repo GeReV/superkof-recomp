@@ -66,6 +66,7 @@ superkof_add_test(test_scores tests/c/test_scores.c)
 superkof_add_test(test_ahead tests/c/test_ahead.c host/headless/host_headless.c)
 superkof_add_test(test_pacer tests/c/test_pacer.c)
 superkof_add_test(test_motion tests/c/test_motion.c host/headless/host_headless.c)
+superkof_add_test(test_quick tests/c/test_quick.c host/headless/host_headless.c)
 superkof_add_test(test_wait tests/c/test_wait.c host/headless/host_headless.c)
 
 # The loader tests use small asset folders written by a Python script; without Python they are left out.

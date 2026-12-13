@@ -451,8 +451,13 @@ int main(int argc, char **argv)
         argc--;
         argv++;
     }
+    bool quick = argc > 1 && strcmp(argv[1], "--quick") == 0; /* plays with every improvement; compares nothing */
+    if (quick) {
+        argc--;
+        argv++;
+    }
     if (argc != 4 && argc != 5) {
-        fprintf(stderr, "usage: trace_main [--smooth] SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n");
+        fprintf(stderr, "usage: trace_main [--smooth | --quick] SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n");
         return 2;
     }
     runner->script = fopen(argv[1], "r");
@@ -476,7 +481,8 @@ int main(int argc, char **argv)
     struct game_options options = {0};
     options.seed = (uint32_t)seed;
     options.score_path = score_path;
-    options.smooth = runner->smooth;
+    options.smooth = runner->smooth || quick;
+    options.quick = quick;
     options.hooks.context = runner;
     options.hooks.before_update = before_update;
     options.hooks.before_key_wait = before_key_wait;

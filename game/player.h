@@ -7,6 +7,12 @@
 /* One update of the living player. True: the player went through a door and the room ends. */
 bool player_update(struct game *g);
 
+/* What fast movement shares with player_update: the speed of a jump, landing on a monster, and the frame for walking,
+ * standing or being in the air. change_legs: time for the other leg. A shooting frame stays. */
+int8_t player_jump_speed(const struct game *g);
+void player_stomp(struct game *g, struct object *player);
+void player_choose_frame(struct game *g, struct object *player, bool change_legs);
+
 /* Draws the player, moved a little while shooting, and the companion. */
 void player_draw(struct game *g);
 

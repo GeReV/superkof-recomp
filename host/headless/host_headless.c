@@ -84,6 +84,11 @@ void host_shutdown(void)
     shutdown_count++;
 }
 
+void host_set_title(const char *title)
+{
+    (void)title;
+}
+
 unsigned host_set_frame_rate(unsigned fps)
 {
     return fps <= refresh_rate ? refresh_rate : 0;
