@@ -76,6 +76,7 @@ int main(int argc, char **argv)
     }
 
     char error[512];
+    host_show_loading();
     struct assets *assets = assets_load(assets_directory, level_tile_set, error, sizeof error);
     if (assets == NULL || !game_check_assets(assets, error, sizeof error)) {
         return fail(error, assets);

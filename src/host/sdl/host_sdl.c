@@ -143,6 +143,10 @@ const char *host_program_directory(void)
     return directory != NULL ? directory : "";
 }
 
+void host_show_loading(void)
+{
+}
+
 void host_show_error(const char *message)
 {
     const char *driver = SDL_GetHint(SDL_HINT_VIDEO_DRIVER);

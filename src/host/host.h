@@ -55,6 +55,9 @@ void host_soften_sound(bool soft);
 /* The program's own folder, ending in a separator, or "" if unknown. Works before host_init. */
 const char *host_program_directory(void);
 
+/* The art is about to be loaded, before host_init. A host on which this takes seconds says so. */
+void host_show_loading(void);
+
 /* Tells the user about a fatal problem. Works before host_init. */
 void host_show_error(const char *message);
 

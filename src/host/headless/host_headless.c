@@ -165,6 +165,10 @@ const char *host_program_directory(void)
     return "";
 }
 
+void host_show_loading(void)
+{
+}
+
 void host_show_error(const char *message)
 {
     fprintf(stderr, "%s\n", message);
