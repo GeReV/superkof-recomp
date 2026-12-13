@@ -116,16 +116,33 @@ def test_reference_is_deterministic(tmp_path):
 def test_trace_matches(script, assets, tmp_path):
     ref = reference(script, tmp_path / "ref")
     ours = tmp_path / "ours"
-    ours.mkdir()
-    if script.with_suffix(".score").exists():
-        shutil.copyfile(script.with_suffix(".score"), ours / "SCORE.DAT")
-    result = subprocess.run([str(program("trace_main")), str(script), str(assets), str(ours)], capture_output=True,
-                            text=True, timeout=120)
-    assert result.returncode == 0, result.stderr
+    play(script, assets, ours)
     compared = run_tool("trace_compare", ref, ours)
     assert compared.returncode == 0, compared.stdout + compared.stderr
     if (ref / "SCORE.DAT").exists():
         assert (ours / "SCORE.DAT").read_bytes() == (ref / "SCORE.DAT").read_bytes()
+
+
+def play(script, assets, out, *options):
+    out.mkdir()
+    if script.with_suffix(".score").exists():
+        shutil.copyfile(script.with_suffix(".score"), out / "SCORE.DAT")
+    result = subprocess.run([str(program("trace_main")), *options, str(script), str(assets), str(out)],
+                            capture_output=True, text=True, timeout=120)
+    assert result.returncode == 0, result.stderr
+
+
+def same_output(one, two):
+    for name in ("STATE.BIN", "PIX.BIN", "SCORE.DAT"):
+        assert (one / name).exists() == (two / name).exists()
+        assert not (one / name).exists() or (one / name).read_bytes() == (two / name).read_bytes(), name
+
+
+@pytest.mark.parametrize("script", sorted(TRACES.glob("*.txt")), ids=lambda p: p.stem)
+def test_smooth_motion_changes_nothing(script, assets, tmp_path):
+    play(script, assets, tmp_path / "classic")
+    play(script, assets, tmp_path / "smooth", "--smooth")
+    same_output(tmp_path / "classic", tmp_path / "smooth")
 
 
 def test_damaged_score_file_starts_like_none(assets, tmp_path):

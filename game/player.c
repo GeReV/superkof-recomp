@@ -26,64 +26,68 @@ enum {
     FRAME_DEAD = 13
 };
 
-/* p1_DrawCompanion, EMONKEY 1000:1b52. Its two pictures take turns with the pages. */
-void p1_draw_companion(struct game *g)
+/* The companion sits beside the player, so only the player's own position slides. */
+static void draw_companion(struct game *g, int offset_x, int offset_y)
 {
     const struct object *player = &g->objects[PLAYER];
     uint8_t frame = player->frame;
-    int x, y = player->y;
     int first_frame;
 
     if (frame == FRAME_DEAD) {
         return;
     }
     if (frame <= FRAME_JUMP_RIGHT || frame == FRAME_SHOOT_RIGHT || frame == FRAME_SHOOT_UP_RIGHT) {
-        x = player->x - 1;
+        offset_x -= 1;
         first_frame = 1;
     } else {
-        x = player->x + 2;
+        offset_x += 2;
         first_frame = 3;
     }
 
     switch (frame) {
     case FRAME_SHOOT_RIGHT:
-        y--;
+        offset_y--;
         break;
     case FRAME_SHOOT_LEFT:
-        x += 2;
-        y--;
+        offset_x += 2;
+        offset_y--;
         break;
     case FRAME_JUMP_RIGHT:
     case FRAME_JUMP_LEFT:
-        y -= 3;
+        offset_y -= 3;
         break;
     case FRAME_SHOOT_UP_RIGHT:
     case FRAME_SHOOT_UP_LEFT:
-        y += 10;
+        offset_y += 10;
         break;
     default:
         break;
     }
 
     int sprite = player->sprite == SPRITE_PLAYER ? SPRITE_COMPANION : SPRITE_COMPANION_FLASHING;
-    render_sprite(&g->renderer, game_sprite_frame(g, sprite, first_frame + g->renderer.draw_page), x, y, g->scroll_x);
+    game_draw_sprite(g, ID_COMPANION, game_sprite_frame(g, sprite, first_frame + g->renderer.draw_page), player->x,
+                     player->y, offset_x, offset_y);
+}
+
+/* p1_DrawCompanion, EMONKEY 1000:1b52. Its two pictures take turns with the pages. */
+void p1_draw_companion(struct game *g)
+{
+    draw_companion(g, 0, 0);
 }
 
 void player_draw(struct game *g)
 {
-    struct object *player = &g->objects[PLAYER];
-    int16_t x = player->x;
-    int16_t y = player->y;
+    const struct object *player = &g->objects[PLAYER];
+    int offset_x = 0;
+    int offset_y = 0;
 
     if (player->frame == FRAME_SHOOT_LEFT) {
-        player->x = (int16_t)(x - 2);
+        offset_x = -2;
     } else if (player->frame == FRAME_SHOOT_UP_RIGHT || player->frame == FRAME_SHOOT_UP_LEFT) {
-        player->y = (int16_t)(y - 10);
+        offset_y = -10;
     }
-    render_sprite(&g->renderer, game_object_frame(g, player), player->x, player->y, g->scroll_x);
-    p1_draw_companion(g);
-    player->x = x;
-    player->y = y;
+    game_draw_sprite(g, ID_PLAYER, game_object_frame(g, player), player->x, player->y, offset_x, offset_y);
+    draw_companion(g, offset_x, offset_y);
 }
 
 static void end_shooting_frame(struct object *player)
@@ -225,6 +229,7 @@ static void shoot(struct game *g, struct object *player)
         shot->dy = 0;
         shot->image = right ? IMAGE_RIGHT : IMAGE_LEFT;
     }
+    shot->id = game_new_id(g);
     sound_queue_effect(g, SOUND_SHOT);
     g->keys.down[SCAN_SPACE] = false; /* one shot for each press */
     g->keys.down[SCAN_PAD5] = false;
@@ -408,5 +413,5 @@ void p1_update_follower(struct game *g)
         step->y = player->y;
         step->frame = player->frame;
     }
-    render_sprite(&g->renderer, game_object_frame(g, follower), follower->x, follower->y, g->scroll_x);
+    game_draw_sprite(g, ID_FOLLOWER, game_object_frame(g, follower), follower->x, follower->y, 0, 0);
 }

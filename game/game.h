@@ -10,6 +10,7 @@
 #include "game/scores.h"
 #include "game/types.h"
 #include "render/render.h"
+#include "render/scene.h"
 
 enum {
     FOLLOWER = 0, /* objects[0] */
@@ -44,6 +45,16 @@ struct game_options {
     const char *score_path;
     bool key_repeat; /* a held key is pressed again and again, as on a PC keyboard */
     struct game_hooks hooks;
+};
+
+/* Who is who from one update to the next. Objects and shots get numbers from ID_FIRST_FREE on. */
+enum scene_id {
+    ID_NONE,
+    ID_PLAYER,
+    ID_COMPANION,
+    ID_FOLLOWER,
+    ID_PARALLAX, /* and one more for each further layer */
+    ID_FIRST_FREE = 16
 };
 
 struct game {
@@ -99,6 +110,10 @@ struct game {
     bool help_request, score_changed, scroll_in_next;
     uint8_t sound_queue[SOUND_QUEUE_SIZE];
     uint8_t sound_queue_count;
+
+    /* smooth motion: written by the game, never read by it */
+    struct scene_recorder scenes;
+    uint32_t next_id;
 };
 
 /* Plays until the player quits, which ends the program: it never returns. The host must be open, with host_shutdown
@@ -113,6 +128,14 @@ const struct sprite_frame *game_sprite_frame(const struct game *g, int sprite, i
 
 /* The frame an object shows now. */
 const struct sprite_frame *game_object_frame(const struct game *g, const struct object *object);
+
+/* A new identity for an object or a shot. */
+uint32_t game_new_id(struct game *g);
+
+/* Draws a sprite in the room being played, at x, y moved by the offset, and records it for smooth motion: the position
+ * slides from update to update, the offset does not. Units are columns and pixels, as everywhere. */
+void game_draw_sprite(struct game *g, uint32_t id, const struct sprite_frame *frame, int x, int y, int offset_x,
+                      int offset_y);
 
 /* Refuses art whose frame or tile counts differ from the original's, because animations time parts of the game. */
 bool game_check_assets(const struct assets *assets, char *error, size_t error_size);

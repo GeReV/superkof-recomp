@@ -22,6 +22,29 @@ const struct sprite_frame *game_object_frame(const struct game *g, const struct 
     return game_sprite_frame(g, object->sprite, object->frame);
 }
 
+uint32_t game_new_id(struct game *g)
+{
+    if (g->next_id < ID_FIRST_FREE) { /* at the start, and after the numbers have run out */
+        g->next_id = ID_FIRST_FREE;
+    }
+    return g->next_id++;
+}
+
+void game_draw_sprite(struct game *g, uint32_t id, const struct sprite_frame *frame, int x, int y, int offset_x,
+                      int offset_y)
+{
+    struct scene_sprite sprite;
+
+    render_sprite(&g->renderer, frame, x + offset_x, y + offset_y, g->scroll_x);
+    sprite.id = id;
+    sprite.frame = frame;
+    sprite.x = x * COLUMN_W;
+    sprite.y = y;
+    sprite.offset_x = (int16_t)(offset_x * COLUMN_W);
+    sprite.offset_y = (int16_t)offset_y;
+    scene_add(&g->scenes, &sprite);
+}
+
 bool game_check_assets(const struct assets *assets, char *error, size_t error_size)
 {
     for (int i = 0; i < SPRITE_COUNT; i++) {

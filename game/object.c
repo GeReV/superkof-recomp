@@ -43,6 +43,7 @@ void obj_spawn(struct game *g, int x, int y, uint8_t frame, uint8_t sprite, enum
     object->dx = 0;
     object->dy = 0;
     object->aux = 0;
+    object->id = game_new_id(g);
 }
 
 struct object *obj_spawn_in_play(struct game *g, int x, int y, uint8_t frame, uint8_t sprite, enum object_kind kind,

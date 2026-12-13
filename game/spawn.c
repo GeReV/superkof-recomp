@@ -176,6 +176,7 @@ void obj_try_spawn_random_enemy(struct game *g)
     object->x = (int16_t)(random_below(&g->random_seed, 2) * 28 + g->scroll_x - 4);
     object->y = (int16_t)random_below(&g->random_seed, 140);
     object->persistent = false;
+    object->id = game_new_id(g);
     choose_enemy(g, object);
     if (is_place_taken(g)) {
         g->object_count--;

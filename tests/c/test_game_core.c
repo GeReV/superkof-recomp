@@ -278,8 +278,29 @@ static void test_check_assets(void)
     CHECK_STR_CONTAINS(error, "85");
 }
 
+static void test_identities(void)
+{
+    start();
+    add(10, 0, KIND_SLOW_WALKER, 1);
+    add(20, 0, KIND_SLOW_WALKER, 1);
+    add(30, 0, KIND_SLOW_WALKER, 1);
+    uint32_t first = g.objects[2].id, second = g.objects[3].id, third = g.objects[4].id;
+    CHECK(first >= ID_FIRST_FREE && second >= ID_FIRST_FREE && third >= ID_FIRST_FREE);
+    CHECK(first != second && second != third && first != third);
+
+    obj_delete(&g, 2);
+    CHECK(g.objects[2].id == third && g.objects[3].id == second);
+    add(40, 0, KIND_SLOW_WALKER, 1);
+    CHECK(g.objects[4].id != first && g.objects[4].id != second && g.objects[4].id != third);
+
+    g.next_id = UINT32_MAX;
+    CHECK(game_new_id(&g) == UINT32_MAX);
+    CHECK(game_new_id(&g) == ID_FIRST_FREE);
+}
+
 int main(void)
 {
+    test_identities();
     test_random();
     test_key_ring();
     test_unknown_scan_codes();

@@ -13,7 +13,7 @@ struct actor {
     int8_t dy, dx;
 };
 
-struct scene {
+struct title_scene {
     struct actor walkers[WALKER_COUNT]; /* walkers[LEADER] is the player */
     struct actor flyers[FLYER_COUNT];
 };
@@ -54,7 +54,7 @@ static void draw_at(struct game *g, int sprite, int frame, int x, int y)
 }
 
 /* attract_DrawSceneFrame, EMONKEY 1000:2a24. The edges hide the player walking in and out. */
-static void show_scene(struct game *g, struct scene *scene, int walker_count, bool with_edges)
+static void show_scene(struct game *g, struct title_scene *scene, int walker_count, bool with_edges)
 {
     const struct actor *leader = &scene->walkers[LEADER];
     struct object *player = &g->objects[PLAYER];
@@ -101,7 +101,7 @@ static void swap_frame(struct actor *actor, int sum)
     actor->frame = (uint8_t)(sum - actor->frame);
 }
 
-static void start_flyers(struct scene *scene)
+static void start_flyers(struct title_scene *scene)
 {
     place(&scene->flyers[0], 0, 0, 3, 1);
     place(&scene->flyers[1], 12, 70, 42, 1);
@@ -110,7 +110,7 @@ static void start_flyers(struct scene *scene)
     scene->flyers[2].dy = 4;
 }
 
-static void player_walks_right(struct game *g, struct scene *scene)
+static void player_walks_right(struct game *g, struct title_scene *scene)
 {
     struct actor *player = &scene->walkers[LEADER];
 
@@ -122,7 +122,7 @@ static void player_walks_right(struct game *g, struct scene *scene)
     }
 }
 
-static void player_runs_from_one(struct game *g, struct scene *scene)
+static void player_runs_from_one(struct game *g, struct title_scene *scene)
 {
     struct actor *player = &scene->walkers[LEADER];
     struct actor *chaser = &scene->walkers[1];
@@ -139,7 +139,7 @@ static void player_runs_from_one(struct game *g, struct scene *scene)
     }
 }
 
-static void player_hops_on_one(struct game *g, struct scene *scene)
+static void player_hops_on_one(struct game *g, struct title_scene *scene)
 {
     struct actor *player = &scene->walkers[LEADER];
     struct actor *walker = &scene->walkers[1];
@@ -161,7 +161,7 @@ static void player_hops_on_one(struct game *g, struct scene *scene)
     }
 }
 
-static void player_runs_from_three(struct game *g, struct scene *scene)
+static void player_runs_from_three(struct game *g, struct title_scene *scene)
 {
     struct actor *walkers = scene->walkers;
 
@@ -179,7 +179,7 @@ static void player_runs_from_three(struct game *g, struct scene *scene)
     }
 }
 
-static void player_chases_three(struct game *g, struct scene *scene)
+static void player_chases_three(struct game *g, struct title_scene *scene)
 {
     struct actor *walkers = scene->walkers;
 
@@ -217,7 +217,7 @@ static void step_boss_left(struct actor *boss)
     boss->x--;
 }
 
-static void player_runs_from_boss(struct game *g, struct scene *scene)
+static void player_runs_from_boss(struct game *g, struct title_scene *scene)
 {
     struct actor *player = &scene->walkers[LEADER];
     struct actor *boss = &scene->walkers[1];
@@ -233,7 +233,7 @@ static void player_runs_from_boss(struct game *g, struct scene *scene)
     }
 }
 
-static void player_walks_with_monkey(struct game *g, struct scene *scene)
+static void player_walks_with_monkey(struct game *g, struct title_scene *scene)
 {
     struct actor *player = &scene->walkers[LEADER];
     struct actor *monkey = &scene->walkers[1];
@@ -249,7 +249,7 @@ static void player_walks_with_monkey(struct game *g, struct scene *scene)
     }
 }
 
-static void player_walks_left(struct game *g, struct scene *scene)
+static void player_walks_left(struct game *g, struct title_scene *scene)
 {
     struct actor *player = &scene->walkers[LEADER];
 
@@ -264,7 +264,7 @@ static void player_walks_left(struct game *g, struct scene *scene)
 /* attract_RunTitleLoop, EMONKEY 1000:2dc8 */
 void attract_run_title_loop(struct game *g)
 {
-    struct scene scene = {0};
+    struct title_scene scene = {0};
 
     render_set_draw_page(&g->renderer, 1);
     render_show_page(&g->renderer, 0);

@@ -1,10 +1,11 @@
 /* trace_main: play a key script on the C game and record its state after every update.
  *
- *   trace_main SCRIPT ASSETS OUT_DIR [SCORE_FILE]
+ *   trace_main [--smooth] SCRIPT ASSETS OUT_DIR [SCORE_FILE]
  *
  * Writes OUT_DIR/STATE.BIN and OUT_DIR/PIX.BIN in the form tools/trace_format.py describes. The game saves its scores
  * in SCORE_FILE, by default OUT_DIR/SCORE.DAT. Scripts are the same as for tools/pascal_trace.
- * Exit: 0 the script's end was reached, 1 error, 2 usage, 4 the game waited for ever. */
+ * With --smooth it also draws pictures between the updates, and checks that each slide ends on the classic picture.
+ * Exit: 0 the script's end was reached, 1 error, 2 usage, 4 the game waited for ever, 5 a slide ended wrong. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,6 +30,8 @@ struct runner {
     bool has_next;
     uint8_t answers[WAIT_QUEUE_SIZE]; /* to key waits */
     unsigned answer_read, answer_write;
+    bool smooth;
+    unsigned room_updates, slides;
 };
 
 struct record {
@@ -164,6 +167,10 @@ static void finish(struct runner *runner)
     if (failed) {
         fprintf(stderr, "trace_main: cannot write the trace\n");
     }
+    if (runner->smooth && runner->room_updates > 3 && runner->slides == 0) {
+        fprintf(stderr, "trace_main: nothing ever slid\n");
+        exit(5);
+    }
     exit(failed ? 1 : 0);
 }
 
@@ -253,6 +260,29 @@ static bool run_command(struct runner *runner, struct game *g, const struct comm
     }
 }
 
+/* The shown page and the end of the slide to it must be the same picture. */
+static void check_slide(struct runner *runner, struct game *g)
+{
+    static const int steps[] = {0, SLIDE_END / 3, SLIDE_END * 2 / 3, SLIDE_END};
+    const uint8_t *shown = render_shown_pixels(&g->renderer);
+    const uint8_t *picture = shown;
+
+    runner->room_updates++;
+    if (scene_count(&g->scenes) == 2) {
+        runner->slides++;
+    }
+    for (int i = 0; i < 4; i++) {
+        picture = scene_compose(&g->scenes, &g->renderer, steps[i]);
+    }
+    for (int i = 0; i < SCREEN_W * SCREEN_H; i++) {
+        if (picture[i] != shown[i]) {
+            fprintf(stderr, "trace_main: update %u: the slide ends with colour %d instead of %d at x %d, y %d\n",
+                    runner->update, picture[i], shown[i], i % SCREEN_W, i / SCREEN_W);
+            exit(5);
+        }
+    }
+}
+
 static bool before_update(struct game *g, enum game_place place, void *context)
 {
     struct runner *runner = context;
@@ -260,6 +290,9 @@ static bool before_update(struct game *g, enum game_place place, void *context)
 
     write_state(runner, g, place);
     runner->update++;
+    if (runner->smooth && place == PLACE_ROOM) {
+        check_slide(runner, g);
+    }
     while (runner->has_next && runner->next.update == runner->update) {
         struct command command = runner->next;
         read_command(runner);
@@ -305,8 +338,13 @@ int main(int argc, char **argv)
     char error[300];
     unsigned long seed;
 
+    if (argc > 1 && strcmp(argv[1], "--smooth") == 0) {
+        runner.smooth = true;
+        argc--;
+        argv++;
+    }
     if (argc != 4 && argc != 5) {
-        fprintf(stderr, "usage: trace_main SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n");
+        fprintf(stderr, "usage: trace_main [--smooth] SCRIPT ASSETS OUT_DIR [SCORE_FILE]\n");
         return 2;
     }
     runner.script = fopen(argv[1], "r");

@@ -99,12 +99,14 @@ struct object {
     int8_t kind;
     bool persistent; /* stays when it is far outside the window */
     uint8_t coll_class, ground_class;
+    uint32_t id; /* for smooth motion only: a slot number changes hands, this does not */
 };
 
 struct shot {
     int16_t x, y;
     uint8_t image;
     int8_t dy, dx;
+    uint32_t id; /* as for objects */
 };
 
 struct parallax_layer {

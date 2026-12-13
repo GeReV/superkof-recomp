@@ -111,6 +111,7 @@ uint8_t wait_key(struct game *g)
 {
     uint32_t presented_at_ms = host_time_ms();
 
+    scene_reset(&g->scenes); /* a picture or a long pause: nothing to slide from */
     take_events(g);
     if (g->hooks.before_key_wait != NULL) {
         g->hooks.before_key_wait(g, g->hooks.context);

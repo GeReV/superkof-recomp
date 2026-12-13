@@ -22,6 +22,7 @@ static void start_room(struct game *g)
     g->help_request = false;
     g->end_countdown = 0;
     g->objects[PLAYER].sprite = SPRITE_PLAYER;
+    scene_reset(&g->scenes);
 }
 
 /* Levels 2 to 20 form a row. Returns true if the player walked out of this one. */
@@ -91,7 +92,9 @@ static void scroll_to_player(struct game *g)
 
 static void draw_object(struct game *g, const struct object *object)
 {
-    render_sprite(&g->renderer, game_object_frame(g, object), object->x, object->y, g->scroll_x);
+    /* This fixture grows from the floor: its top moves, but it does not travel. */
+    uint32_t id = object->kind == KIND_GROWING_FIXTURE ? ID_NONE : object->id;
+    game_draw_sprite(g, id, game_object_frame(g, object), object->x, object->y, 0, 0);
 }
 
 static void draw_doors(struct game *g)
@@ -104,6 +107,22 @@ static void draw_doors(struct game *g)
 }
 
 /* Layers move at (1 - 1/frames) of the level's speed; the frames fill in the steps between columns. */
+/* The pictures of a layer differ only in how far they are moved left, so the layer's true position is not the one it is
+ * drawn at. That one slides. */
+static void record_parallax(struct game *g, int index, const struct sprite_frame *frame, int frames)
+{
+    const struct parallax_layer *layer = &g->parallax[index];
+    struct scene_sprite sprite;
+
+    sprite.id = (uint32_t)(ID_PARALLAX + index);
+    sprite.frame = frame;
+    sprite.x = layer->base_x * COLUMN_W + g->scroll_x * COLUMN_W * (frames - 1) / frames;
+    sprite.y = layer->y;
+    sprite.offset_x = (int16_t)(layer->x * COLUMN_W - sprite.x);
+    sprite.offset_y = 0;
+    scene_add(&g->scenes, &sprite);
+}
+
 static void draw_parallax(struct game *g)
 {
     for (int i = 0; i < g->parallax_count; i++) {
@@ -112,8 +131,9 @@ static void draw_parallax(struct game *g)
         int offset = (2 * g->scroll_x * (frames - 1) + frames) / (2 * frames); /* rounded half up */
 
         layer->x = (int16_t)(layer->base_x + offset);
-        render_sprite(&g->renderer, game_sprite_frame(g, layer->sprite, g->scroll_x % frames + 1), layer->x, layer->y,
-                      g->scroll_x);
+        const struct sprite_frame *frame = game_sprite_frame(g, layer->sprite, g->scroll_x % frames + 1);
+        render_sprite(&g->renderer, frame, layer->x, layer->y, g->scroll_x);
+        record_parallax(g, i, frame, frames);
     }
 }
 
@@ -370,7 +390,9 @@ static bool play_update(struct game *g)
     render_set_draw_page(&g->renderer, (uint8_t)(1 - g->renderer.draw_page));
     run_item_timers(g); /* may change the draw page: the original's flicker */
     scroll_to_player(g);
+    uint8_t page = g->renderer.draw_page;
     render_playfield(&g->renderer, g->tile_set, &g->map, g->scroll_x, g->frame_counter);
+    scene_begin(&g->scenes, g->tile_set, &g->map, g->scroll_x, g->frame_counter);
     g->frame_counter++;
     draw_doors(g);
     obj_update_projectiles(g);
@@ -380,6 +402,12 @@ static bool play_update(struct game *g)
         return true;
     }
     p1_update_follower(g);
+    scene_end(&g->scenes);
+    if (g->renderer.draw_page != page) {
+        /* Using the scroll or reading the high scores changes the draw page in the middle of an update. The rest of the
+         * sprites then land on the last update's picture, as in the original, and no slide can end on that. */
+        scene_reset(&g->scenes);
+    }
     show_drawn_page(g);
     if (run_end_countdown(g)) {
         return true;

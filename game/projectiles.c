@@ -56,7 +56,7 @@ void obj_update_projectiles(struct game *g)
     for (int i = g->shot_count - 1; i >= 0; i--) {
         struct shot *shot = &g->shots[i];
         const struct sprite_frame *image = &g->assets->projectiles[shot->image + g->renderer.draw_page];
-        render_sprite(&g->renderer, image, shot->x, shot->y, g->scroll_x);
+        game_draw_sprite(g, shot->id, image, shot->x, shot->y, 0, 0);
 
         int target = find_target(g, shot);
         if (target != 0) {
