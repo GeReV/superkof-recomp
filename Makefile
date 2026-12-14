@@ -54,10 +54,10 @@ dos-check: $(DOS_SHARED) $(DOS_APP) $(DOS_HOST)
 dos-test: build $(DOS_PROGRAMS)
 	SUPERKOF_DOS="$(CURDIR)/$(DOS)" uv run --with pytest pytest tests/tools/test_dos.py -q -p no:cacheprovider
 
-# A folder to copy to a DOS PC or to play from DOSBox. It holds extracted art: not for passing on.
+# A folder to copy to a DOS PC or to play from DOSBox. It holds extracted art: not for passing on. High scores stay.
 dos-dist: $(DOS)/superkof.exe
 	@if [ ! -f assets/manifest.jsn ]; then echo "dos-dist: run make assets first" >&2; exit 1; fi
-	rm -rf build/superkof-dos
+	rm -rf build/superkof-dos/assets
 	mkdir -p build/superkof-dos
 	cp $(DOS)/superkof.exe build/superkof-dos/
 	cp -r assets build/superkof-dos/assets

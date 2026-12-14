@@ -20,6 +20,10 @@
 
 enum { W = 320, H = 200 };
 
+/* The BIOS's keyboard buffer: offsets of its first key, and behind its last. */
+static volatile uint16_t *const typed_first = (volatile uint16_t *)0x41A;
+static volatile uint16_t *const typed_end = (volatile uint16_t *)0x41C;
+
 static const struct host_tone long_note = {3000, 0, 1, 20 * HOST_SOUND_CLOCKS};
 static uint8_t picture[W * H];
 static uint8_t colors[256][3];
@@ -78,13 +82,31 @@ static uint32_t ms_of_bios_ticks(unsigned ticks)
     return host_time_ms() - ms;
 }
 
+/* The BIOS counts what the host tells it, so it cannot show that the host's clock is right. The display can: it has a
+ * clock of its own, and begins 70.09 pictures a second. */
+static uint32_t ms_of_pictures(int pictures)
+{
+    uint32_t ms = 0;
+
+    for (int i = 0; i <= pictures; i++) {
+        while ((inp(0x3DA) & 8) != 0) {
+        }
+        while ((inp(0x3DA) & 8) == 0) {
+        }
+        ms = i == 0 ? host_time_ms() : ms;
+    }
+    return host_time_ms() - ms;
+}
+
 static void test_clock(void)
 {
     const struct host_tone sweep = {9000, 1, 2000, 35};
 
     check_number((long)ms_of_bios_ticks(50), 2735, 2757, "50 ticks in ms");
+    check_number((long)ms_of_pictures(140), 1977, 2017, "140 pictures of the display in ms");
     host_play_sound(&sweep, 1, true);
     check_number((long)ms_of_bios_ticks(50), 2735, 2757, "50 ticks in ms during sweeps");
+    check_number((long)ms_of_pictures(140), 1977, 2017, "140 pictures in ms during sweeps");
     uint32_t ms = host_time_ms();
     for (int i = 0; i < 400; i++) { /* changes of the timer's speed lose no time */
         host_play_sound(i % 2 == 0 ? &sweep : &long_note, 1, true);
@@ -205,6 +227,10 @@ static int test_all(void)
     uint32_t vector8 = *(volatile uint32_t *)0x20, vector9 = *(volatile uint32_t *)0x24;
 
     host_shutdown(); /* before anything was started */
+    _disable();
+    *typed_first = 0x1E; /* one key was typed while the game was loading */
+    *typed_end = 0x20;
+    _enable();
     check(host_init("test", error, sizeof error), "starts");
     check(host_set_frame_rate(30) == 0, "the game keeps the pace");
     test_clock();
@@ -216,6 +242,7 @@ static int test_all(void)
     host_shutdown();
     host_shutdown();
     check(!speaker_is_on(), "silent at the end");
+    check(*typed_first == *typed_end, "DOS gets no key typed before the game");
     check_number(interval_of(0), 65000, 65535, "the timer's interval at the end");
     check_number(video_mode(), 3, 3, "video mode at the end");
     check(vector8 == *(volatile uint32_t *)0x20 && vector9 == *(volatile uint32_t *)0x24, "the vectors are back");

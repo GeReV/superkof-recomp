@@ -33,6 +33,14 @@ static void __interrupt __far on_key(void)
     outp(INTERRUPT_CONTROL, END_OF_INTERRUPT);
 }
 
+/* Keys pressed while the game was loading wait in the BIOS's buffer. DOS would take them for a command afterwards. */
+static void forget_typed_keys(void)
+{
+    volatile uint16_t *first = (volatile uint16_t *)0x41A, *end = (volatile uint16_t *)0x41C;
+
+    *first = *end;
+}
+
 void keyboard_dos_start(void)
 {
     if (started) {
@@ -42,6 +50,7 @@ void keyboard_dos_start(void)
     memset(&decoder, 0, sizeof decoder);
     bios_handler = _dos_getvect(KEYBOARD_VECTOR);
     _dos_setvect(KEYBOARD_VECTOR, on_key);
+    forget_typed_keys();
 }
 
 void keyboard_dos_stop(void)

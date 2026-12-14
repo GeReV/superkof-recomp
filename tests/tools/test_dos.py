@@ -31,15 +31,16 @@ def drive(folder, *programs, assets=None):
     return folder
 
 
-@pytest.mark.parametrize("script", SCRIPTS)
-def test_plays_the_same_under_dos(script, assets, tmp_path):
-    play(TRACES / f"{script}.txt", assets, tmp_path / "native")
+@pytest.mark.parametrize("script, options", [*((script, ()) for script in SCRIPTS), ("board", ("--quick",)),
+                                             ("level02", ("--quick",)), ("title", ("--quick",))])
+def test_plays_the_same_under_dos(script, options, assets, tmp_path):
+    play(TRACES / f"{script}.txt", assets, tmp_path / "native", *options)
     c = drive(tmp_path / "c", "trace.exe", assets=assets)
     (c / "OUT").mkdir()
     shutil.copyfile(TRACES / f"{script}.txt", c / "SCRIPT.TXT")
     if (TRACES / f"{script}.score").exists():
         shutil.copyfile(TRACES / f"{script}.score", c / "OUT" / "SCORE.DAT")
-    assert dosbox.run(c, "TRACE.EXE SCRIPT.TXT assets OUT") == ""
+    assert dosbox.run(c, " ".join(["TRACE.EXE", *options, "SCRIPT.TXT assets OUT"])) == ""
     assert (c / "OUT" / "STATE.BIN").stat().st_size > 0
     same_output(tmp_path / "native", c / "OUT")
 
@@ -52,7 +53,7 @@ def all_ok(output, count):
 
 @pytest.mark.parametrize("cycles", [8000, 60000])
 def test_host_on_the_hardware(tmp_path, cycles):
-    all_ok(dosbox.run(drive(tmp_path / "c", "testhost.exe"), "TESTHOST.EXE", cycles=cycles, seconds=60), 32)
+    all_ok(dosbox.run(drive(tmp_path / "c", "testhost.exe"), "TESTHOST.EXE", cycles=cycles, seconds=60), 35)
 
 
 def test_host_takes_typed_keys(tmp_path):
@@ -124,8 +125,9 @@ def test_a_slow_pc_stays_playable(game):
 
 def test_starts_from_another_folder(game):
     (game / "OTHER").mkdir(exist_ok=True)
-    output = play_typed(game, "CD OTHER", "..\\SUPERKOF.EXE", typed=f"{START} {QUIT}", cycles=60000, seconds=60)
-    assert "superkof:" not in output and "FAILED" not in output
+    output = play_typed(game, "CD OTHER", "..\\SUPERKOF.EXE", "CD \\", typed=f"{START} {QUIT}", cycles=60000, seconds=60)
+    all_ok("\n".join(output.splitlines()[1:5]), 4)
+    assert "superkof:" not in output
 
 
 @pytest.mark.parametrize("arguments, settings, message", [

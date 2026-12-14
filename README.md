@@ -46,8 +46,7 @@ Build in a separate folder for each system: a `build/` made under WSL cannot be 
 With [Open Watcom 2](https://github.com/open-watcom/open-watcom-v2) on Linux and GNU make; `WATCOM` names its folder:
 
 ```sh
-make dos WATCOM=/path/to/open-watcom     # build/dos/superkof.exe
-make dos-dist                            # the same with the art, in build/superkof-dos
+make dos-dist WATCOM=/path/to/open-watcom     # superkof.exe and the art, in build/superkof-dos
 ```
 
 It needs a 386, VGA and 4 MB of memory. The original game runs at full speed on a fast 386 (33 MHz), the improved one on
@@ -60,9 +59,11 @@ To play in DOSBox or DOSBox-X, on Windows or elsewhere, copy `build/superkof-dos
 ```
 mount c C:\superkof-dos
 c:
-cycles 60000
 superkof
 ```
+
+If it plays slowly, or the sound stutters, set another speed before starting it: `cycles 60000` in DOSBox,
+`config -set cycles=60000` in DOSBox-X.
 
 ## Play
 
