@@ -1,0 +1,5 @@
+# Line ends stay LF everywhere, so that the scripts in tools/ run after a checkout on Windows too.
+* text=auto eol=lf
+*.png binary
+*.RSC binary
+*.score binary

@@ -1,4 +1,4 @@
-# Super Kof in C. See README.md.
+# Super Kof in C. See README.md and BUILDING.md.
 #   make build       native build into build/
 #   make test        all tests (those that need MONKEY.RSC skip without it)
 #   make test-asan   the C tests and the key scripts under the address and undefined-behaviour sanitizers
