@@ -1,4 +1,4 @@
-/* assets.h: everything tools/extract_assets wrote, loaded and checked at start-up. */
+/* assets.h: everything the extractor in src/extract wrote, loaded and checked at start-up. */
 #ifndef SUPERKOF_RENDER_ASSETS_H
 #define SUPERKOF_RENDER_ASSETS_H
 

@@ -54,8 +54,8 @@ dos-check: $(DOS_SHARED) $(DOS_APP) $(DOS_HOST)
 dos-test: build $(DOS_PROGRAMS)
 	SUPERKOF_DOS="$(CURDIR)/$(DOS)" uv run --with pytest pytest tests/tools/test_dos.py -q -p no:cacheprovider
 
-# A folder to copy to a DOS PC or to play from DOSBox: only the program, so it can be passed on. The game extracts
-# its art there from the MONKEY.RSC a player puts beside it; that art, and the high scores, stay.
+# A folder to copy to a DOS PC or to play from DOSBox. make puts only the program there; the game extracts its art
+# there from the MONKEY.RSC a player puts beside it. That art, and the high scores, stay: pass on superkof.exe alone.
 dos-dist: $(DOS)/superkof.exe
 	mkdir -p build/superkof-dos
 	cp $(DOS)/superkof.exe build/superkof-dos/

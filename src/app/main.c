@@ -69,7 +69,7 @@ static bool parse_arguments(int argc, char **argv, struct arguments *arguments, 
     return !arguments->force || arguments->extract;
 }
 
-/* superkof --extract: writes the assets folder and ends. */
+/* superkof --extract: writes the assets folder and ends. Errors go to stderr only. */
 static int extract(const struct arguments *arguments)
 {
     enum { MAX_PATH_LENGTH = 512 };
@@ -79,15 +79,15 @@ static int extract(const struct arguments *arguments)
         snprintf(rsc, sizeof rsc, "%s", arguments->rsc);
         assets_folder_for(rsc, assets, sizeof assets);
     } else if (!find_rsc(rsc, sizeof rsc, assets, sizeof assets)) {
-        host_show_error("There is no MONKEY.RSC here, in orig/, beside the program or up to two folders above it. "
-                        "Name it: --extract PATH");
+        fprintf(stderr, "superkof: There is no MONKEY.RSC here, in orig/, beside the program or up to two folders above "
+                        "it. Name it: --extract PATH\n");
         return 1;
     }
     if (arguments->assets_directory != NULL) {
         snprintf(assets, sizeof assets, "%s", arguments->assets_directory);
     }
     if (!extract_assets(rsc, assets, arguments->force, error, sizeof error)) {
-        host_show_error(error);
+        fprintf(stderr, "superkof: %s\n", error); /* a command-line run: no message box */
         return 1;
     }
     printf("superkof: wrote %s\n", assets);

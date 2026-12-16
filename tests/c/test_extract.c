@@ -106,32 +106,89 @@ static void foreign_folder_is_never_replaced(void)
     CHECK(has_text(ROOT "/afile", "a file"));
 }
 
+/* A folder this program made while extracting has EXTRACT_MARKER in it. */
+static void make_ours(const char *folder)
+{
+    char marker[256];
+
+    CHECK(files_make_directory(folder));
+    snprintf(marker, sizeof marker, "%s/%s", folder, EXTRACT_MARKER);
+    write_file(marker, "");
+}
+
 static void leftovers_are_cleared(void)
 {
     static const uint8_t zeros[100];
 
     fresh_root();
-    CHECK(files_make_directory(ROOT "/assets.new"));
-    CHECK(files_make_directory(ROOT "/assets.old"));
+    make_ours(ROOT "/assets.new");
+    make_ours(ROOT "/assets.old");
     write_file(ROOT "/assets.new/junk", "junk");
     write_file(ROOT "/assets.old/junk", "junk");
     CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets", false, error, sizeof error));
+    CHECK_STR_CONTAINS(error, "projectile 0");
     CHECK(files_kind(ROOT "/assets.new") == FILE_KIND_NONE);
     CHECK(files_kind(ROOT "/assets.old") == FILE_KIND_NONE);
 }
 
-/* A run killed between moving the old folder away and putting the new one in place: the old one comes back. */
+/* assets.old and assets.new are natural names for a player's own copies. Only folders this program marked go. */
+static void the_players_copies_stay(void)
+{
+    static const uint8_t zeros[100];
+
+    fresh_root();
+    CHECK(files_make_directory(ROOT "/assets"));
+    write_file(ROOT "/assets/manifest.jsn", "{}");
+    CHECK(files_make_directory(ROOT "/assets.old"));
+    write_file(ROOT "/assets.old/manifest.jsn", "{\"mine\": 1}");
+    CHECK(files_make_directory(ROOT "/assets.new"));
+    write_file(ROOT "/assets.new/mine.txt", "mine");
+
+    CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets", false, error, sizeof error));
+    CHECK_STR_CONTAINS(error, "--force");
+    CHECK(has_text(ROOT "/assets.old/manifest.jsn", "{\"mine\": 1}"));
+    CHECK(has_text(ROOT "/assets.new/mine.txt", "mine"));
+
+    CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets", true, error, sizeof error));
+    CHECK_STR_CONTAINS(error, ROOT "/assets.new");
+    CHECK(has_text(ROOT "/assets.old/manifest.jsn", "{\"mine\": 1}"));
+    CHECK(has_text(ROOT "/assets.new/mine.txt", "mine"));
+    CHECK(has_text(ROOT "/assets/manifest.jsn", "{}"));
+
+    /* Moved away by the player for a fresh extraction: it stays where they put it. */
+    CHECK(files_remove_tree(ROOT "/assets"));
+    CHECK(files_remove_tree(ROOT "/assets.new"));
+    CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets", false, error, sizeof error));
+    CHECK_STR_CONTAINS(error, "projectile 0");
+    CHECK(files_kind(ROOT "/assets") == FILE_KIND_NONE);
+    CHECK(has_text(ROOT "/assets.old/manifest.jsn", "{\"mine\": 1}"));
+}
+
+/* A run killed between moving the old folder away and putting the new one in place: the old one comes back, without
+ * the mark. */
 static void a_moved_away_folder_comes_back(void)
 {
     static const uint8_t zeros[100];
 
     fresh_root();
-    CHECK(files_make_directory(ROOT "/assets.old"));
+    make_ours(ROOT "/assets.old");
     write_file(ROOT "/assets.old/manifest.jsn", "{}");
     CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets", false, error, sizeof error));
     CHECK_STR_CONTAINS(error, "--force");
     CHECK(has_text(ROOT "/assets/manifest.jsn", "{}"));
+    CHECK(files_kind(ROOT "/assets/" EXTRACT_MARKER) == FILE_KIND_NONE);
     CHECK(files_kind(ROOT "/assets.old") == FILE_KIND_NONE);
+}
+
+/* Tab completion adds the slash. */
+static void a_trailing_slash_is_the_same_folder(void)
+{
+    static const uint8_t zeros[100];
+
+    fresh_root();
+    CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets/", false, error, sizeof error));
+    CHECK_STR_CONTAINS(error, "projectile 0");
+    CHECK(files_kind(ROOT "/assets") == FILE_KIND_NONE);
 }
 
 static void unwritable_parent_fails_cleanly(void)
@@ -153,7 +210,9 @@ int main(void)
     existing_assets_need_force();
     foreign_folder_is_never_replaced();
     leftovers_are_cleared();
+    the_players_copies_stay();
     a_moved_away_folder_comes_back();
+    a_trailing_slash_is_the_same_folder();
     unwritable_parent_fails_cleanly();
     CHECK(files_remove_tree(ROOT));
     return check_result();

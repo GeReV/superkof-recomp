@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from functools import lru_cache
 
@@ -122,6 +123,45 @@ def test_refuses_to_overwrite_unless_forced(rsc_path, tmp_path):
     assert run_extractor("--extract", rsc_path, "--assets", out, "--force").returncode == 0
     assert edited.read_text() != "my edit"
     assert [p.name for p in tmp_path.iterdir()] == ["assets"]
+    assert not (out / "superkof.tmp").exists()
+
+
+def test_the_art_is_in_place_even_if_the_old_folder_cannot_all_go(rsc_path, tmp_path):
+    out = tmp_path / "assets"
+    assert run_extractor("--extract", rsc_path, "--assets", out).returncode == 0
+    stuck = out / "mine"
+    stuck.mkdir()
+    (stuck / "keep.txt").write_text("stuck")
+    stuck.chmod(0o500)
+    try:
+        if os.access(stuck, os.W_OK):
+            pytest.skip("permissions do not stop this user")
+        result = run_extractor("--extract", rsc_path, "--assets", out, "--force")
+        assert result.returncode == 0, result.stderr
+        assert (out / "manifest.jsn").is_file() and not (out / "mine").exists()
+        # The next run clears what it can of the old folder, or says what to do about it.
+        result = run_extractor("--extract", rsc_path, "--assets", out, "--force")
+        assert result.returncode == 0 or "assets.old" in result.stderr
+    finally:
+        for folder in tmp_path.rglob("mine"):
+            folder.chmod(0o700)
+
+
+def test_leftovers_of_a_stopped_run_go(rsc_path, tmp_path):
+    out = tmp_path / "assets"
+    for name in ("assets.new", "assets.old"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "superkof.tmp").write_text("")
+        (tmp_path / name / "junk").write_text("junk")
+    assert run_extractor("--extract", rsc_path, "--assets", out).returncode == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["assets"]
+    assert not (out / "superkof.tmp").exists()
+
+
+def test_a_trailing_slash_names_the_same_folder(rsc_path, tmp_path):
+    result = run_extractor("--extract", rsc_path, "--assets", f"{tmp_path / 'assets'}{os.sep}")
+    assert result.returncode == 0, result.stderr
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["assets"]
 
 
 def test_force_never_replaces_a_folder_that_is_not_assets(rsc_path, tmp_path):

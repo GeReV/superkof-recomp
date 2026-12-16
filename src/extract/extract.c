@@ -49,21 +49,76 @@ static bool check_output(const char *out, bool force, char *error, size_t error_
     return true;
 }
 
-/* A run that was stopped part way may have left <out>.new, or moved the old folder to <out>.old and not yet put the
- * new one in its place. The old one goes back; whatever else is left is ours to remove. */
-static bool clear_leftovers(const char *out, const char *fresh, const char *old, char *error, size_t error_size)
+static bool join(char *path, size_t size, const char *folder, const char *name)
 {
-    if (files_kind(out) == FILE_KIND_NONE && files_kind(old) == FILE_KIND_DIRECTORY && has_manifest(old)) {
+    int length = snprintf(path, size, "%s/%s", folder, name);
+
+    return length > 0 && (size_t)length < size;
+}
+
+/* Folders this program makes, <out>.new and <out>.old, carry EXTRACT_MARKER while they exist. Only those are removed or
+ * moved back: a player may well keep a copy of their own under either name. */
+static bool is_ours(const char *folder)
+{
+    char marker[MAX_PATH_LENGTH];
+
+    return files_kind(folder) == FILE_KIND_DIRECTORY && join(marker, sizeof marker, folder, EXTRACT_MARKER) &&
+           files_kind(marker) == FILE_KIND_FILE;
+}
+
+static bool mark(const char *folder)
+{
+    char marker[MAX_PATH_LENGTH];
+    FILE *file;
+
+    if (!join(marker, sizeof marker, folder, EXTRACT_MARKER) || (file = fopen(marker, "wb")) == NULL) {
+        return false;
+    }
+    fputs("superkof --extract made this folder while it worked; it may be deleted.\n", file);
+    return fclose(file) == 0;
+}
+
+static void unmark(const char *folder)
+{
+    char marker[MAX_PATH_LENGTH];
+
+    if (join(marker, sizeof marker, folder, EXTRACT_MARKER)) {
+        remove(marker);
+    }
+}
+
+/* A run that was stopped part way may have moved the old folder to <out>.old and not yet put the new one in its
+ * place: it goes back. Or it may have left its mark in <out> itself. */
+static bool restore(const char *out, const char *old, char *error, size_t error_size)
+{
+    if (files_kind(out) == FILE_KIND_NONE && is_ours(old) && has_manifest(old)) {
         if (rename(old, out) != 0) {
             snprintf(error, error_size, "cannot move %s back to %s", old, out);
             return false;
         }
     }
-    if (!files_remove_tree(fresh) || !files_remove_tree(old)) {
-        snprintf(error, error_size, "cannot remove %s or %s, left from an earlier run", fresh, old);
-        return false;
+    if (files_kind(out) == FILE_KIND_DIRECTORY) {
+        unmark(out);
     }
     return true;
+}
+
+/* Clears the way for a work folder: ours goes, an empty one too; anything else is the player's. */
+static bool clear_work_folder(const char *folder, char *error, size_t error_size)
+{
+    if (files_kind(folder) == FILE_KIND_NONE) {
+        return true;
+    }
+    if (is_ours(folder) || (files_kind(folder) == FILE_KIND_DIRECTORY && files_directory_is_empty(folder))) {
+        if (!files_remove_tree(folder)) {
+            snprintf(error, error_size, "cannot remove %s, left from an earlier run; please delete it", folder);
+            return false;
+        }
+        return true;
+    }
+    snprintf(error, error_size, "%s is in the way: the game needs that name while it extracts; move or rename it",
+             folder);
+    return false;
 }
 
 /* Puts fresh in the place of out, keeping the old folder until the new one is there. */
@@ -71,20 +126,21 @@ static bool swap_in(const char *out, const char *fresh, const char *old, char *e
 {
     bool had_old = files_kind(out) != FILE_KIND_NONE;
 
-    if (had_old && rename(out, old) != 0) {
+    if (had_old && (!mark(out) || rename(out, old) != 0)) {
+        unmark(out);
         snprintf(error, error_size, "cannot move %s aside", out);
         return false;
     }
     if (rename(fresh, out) != 0) {
         snprintf(error, error_size, "cannot rename %s to %s", fresh, out);
-        if (had_old) {
-            rename(old, out);
+        if (had_old && rename(old, out) == 0) {
+            unmark(out);
         }
         return false;
     }
-    if (had_old && !files_remove_tree(old)) {
-        snprintf(error, error_size, "wrote %s, but cannot remove the old folder %s", out, old);
-        return false;
+    unmark(out);
+    if (had_old) {
+        files_remove_tree(old); /* the art is in place; what is left of the old folder goes on the next run */
     }
     return true;
 }
@@ -92,19 +148,37 @@ static bool swap_in(const char *out, const char *fresh, const char *old, char *e
 bool extract_assets_from(const uint8_t *data, size_t size, const char *out_dir, bool force, char *error,
                          size_t error_size)
 {
-    char fresh[MAX_PATH_LENGTH], old[MAX_PATH_LENGTH];
-    int fresh_length = snprintf(fresh, sizeof fresh, "%s.new", out_dir);
-    int old_length = snprintf(old, sizeof old, "%s.old", out_dir);
+    char out[MAX_PATH_LENGTH], fresh[MAX_PATH_LENGTH], old[MAX_PATH_LENGTH];
+    size_t out_length = strlen(out_dir);
 
-    if (fresh_length < 0 || fresh_length >= MAX_PATH_LENGTH || old_length < 0 || old_length >= MAX_PATH_LENGTH) {
+    /* "assets/" is "assets": tab completion adds the separator. */
+    while (out_length > 1 && (out_dir[out_length - 1] == '/' || out_dir[out_length - 1] == '\\')) {
+        out_length--;
+    }
+    if (out_length + sizeof ".new" > MAX_PATH_LENGTH) {
         snprintf(error, error_size, "%s: the path is too long", out_dir);
         return false;
     }
-    if (!clear_leftovers(out_dir, fresh, old, error, error_size) || !check_output(out_dir, force, error, error_size)) {
+    memcpy(out, out_dir, out_length);
+    out[out_length] = '\0';
+    snprintf(fresh, sizeof fresh, "%s.new", out);
+    snprintf(old, sizeof old, "%s.old", out);
+
+    /* Nothing is removed before check_output has had its say. */
+    if (!restore(out, old, error, error_size) || !check_output(out, force, error, error_size) ||
+        !clear_work_folder(fresh, error, error_size)) {
         return false;
     }
-    if (!files_make_directory(fresh)) {
-        snprintf(error, error_size, "cannot write %s: cannot make %s", out_dir, fresh);
+    if (files_kind(out) != FILE_KIND_NONE && !clear_work_folder(old, error, error_size)) {
+        return false;
+    }
+    if (is_ours(old) && !files_remove_tree(old)) { /* not needed now, but ours */
+        snprintf(error, error_size, "cannot remove %s, left from an earlier run; please delete it", old);
+        return false;
+    }
+    if (!files_make_directory(fresh) || !mark(fresh)) {
+        files_remove_tree(fresh);
+        snprintf(error, error_size, "cannot write %s: cannot make %s", out, fresh);
         return false;
     }
     struct rsc rsc;
@@ -117,7 +191,7 @@ bool extract_assets_from(const uint8_t *data, size_t size, const char *out_dir, 
         files_remove_tree(fresh);
         return false;
     }
-    if (!swap_in(out_dir, fresh, old, error, error_size)) {
+    if (!swap_in(out, fresh, old, error, error_size)) {
         files_remove_tree(fresh);
         return false;
     }

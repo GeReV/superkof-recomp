@@ -6,7 +6,8 @@
 
 #include "extract/rsc.h"
 
-/* Writes every file into root, a folder that exists and is empty. On failure the problem is in rsc. */
+/* Writes every file into root, a folder that exists and holds nothing but EXTRACT_MARKER. On failure the problem is in
+ * rsc. */
 bool write_assets(struct rsc *rsc, const char *root);
 
 #endif
