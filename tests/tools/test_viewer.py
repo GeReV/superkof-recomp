@@ -40,3 +40,21 @@ def test_message_without_assets_says_where_it_looked(tmp_path):
     assert str(tmp_path / "project" / "build") in result.stderr
     assert "--assets" in result.stderr
     assert "MONKEY.RSC" in result.stderr
+
+
+def test_extracts_when_the_art_is_missing(tmp_path, rsc_path):
+    (tmp_path / "project" / "orig").mkdir(parents=True)
+    shutil.copy2(rsc_path, tmp_path / "project" / "orig" / "MONKEY.RSC")
+    source = built.program("superkof_view")
+    viewer = tmp_path / "project" / "build" / source.name
+    viewer.parent.mkdir()
+    shutil.copy2(source, viewer)
+    game = subprocess.Popen([str(viewer)], cwd=tmp_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"})
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            game.communicate(timeout=5)
+        assert (tmp_path / "project" / "assets" / "manifest.jsn").is_file()
+    finally:
+        game.kill()
+        game.communicate(timeout=10)

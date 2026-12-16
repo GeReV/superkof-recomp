@@ -85,7 +85,7 @@ static void test_broken_sets(void)
     static const struct {
         const char *fixture, *first, *second;
     } cases[] = {
-        {"nowhere", "manifest.jsn", "extract_assets"},
+        {"nowhere", "manifest.jsn", "--extract"},
         {"bad_json", "manifest.jsn", "line 4"},
         {"array_json", "manifest.jsn", "version"},
         {"version_2", "manifest.jsn", "version"},

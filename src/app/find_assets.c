@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "extract/extract.h"
 #include "host/files.h"
 #include "host/host.h"
 
@@ -98,6 +99,7 @@ bool find_rsc(char *rsc, size_t rsc_size, char *assets, size_t assets_size)
 const char *find_assets(void)
 {
     static char path[MAX_PATH_LENGTH];
+    char rsc[MAX_PATH_LENGTH], error[1024];
 
     for (int index = 0; index < BASE_COUNT; index++) {
         char base[MAX_PATH_LENGTH];
@@ -106,6 +108,15 @@ const char *find_assets(void)
             return path;
         }
     }
-    show_no_assets();
-    return NULL;
+    if (!find_rsc(rsc, sizeof rsc, path, sizeof path)) {
+        show_no_assets();
+        return NULL;
+    }
+    printf("Extracting the art from %s...\n", rsc);
+    fflush(stdout);
+    if (!extract_assets(rsc, path, false, error, sizeof error)) {
+        host_show_error(error);
+        return NULL;
+    }
+    return path;
 }

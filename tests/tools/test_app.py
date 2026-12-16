@@ -101,3 +101,29 @@ def test_runs_without_a_sound_device(tmp_path, assets):
         game.communicate()
     assert game.returncode == 0
     assert errors.count("\n") == 1 and "no sound" in errors
+
+
+def start_with_rsc_at(tmp_path, rsc_path, place):
+    """A copy of the game in a fresh folder with MONKEY.RSC at PLACE, started there. Returns the running game."""
+    folder = tmp_path / "fresh"
+    (folder / place).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(rsc_path, folder / place)
+    game = folder / built.program("superkof").name
+    shutil.copy2(built.program("superkof"), game)
+    for library in built.program("superkof").parent.glob("SDL3*.dll"):
+        shutil.copy2(library, folder)
+    return folder, subprocess.Popen([str(game)], cwd=folder, env=ENVIRONMENT, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, text=True)
+
+
+@pytest.mark.parametrize("place", ["MONKEY.RSC", "orig/monkey.rsc"])
+def test_extracts_when_the_art_is_missing(tmp_path, rsc_path, place):
+    folder, game = start_with_rsc_at(tmp_path, rsc_path, place)
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            game.communicate(timeout=5)
+        assert (folder / "assets" / "manifest.jsn").is_file()
+    finally:
+        game.kill()
+        output, errors = game.communicate(timeout=10)
+    assert "Extracting the art from" in output, errors

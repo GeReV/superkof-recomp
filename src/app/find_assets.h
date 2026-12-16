@@ -6,7 +6,8 @@
 #include <stddef.h>
 
 /* Looks for the assets folder in the current folder, beside the program, and up to two folders above the program, which
- * is where it is for build/ and build/Release/. If there is none, tells the user and returns NULL. */
+ * is where it is for build/ and build/Release/. If there is none, extracts it from the MONKEY.RSC that find_rsc finds,
+ * into that RSC's folder. If there is neither, or extracting fails, tells the user and returns NULL. */
 const char *find_assets(void);
 
 /* Looks in the same folders, in the same order, for MONKEY.RSC or monkey.rsc, there or in its orig/. Fills rsc and the

@@ -8,7 +8,7 @@
 #include "third_party/cjson/cJSON.h"
 #include "third_party/stb/stb_image_write.h"
 
-/* Where things are in MONKEY.RSC, as tools/extract_assets had them. */
+/* Where things are in MONKEY.RSC, as the former tools/extract_assets had them. */
 enum {
     DIGITS_AT = 0x1B,
     PROJECTILES_AT = 0x51B,
@@ -46,8 +46,9 @@ static const struct {
     int source;
     uint8_t select[4];
 } recoloured_sprites[RECOLOURED_SPRITE_COUNT] = {
-    {7, {1, 1, 3, 4}},  {9, {2, 1, 3, 4}}, {10, {0, 2, 3, 4}},  {11, {0, 2, 3, 4}}, {24, {2, 1, 3, 4}}, {7, {1, 3, 2, 2}},
-    {32, {1, 2, 3, 2}}, {17, {255, 2, 3, 4}}, {1, {1, 2, 3, 2}}, {3, {2, 1, 3, 4}},  {3, {1, 2, 1, 4}}};
+    {7, {1, 1, 3, 4}},  {9, {2, 1, 3, 4}},    {10, {0, 2, 3, 4}}, {11, {0, 2, 3, 4}}, {24, {2, 1, 3, 4}},
+    {7, {1, 3, 2, 2}},  {32, {1, 2, 3, 2}},   {17, {255, 2, 3, 4}}, {1, {1, 2, 3, 2}}, {3, {2, 1, 3, 4}},
+    {3, {1, 2, 1, 4}}};
 
 /* The lobby's tile set gets two recoloured copies of its tiles 1..0x1C, at 0x1D and 0x39. */
 static const struct {
@@ -128,7 +129,7 @@ static cJSON *add_object(cJSON *array)
     return object;
 }
 
-/* write_strip of tools/extract_assets: images left to right in one sheet. Returns its manifest entry. */
+/* write_strip of the former tools/extract_assets: images left to right in one sheet. Returns its manifest entry. */
 static cJSON *write_strip(struct writer *w, const char *file, const struct planar_image *images, int count)
 {
     int width = 0, height = 0;
@@ -167,7 +168,8 @@ static cJSON *write_strip(struct writer *w, const char *file, const struct plana
     return entry;
 }
 
-/* read_sprites of tools/extract_assets: the projectiles, then the stored sprites and their recoloured copies. */
+/* read_sprites of the former tools/extract_assets: the projectiles, then the stored sprites and their recoloured
+ * copies. */
 static bool read_sprites(struct rsc *rsc, struct planar_image projectiles[PROJECTILE_COUNT],
                          struct frames sprites[SPRITE_COUNT])
 {
@@ -222,7 +224,8 @@ static bool read_sprites(struct rsc *rsc, struct planar_image projectiles[PROJEC
     return true;
 }
 
-/* read_tile_set of tools/extract_assets: tiles and their attributes, with the lobby's recoloured copies appended. */
+/* read_tile_set of the former tools/extract_assets: tiles and their attributes, with the lobby's recoloured copies
+ * appended. */
 static int read_tile_set(struct rsc *rsc, int index, struct tile *tiles)
 {
     char what[32];
@@ -280,7 +283,8 @@ static int read_tile_set(struct rsc *rsc, int index, struct tile *tiles)
     return total;
 }
 
-/* write_tile_set of tools/extract_assets: one tile per 16-pixel row of the sheet, its frames left to right. */
+/* write_tile_set of the former tools/extract_assets: one tile per 16-pixel row of the sheet, its frames left to
+ * right. */
 static cJSON *write_tile_set(struct writer *w, int index)
 {
     static struct tile tiles[MAX_TILES];
@@ -341,7 +345,7 @@ static bool write_picture(struct writer *w, int k, cJSON *pictures)
     return written;
 }
 
-/* read_level of tools/extract_assets, written as 10 rows of two-digit hex tile numbers. */
+/* read_level of the former tools/extract_assets, written as 10 rows of two-digit hex tile numbers. */
 static bool write_level(struct writer *w, int index, cJSON *levels)
 {
     char what[32], file[32], path[MAX_PATH_LENGTH];
@@ -451,7 +455,7 @@ static bool write_sprites(struct writer *w, cJSON *manifest)
     return true;
 }
 
-/* write_assets of tools/extract_assets. */
+/* write_assets of the former tools/extract_assets. */
 static bool write_all(struct writer *w, cJSON *manifest)
 {
     static const char *const folders[] = {"sprites", "tiles", "pics", "levels"};

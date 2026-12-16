@@ -22,7 +22,7 @@ static bool has_manifest(const char *folder)
     return length > 0 && length < MAX_PATH_LENGTH && files_kind(path) == FILE_KIND_FILE;
 }
 
-/* check_output of tools/extract_assets. */
+/* check_output of the former tools/extract_assets. */
 static bool check_output(const char *out, bool force, char *error, size_t error_size)
 {
     switch (files_kind(out)) {

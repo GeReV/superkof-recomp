@@ -1,4 +1,4 @@
-/* write.h: the assets folder's files, from MONKEY.RSC: what tools/extract_assets wrote, file for file. */
+/* write.h: the assets folder's files, from MONKEY.RSC: what the former tools/extract_assets wrote, file for file. */
 #ifndef SUPERKOF_EXTRACT_WRITE_H
 #define SUPERKOF_EXTRACT_WRITE_H
 

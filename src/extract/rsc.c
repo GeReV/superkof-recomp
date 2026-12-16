@@ -108,7 +108,7 @@ struct planar_image planar_recoloured(const struct planar_image *source, const u
     return copy;
 }
 
-/* Image.rgba_rows of tools/extract_assets as it was. */
+/* Image.rgba_rows of the former tools/extract_assets. */
 void planar_to_rgba(const struct planar_image *image, uint8_t *sheet, size_t stride, int x)
 {
     int width = image->width_bytes * 8;

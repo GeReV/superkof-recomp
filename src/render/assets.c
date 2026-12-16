@@ -459,7 +459,7 @@ static cJSON *load_manifest(struct loader *loader)
     }
     char *text = read_text(path);
     if (text == NULL) {
-        fail(loader, "%s: not found. Run tools/extract_assets to create the assets folder from your MONKEY.RSC.",
+        fail(loader, "%s: not found. superkof --extract creates the assets folder from your MONKEY.RSC.",
              path);
         return NULL;
     }
