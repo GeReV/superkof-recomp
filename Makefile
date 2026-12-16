@@ -19,7 +19,7 @@ export SUPERKOF_RE
 WCC_FLAGS := -zq -bt=dos -za99 -ox -3r -i=src -i=.
 DOS := build/dos
 DOS_SHARED := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/render/*.c src/game/*.c third_party/*/*.c))
-DOS_APP := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/app/*.c))
+DOS_APP := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/app/*.c src/extract/*.c) src/host/files.c)
 DOS_TRACE := $(patsubst %.c,$(DOS)/obj/%.obj,src/host/headless/host_headless.c tests/c/trace_main.c)
 DOS_HOST := $(patsubst %.c,$(DOS)/obj/%.obj,$(wildcard src/host/dos/*.c))
 DOS_PROGRAMS := $(DOS)/superkof.exe $(DOS)/trace.exe $(DOS)/testhost.exe $(DOS)/typer.exe
