@@ -4,7 +4,8 @@ Super Kof (1991, MS-DOS) reimplemented in C. One game builds for SDL (Linux, Win
 Open Watcom. The source of truth for behaviour is the byte-exact Pascal rebuild in `../superkof-re/src`; treat
 that repository as **read-only**.
 
-- Design: `docs/superpowers/specs/2026-12-12-superkof-c-port-design.md`. Plans: `docs/superpowers/plans/`.
+- Design: `docs/superpowers/specs/2026-12-12-superkof-c-port-design.md`. Plans: `docs/superpowers/plans/`. Both are kept
+  out of git.
 - The code is in `src/` (`game`, `render`, `host`, `app`, `viewer`), and `#include` lines start from there:
   `"game/game.h"`. `third_party/`, `tests/` and `tools/` are beside it.
 - Dependencies go one way: `game -> render -> host/host.h`, and `game -> host/host.h`.

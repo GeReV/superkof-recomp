@@ -85,7 +85,9 @@ Edit any PNG in `assets/` and restart the game. Any kind of PNG loads, under the
 
 If something is wrong, the game names the file and the problem.
 
-## Third-party code
+## License
+
+The code is under the MIT license, in [LICENSE](LICENSE). It does not cover the original game, its art or its music.
 
 `third_party/stb` (stb_image, public domain or MIT) and `third_party/cjson` (cJSON, MIT). The DOS program contains
 the extender DOS/32A, Copyright (C) 1996-2006 by Narech K., which comes with Open Watcom.
