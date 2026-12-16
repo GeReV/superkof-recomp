@@ -125,8 +125,8 @@ superkof_add_test(test_scan_codes tests/c/test_scan_codes.c src/host/sdl/scan_co
 target_link_libraries(test_scan_codes PRIVATE SDL3::SDL3)
 
 function(superkof_add_program name main_file)
-  add_executable(${name} ${main_file} src/app/find_assets.c src/host/sdl/host_sdl.c src/host/sdl/sound_sdl.c
-    src/host/sdl/scan_codes.c src/host/speaker.c)
+  add_executable(${name} ${main_file} src/app/find_assets.c src/host/files.c src/host/sdl/host_sdl.c
+    src/host/sdl/sound_sdl.c src/host/sdl/scan_codes.c src/host/speaker.c)
   target_compile_definitions(${name} PRIVATE SUPERKOF_USE_SDL_MAIN)
   target_link_libraries(${name} PRIVATE superkof_shared SDL3::SDL3)
   superkof_set_warnings(${name})

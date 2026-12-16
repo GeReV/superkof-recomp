@@ -1,6 +1,10 @@
 /* superkof: the game.
  *
- *   superkof [--original] [--fps N] [--assets DIR]
+ *   superkof [--original] [--fps N] [--assets DIR] [--extract [RSC] [--force]]
+ *
+ * Without an assets folder, the game extracts one from MONKEY.RSC when it finds that (see find_assets.h). --extract
+ * does it on purpose, from RSC or the MONKEY.RSC found, into --assets DIR or the folder beside the RSC, and then ends;
+ * --force lets it replace an assets folder, edits and all.
  *
  * --original starts without improvements. F9 switches between the original and the improved game at any time, F8
  * smooth motion and F6 between 30 and 60 pictures a second. --fps sets another number, 10 to 500.
@@ -16,6 +20,7 @@
 #endif
 
 #include "app/find_assets.h"
+#include "extract/extract.h"
 #include "game/game.h"
 #include "game/level_data.h"
 #include "host/host.h"
@@ -32,7 +37,14 @@ static bool parse_fps(const char *text, unsigned *fps)
     return true;
 }
 
-static bool parse_arguments(int argc, char **argv, const char **assets_directory, struct game_options *options)
+struct arguments {
+    const char *assets_directory;
+    bool extract;
+    const char *rsc; /* NULL: the MONKEY.RSC found */
+    bool force;
+};
+
+static bool parse_arguments(int argc, char **argv, struct arguments *arguments, struct game_options *options)
 {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--original") == 0) {
@@ -42,12 +54,44 @@ static bool parse_arguments(int argc, char **argv, const char **assets_directory
                 return false;
             }
         } else if (strcmp(argv[i], "--assets") == 0 && i + 1 < argc) {
-            *assets_directory = argv[++i];
+            arguments->assets_directory = argv[++i];
+        } else if (strcmp(argv[i], "--extract") == 0) {
+            arguments->extract = true;
+            if (i + 1 < argc && strncmp(argv[i + 1], "--", 2) != 0) {
+                arguments->rsc = argv[++i];
+            }
+        } else if (strcmp(argv[i], "--force") == 0) {
+            arguments->force = true;
         } else {
             return false;
         }
     }
-    return true;
+    return !arguments->force || arguments->extract;
+}
+
+/* superkof --extract: writes the assets folder and ends. */
+static int extract(const struct arguments *arguments)
+{
+    enum { MAX_PATH_LENGTH = 512 };
+    char rsc[MAX_PATH_LENGTH], assets[MAX_PATH_LENGTH], error[1024];
+
+    if (arguments->rsc != NULL) {
+        snprintf(rsc, sizeof rsc, "%s", arguments->rsc);
+        assets_folder_for(rsc, assets, sizeof assets);
+    } else if (!find_rsc(rsc, sizeof rsc, assets, sizeof assets)) {
+        host_show_error("There is no MONKEY.RSC here, in orig/, beside the program or up to two folders above it. "
+                        "Name it: --extract PATH");
+        return 1;
+    }
+    if (arguments->assets_directory != NULL) {
+        snprintf(assets, sizeof assets, "%s", arguments->assets_directory);
+    }
+    if (!extract_assets(rsc, assets, arguments->force, error, sizeof error)) {
+        host_show_error(error);
+        return 1;
+    }
+    printf("superkof: wrote %s\n", assets);
+    return 0;
 }
 
 static int fail(const char *error, struct assets *assets)
@@ -59,15 +103,20 @@ static int fail(const char *error, struct assets *assets)
 
 int main(int argc, char **argv)
 {
-    const char *assets_directory = NULL;
+    struct arguments arguments;
+    memset(&arguments, 0, sizeof arguments);
     struct game_options options;
     memset(&options, 0, sizeof options);
     options.smooth = true;
     options.quick = true;
-    if (!parse_arguments(argc, argv, &assets_directory, &options)) {
-        fprintf(stderr, "usage: superkof [--original] [--fps N] [--assets DIR]\n");
+    if (!parse_arguments(argc, argv, &arguments, &options)) {
+        fprintf(stderr, "usage: superkof [--original] [--fps N] [--assets DIR] [--extract [RSC] [--force]]\n");
         return 2;
     }
+    if (arguments.extract) {
+        return extract(&arguments);
+    }
+    const char *assets_directory = arguments.assets_directory;
     if (assets_directory == NULL) {
         assets_directory = find_assets();
     }

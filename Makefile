@@ -44,8 +44,8 @@ test-asan:
 	ctest --test-dir build/asan --output-on-failure
 	SUPERKOF_BUILD="$(CURDIR)/build/asan" uv run --with pytest pytest tests/tools/test_traces.py -q -p no:cacheprovider
 
-assets:
-	tools/extract_assets --rsc "$(SUPERKOF_RSC)"
+assets: build
+	build/superkof --extract "$(SUPERKOF_RSC)" --assets assets
 
 dos: $(DOS)/superkof.exe
 

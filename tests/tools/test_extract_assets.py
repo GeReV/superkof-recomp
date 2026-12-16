@@ -111,15 +111,15 @@ def test_names_fit_dos_8_3(assets):
 
 def test_refuses_to_overwrite_unless_forced(rsc_path, tmp_path):
     out = tmp_path / "assets"
-    assert run_extractor("--rsc", rsc_path, "--out", out).returncode == 0
+    assert run_extractor("--extract", rsc_path, "--assets", out).returncode == 0
     edited = out / "levels" / "lev01.txt"
     edited.write_text("my edit")
 
-    refused = run_extractor("--rsc", rsc_path, "--out", out)
+    refused = run_extractor("--extract", rsc_path, "--assets", out)
     assert refused.returncode == 1 and "--force" in refused.stderr
     assert edited.read_text() == "my edit"
 
-    assert run_extractor("--rsc", rsc_path, "--out", out, "--force").returncode == 0
+    assert run_extractor("--extract", rsc_path, "--assets", out, "--force").returncode == 0
     assert edited.read_text() != "my edit"
     assert [p.name for p in tmp_path.iterdir()] == ["assets"]
 
@@ -128,7 +128,7 @@ def test_force_never_replaces_a_folder_that_is_not_assets(rsc_path, tmp_path):
     out = tmp_path / "documents"
     out.mkdir()
     (out / "letter.txt").write_text("keep me")
-    result = run_extractor("--rsc", rsc_path, "--out", out, "--force")
+    result = run_extractor("--extract", rsc_path, "--assets", out, "--force")
     assert result.returncode == 1 and "manifest.jsn" in result.stderr
     assert (out / "letter.txt").read_text() == "keep me"
 
@@ -136,12 +136,12 @@ def test_force_never_replaces_a_folder_that_is_not_assets(rsc_path, tmp_path):
 def test_rejects_wrong_file(tmp_path):
     wrong = tmp_path / "wrong.rsc"
     wrong.write_bytes(b"0123456789")
-    result = run_extractor("--rsc", wrong, "--out", tmp_path / "assets")
+    result = run_extractor("--extract", wrong, "--assets", tmp_path / "assets")
     assert result.returncode == 1 and "sha256" in result.stderr
     assert not (tmp_path / "assets").exists()
 
 
 def test_missing_file(tmp_path):
     missing = tmp_path / "nowhere.rsc"
-    result = run_extractor("--rsc", missing, "--out", tmp_path / "assets")
+    result = run_extractor("--extract", missing, "--assets", tmp_path / "assets")
     assert result.returncode == 1 and str(missing) in result.stderr

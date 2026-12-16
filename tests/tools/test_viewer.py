@@ -39,4 +39,4 @@ def test_message_without_assets_says_where_it_looked(tmp_path):
     assert "current folder" in result.stderr
     assert str(tmp_path / "project" / "build") in result.stderr
     assert "--assets" in result.stderr
-    assert "extract_assets" in result.stderr
+    assert "MONKEY.RSC" in result.stderr

@@ -25,15 +25,39 @@ def test_message_without_assets_says_where_it_looked(tmp_path):
     result = subprocess.run([str(game)], cwd=tmp_path, capture_output=True, text=True, timeout=30, env=ENVIRONMENT)
     assert result.returncode == 1
     assert str(game.parent) in result.stderr
-    assert "extract_assets" in result.stderr
+    assert "MONKEY.RSC" in result.stderr
 
 
 @pytest.mark.parametrize("arguments", [["--fast"], ["--assets"], ["extra"], ["--fps"], ["--fps", "0"], ["--fps", "9"],
-                                       ["--fps", "501"], ["--fps", "fast"], ["--fps", "60x"]])
+                                       ["--fps", "501"], ["--fps", "fast"], ["--fps", "60x"], ["--force"],
+                                       ["--original", "--force"]])
 def test_unknown_arguments_show_the_usage(tmp_path, arguments):
     result = run_game(tmp_path, *arguments)
     assert result.returncode == 2
-    assert "usage: superkof [--original] [--fps N] [--assets DIR]" in result.stderr
+    assert "usage: superkof [--original] [--fps N] [--assets DIR] [--extract [RSC] [--force]]" in result.stderr
+
+
+def test_extract_writes_beside_orig_and_says_where(tmp_path, rsc_path):
+    (tmp_path / "orig").mkdir()
+    shutil.copy2(rsc_path, tmp_path / "orig" / "MONKEY.RSC")
+    result = run_game(tmp_path / "orig", "--extract", tmp_path / "orig" / "MONKEY.RSC")
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "assets" / "manifest.jsn").is_file()
+    assert f"wrote {tmp_path / 'assets'}" in result.stdout
+
+
+def test_extract_without_a_path_finds_lowercase_rsc(tmp_path, rsc_path):
+    (tmp_path / "orig").mkdir()
+    shutil.copy2(rsc_path, tmp_path / "orig" / "monkey.rsc")
+    result = run_game(tmp_path, "--extract")
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "assets" / "manifest.jsn").is_file()
+
+
+def test_extract_without_any_rsc_says_so(tmp_path):
+    result = run_game(tmp_path, "--extract")
+    assert result.returncode == 1
+    assert "MONKEY.RSC" in result.stderr
 
 
 def test_refuses_a_sprite_that_lost_a_frame(tmp_path, assets):
