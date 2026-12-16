@@ -65,6 +65,9 @@ superkof
 If it plays slowly, or the sound stutters, set another speed before starting it: `cycles 60000` in DOSBox,
 `config -set cycles=60000` in DOSBox-X.
 
+DOS/32A errors 0001 or 0007 mean DOSBox-X is set up as an 8086 or 286; set `cputype = auto` in `dosbox-x.conf`
+(DOSBox-X reads the one beside `dosbox-x.exe` too) and start it again: changing it while DOSBox-X runs is not enough.
+
 ## Play
 
 ```sh
