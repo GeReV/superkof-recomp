@@ -1,7 +1,7 @@
 """rsc_reference: a second, independent decoder of MONKEY.RSC for the tests.
 
-It never imports tools/extract_assets, so a mistake there cannot hide here. Images are rows of EGA colour numbers
-0..15, with 255 for transparent.
+It shares no code with the extractor in src/extract, so a mistake there cannot hide here. Images are rows of EGA colour
+numbers 0..15, with 255 for transparent.
 """
 import os
 from functools import lru_cache

@@ -1,19 +1,5 @@
 # Building Super Kof
 
-## The art
-
-The game's art comes from your own copy of the game: `MONKEY.RSC`, with this sha256:
-`1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f`
-
-Put it into `orig/` and run, with [uv](https://docs.astral.sh/uv/) or Python 3.11 or later:
-
-```sh
-tools/extract_assets                          # Linux, macOS
-uv run --script tools/extract_assets          # Windows
-```
-
-This writes `assets/`. `--rsc PATH` names another file; `--force` replaces an existing folder, edits included.
-
 ## Linux, Windows, macOS
 
 You need CMake 3.16 or later and a C compiler. An installed SDL3 is used if there is one; otherwise CMake downloads
@@ -37,10 +23,18 @@ Use a separate build folder for each system: a `build/` made under WSL does not 
 With [Open Watcom 2](https://github.com/open-watcom/open-watcom-v2) on Linux and GNU make:
 
 ```sh
-make dos-dist WATCOM=/path/to/open-watcom     # superkof.exe and the art, in build/superkof-dos
+make dos-dist WATCOM=/path/to/open-watcom     # superkof.exe alone, in build/superkof-dos
 ```
 
+## The art
+
+The game extracts its art from `MONKEY.RSC` by itself (see the README). For the tests, and to extract it into the
+project's `assets/` on purpose, put `MONKEY.RSC` into `orig/` and run `make assets`, which runs
+`build/superkof --extract orig/MONKEY.RSC --assets assets`.
+
 ## Tests
+
+The tests need [uv](https://docs.astral.sh/uv/), or Python 3.11 or later with pytest.
 
 ```sh
 make test         # everything; tests that need MONKEY.RSC skip without it

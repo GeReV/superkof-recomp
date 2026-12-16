@@ -1,7 +1,9 @@
 """What was built for DOS, run in DOSBox-X. `make dos-test` runs this; other test runs skip it."""
+import json
 import os
 import shutil
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -9,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import dosbox  # noqa: E402
+from png_read import read_rgba  # noqa: E402
 from test_traces import TRACES, play, same_output  # noqa: E402
 
 BUILT = Path(os.environ.get("SUPERKOF_DOS") or "")
@@ -145,3 +148,39 @@ def test_says_that_the_art_is_missing(tmp_path):
     c = drive(tmp_path / "c", "superkof.exe", "testhost.exe", "typer.exe")
     output = play_typed(c, "SUPERKOF.EXE", typed="1", cycles=60000, seconds=60)
     assert "There is no assets folder" in joined(output) and "--assets DIR" in joined(output)
+
+
+def files_by_name(folder):
+    """{lower-case relative path: path}: DOS writes its names in capitals."""
+    return {str(p.relative_to(folder)).lower(): p for p in folder.rglob("*") if p.is_file()}
+
+
+def same_assets(made_by_dos, made_natively):
+    dos, native = files_by_name(made_by_dos), files_by_name(made_natively)
+    assert sorted(dos) == sorted(native)
+    for name, path in native.items():
+        if name.endswith(".png"):
+            assert read_rgba(dos[name]) == read_rgba(path), name
+        elif name.endswith(".jsn"):
+            assert json.loads(dos[name].read_text()) == json.loads(path.read_text()), name
+        else:
+            assert dos[name].read_bytes() == path.read_bytes(), name
+
+
+def test_extracts_on_a_386(tmp_path, rsc_path, assets):
+    c = drive(tmp_path / "c", "superkof.exe")
+    shutil.copyfile(rsc_path, c / "MONKEY.RSC")
+    started = time.monotonic()
+    output = dosbox.run(c, "SUPERKOF.EXE --extract", "IF ERRORLEVEL 1 ECHO failed", cycles=8000, seconds=180)
+    print(f"extraction at 8000 cycles took {time.monotonic() - started:.1f} s")
+    assert "failed" not in output and "wrote" in output
+    same_assets(next(p for p in c.iterdir() if p.name.lower() == "assets"), assets)
+
+
+def test_extracts_when_the_art_is_missing(tmp_path, rsc_path):
+    c = drive(tmp_path / "c", "superkof.exe", "testhost.exe", "typer.exe")
+    shutil.copyfile(rsc_path, c / "MONKEY.RSC")
+    # Keys typed while it extracts are lost, as all keys from before the game: start typing after it.
+    output = play_typed(c, "SUPERKOF.EXE", typed=f"150 {START} {QUIT}", cycles=60000, seconds=90)
+    assert "Extracting the art from MONKEY.RSC" in output
+    all_ok("\n".join(output.splitlines()[2:6]), 4)

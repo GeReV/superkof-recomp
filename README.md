@@ -8,15 +8,20 @@ The whole game can be played, with the PC speaker's tunes and effects, and it be
 update. The few deliberate differences are in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
 
 No game files are included: the art comes from your own copy of the game. [BUILDING.md](BUILDING.md) says how to
-extract it, build and test.
+build and test.
 
 ## Play
+
+Put `MONKEY.RSC` from your copy of the game beside the program, or in an `orig/` folder there. The first time the game
+starts it extracts the art into `assets/` beside it, where you can edit it. It accepts only the original file, with
+sha256 `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f`.
 
 ```sh
 build/superkof                   # Visual Studio: build\Release\superkof.exe
 build/superkof --original        # start in the original mode
 build/superkof --fps 144         # pictures a second of smooth motion, 10 to 500; 30 unless given
 build/superkof --assets DIR      # by default assets/ here, beside the program, or up to two folders above it
+build/superkof --extract [RSC]   # extract the art again, then end; --force replaces an assets folder, edits and all
 ```
 
 | key | effect |
@@ -50,7 +55,8 @@ After a high score, the letter keys type your name in Hebrew, as on an Israeli k
 It needs a 386, VGA and 4 MB of memory. The original mode runs at full speed on a 33 MHz 386, the improved one on a
 66 MHz 486; on slower PCs press F9 or start with `--original`. It has been tried only in DOSBox-X, not on a real PC.
 
-Copy `build/superkof-dos` to a folder such as `C:\superkof-dos`, and type in DOSBox or DOSBox-X:
+Copy `build/superkof-dos` to a folder such as `C:\superkof-dos`, put `MONKEY.RSC` into it, and type in DOSBox or
+DOSBox-X:
 
 ```
 mount c C:\superkof-dos
@@ -58,6 +64,7 @@ c:
 superkof
 ```
 
+- The first start extracts the art: about 40 seconds on a 386, 15 on a 486.
 - If it plays slowly or the sound stutters, raise the speed first: `cycles 60000` in DOSBox,
   `config -set cycles=60000` in DOSBox-X.
 - DOS/32A error 0001 or 0007 means DOSBox-X is set up as an 8086 or 286. Set `cputype = auto` in `dosbox-x.conf` (also

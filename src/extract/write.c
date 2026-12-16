@@ -501,6 +501,7 @@ bool write_assets(struct rsc *rsc, const char *root)
 
     /* Rows unfiltered: faster on a 386 than trying every filter on every row, and readable by tests/tools/png_read. */
     stbi_write_force_png_filter = 0;
+    stbi_write_png_compression_level = 1;
 
     if (manifest == NULL) {
         rsc_fail(rsc, "not enough memory for the manifest");

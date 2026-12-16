@@ -2,9 +2,9 @@
 #   make build       native build into build/
 #   make test        all tests (those that need MONKEY.RSC skip without it)
 #   make test-asan   the C tests and the key scripts under the address and undefined-behaviour sanitizers
-#   make assets      extract MONKEY.RSC into assets/
+#   make assets      extract MONKEY.RSC into assets/ (the game also does it by itself)
 #   make dos         the game for 32-bit DOS: build/dos/superkof.exe (needs Open Watcom)
-#   make dos-dist    the same with the art in build/superkof-dos, ready to copy
+#   make dos-dist    the same in build/superkof-dos, ready to copy; players add their MONKEY.RSC
 #   make dos-check   compile the shared code with Open Watcom for 32-bit DOS
 #   make dos-test    build for DOS and test that in DOSBox-X (all key scripts with SUPERKOF_ALL_DOS=1)
 # Settings such as WATCOM and SUPERKOF_RSC can go into local.mk, which git ignores.
@@ -54,13 +54,11 @@ dos-check: $(DOS_SHARED) $(DOS_APP) $(DOS_HOST)
 dos-test: build $(DOS_PROGRAMS)
 	SUPERKOF_DOS="$(CURDIR)/$(DOS)" uv run --with pytest pytest tests/tools/test_dos.py -q -p no:cacheprovider
 
-# A folder to copy to a DOS PC or to play from DOSBox. It holds extracted art: not for passing on. High scores stay.
+# A folder to copy to a DOS PC or to play from DOSBox: only the program, so it can be passed on. The game extracts
+# its art there from the MONKEY.RSC a player puts beside it; that art, and the high scores, stay.
 dos-dist: $(DOS)/superkof.exe
-	@if [ ! -f assets/manifest.jsn ]; then echo "dos-dist: run make assets first" >&2; exit 1; fi
-	rm -rf build/superkof-dos/assets
 	mkdir -p build/superkof-dos
 	cp $(DOS)/superkof.exe build/superkof-dos/
-	cp -r assets build/superkof-dos/assets
 
 dos-watcom:
 	@if [ -z "$(WATCOM)" ]; then echo "set WATCOM to the Open Watcom directory (environment or local.mk)" >&2; exit 1; fi
