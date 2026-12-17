@@ -94,7 +94,7 @@ static void on_abort(int signal_number)
 
 bool host_init(const char *title, char *error, size_t error_size)
 {
-    static const uint8_t black[256][3];
+    static const uint8_t black[256][3] = {{0}};
 
     (void)title;
     if (!has_vga()) {

@@ -61,7 +61,7 @@ static void missing_file_is_named(void)
 
 static void short_file_names_the_block(void)
 {
-    static const uint8_t zeros[100];
+    static const uint8_t zeros[100] = {0};
 
     fresh_root();
     CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets", false, error, sizeof error));
@@ -72,7 +72,7 @@ static void short_file_names_the_block(void)
 
 static void existing_assets_need_force(void)
 {
-    static const uint8_t zeros[100];
+    static const uint8_t zeros[100] = {0};
 
     fresh_root();
     CHECK(files_make_directory(ROOT "/assets"));
@@ -93,7 +93,7 @@ static void existing_assets_need_force(void)
 
 static void foreign_folder_is_never_replaced(void)
 {
-    static const uint8_t zeros[100];
+    static const uint8_t zeros[100] = {0};
 
     fresh_root();
     CHECK(files_make_directory(ROOT "/letters"));
@@ -118,7 +118,7 @@ static void make_ours(const char *folder)
 
 static void leftovers_are_cleared(void)
 {
-    static const uint8_t zeros[100];
+    static const uint8_t zeros[100] = {0};
 
     fresh_root();
     make_ours(ROOT "/assets.new");
@@ -134,7 +134,7 @@ static void leftovers_are_cleared(void)
 /* assets.old and assets.new are natural names for a player's own copies. Only folders this program marked go. */
 static void the_players_copies_stay(void)
 {
-    static const uint8_t zeros[100];
+    static const uint8_t zeros[100] = {0};
 
     fresh_root();
     CHECK(files_make_directory(ROOT "/assets"));
@@ -168,7 +168,7 @@ static void the_players_copies_stay(void)
  * the mark. */
 static void a_moved_away_folder_comes_back(void)
 {
-    static const uint8_t zeros[100];
+    static const uint8_t zeros[100] = {0};
 
     fresh_root();
     make_ours(ROOT "/assets.old");
@@ -183,7 +183,7 @@ static void a_moved_away_folder_comes_back(void)
 /* Tab completion adds the slash. */
 static void a_trailing_slash_is_the_same_folder(void)
 {
-    static const uint8_t zeros[100];
+    static const uint8_t zeros[100] = {0};
 
     fresh_root();
     CHECK(!extract_assets_from(zeros, sizeof zeros, ROOT "/assets/", false, error, sizeof error));
@@ -193,7 +193,7 @@ static void a_trailing_slash_is_the_same_folder(void)
 
 static void unwritable_parent_fails_cleanly(void)
 {
-    static const uint8_t zeros[100];
+    static const uint8_t zeros[100] = {0};
 
     fresh_root();
     write_file(ROOT "/afile", "a file");
