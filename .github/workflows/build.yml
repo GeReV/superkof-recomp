@@ -1,0 +1,118 @@
+# Builds the game for Linux, Windows, macOS and DOS, runs the tests that need no game files, and keeps the programs
+# as artifacts of the run. No game file is used or packed: players add their own MONKEY.RSC.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  native:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-24.04
+            artifact: superkof-linux-x64
+            cmake_flags: ""
+          - name: Windows
+            os: windows-2022
+            artifact: superkof-windows-x64
+            # The C runtime linked in, so the programs need no Visual C++ redistributable.
+            cmake_flags: -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          - name: macOS
+            os: macos-15
+            artifact: superkof-macos-universal
+            cmake_flags: '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0'
+    steps:
+      - uses: actions/checkout@v7
+
+      # For the asset loader tests and the Python tool tests; CMake finds it through Python3_ROOT_DIR.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # SDL is built from source: these give it its X11, Wayland, audio and input backends.
+      - name: Install SDL's build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libdbus-1-dev libudev-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev \
+            libdrm-dev libgbm-dev
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_flags }}
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Test the tools
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install pytest
+          python -m pytest tests/tools -q -p no:cacheprovider
+
+      # tar keeps the programs executable, which an artifact's zip would not.
+      - name: Package
+        run: |
+          mkdir -p dist/superkof
+          cp README.md LICENSE dist/superkof/
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp build/Release/superkof.exe build/Release/superkof_view.exe dist/superkof/
+          else
+            cp build/superkof build/superkof_view dist/superkof/
+            tar -C dist -czf dist/${{ matrix.artifact }}.tar.gz superkof
+            rm -rf dist/superkof
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/
+          if-no-files-found: error
+
+  dos:
+    name: DOS
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # The current Open Watcom 2 snapshot, with the 64-bit Linux tools (binl64) as used locally. Sets WATCOM, which
+      # the Makefile reads.
+      - uses: open-watcom/setup-watcom@v1
+        with:
+          version: "2.0-64"
+
+      - name: Build
+        run: make dos-dist
+
+      - name: Package
+        run: cp README.md LICENSE build/superkof-dos/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: superkof-dos
+          path: build/superkof-dos/
+          if-no-files-found: error
