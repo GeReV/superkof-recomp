@@ -9,7 +9,13 @@
 
 #define MANIFEST_NAME "manifest.jsn"
 
-enum { MANIFEST_VERSION = 1, MAX_PATH_TEXT = 512, MAX_FIELD_TEXT = 80, MAX_COORDINATE = 16384, MAX_DRAW_OFFSET = 320 };
+enum {
+    MANIFEST_VERSION = 1,
+    MAX_PATH_TEXT = 512,
+    MAX_FIELD_TEXT = 80,
+    MAX_COORDINATE = 16384,
+    MAX_DRAW_OFFSET = 320
+};
 
 typedef struct loader {
     assets_t *assets;
@@ -97,8 +103,8 @@ static bool load_image(loader_t *loader, const char *file, const image_t **resul
 
 /* ---- manifest fields: "field" is the full name for messages, such as sprites[0].frames[0].w ---- */
 
-static bool get_int(loader_t *loader, const cJSON *object, const char *parent, const char *name, int min,
-                    int max, int *value)
+static bool
+get_int(loader_t *loader, const cJSON *object, const char *parent, const char *name, int min, int max, int *value)
 {
     const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, name);
     char field[MAX_FIELD_TEXT], problem[MAX_FIELD_TEXT];
@@ -130,8 +136,14 @@ static const char *get_sheet_name(loader_t *loader, const cJSON *object, const c
     return get_file_name(loader, cJSON_GetObjectItemCaseSensitive(object, "file"), field);
 }
 
-static bool get_list(loader_t *loader, const cJSON *object, const char *parent, const char *name, int min,
-                     int max, const cJSON **list, int *count)
+static bool get_list(loader_t *loader,
+                     const cJSON *object,
+                     const char *parent,
+                     const char *name,
+                     int min,
+                     int max,
+                     const cJSON **list,
+                     int *count)
 {
     char field[MAX_FIELD_TEXT], problem[MAX_FIELD_TEXT];
     snprintf(field, sizeof field, "%s%s%s", parent, parent[0] != '\0' ? "." : "", name);
@@ -165,8 +177,13 @@ static bool make_view(const image_t *sheet, int x, int y, int width, int height,
     return true;
 }
 
-static bool load_frame(loader_t *loader, const cJSON *json, const char *field, const char *file, int index,
-                       const image_t *sheet, sprite_frame_t *frame)
+static bool load_frame(loader_t *loader,
+                       const cJSON *json,
+                       const char *field,
+                       const char *file,
+                       int index,
+                       const image_t *sheet,
+                       sprite_frame_t *frame)
 {
     int x, y, width, height, dx, dy, cols, rows;
     if (!get_int(loader, json, field, "x", 0, MAX_COORDINATE, &x) ||
@@ -175,8 +192,7 @@ static bool load_frame(loader_t *loader, const cJSON *json, const char *field, c
         !get_int(loader, json, field, "h", 1, MAX_COORDINATE, &height) ||
         !get_int(loader, json, field, "dx", -MAX_DRAW_OFFSET, MAX_DRAW_OFFSET, &dx) ||
         !get_int(loader, json, field, "dy", -MAX_DRAW_OFFSET, MAX_DRAW_OFFSET, &dy) ||
-        !get_int(loader, json, field, "cols", 1, 40, &cols) ||
-        !get_int(loader, json, field, "rows", 1, 200, &rows)) {
+        !get_int(loader, json, field, "cols", 1, 40, &cols) || !get_int(loader, json, field, "rows", 1, 200, &rows)) {
         return false;
     }
     if (!make_view(sheet, x, y, width, height, &frame->view)) {
@@ -191,14 +207,19 @@ static bool load_frame(loader_t *loader, const cJSON *json, const char *field, c
 }
 
 /* A {file, frames} entry. "parent" is its name in messages. */
-static bool load_frames(loader_t *loader, const cJSON *json, const char *parent, int min, int max,
-                        sprite_frame_t *frames, int *count)
+static bool load_frames(loader_t *loader,
+                        const cJSON *json,
+                        const char *parent,
+                        int min,
+                        int max,
+                        sprite_frame_t *frames,
+                        int *count)
 {
     const char *file = get_sheet_name(loader, json, parent);
     const cJSON *list, *item;
     const image_t *sheet;
-    if (file == NULL ||
-        !get_list(loader, json, parent, "frames", min, max, &list, count) || !load_image(loader, file, &sheet)) {
+    if (file == NULL || !get_list(loader, json, parent, "frames", min, max, &list, count) ||
+        !load_image(loader, file, &sheet)) {
         return false;
     }
 
@@ -235,8 +256,13 @@ static bool load_sprites(loader_t *loader, const cJSON *root)
     return true;
 }
 
-static bool load_tile(loader_t *loader, const cJSON *json, const char *parent, const char *file, int index,
-                      const image_t *sheet, tile_t *tile)
+static bool load_tile(loader_t *loader,
+                      const cJSON *json,
+                      const char *parent,
+                      const char *file,
+                      int index,
+                      const image_t *sheet,
+                      tile_t *tile)
 {
     char field[MAX_FIELD_TEXT];
     const cJSON *list, *item;
@@ -282,8 +308,7 @@ static bool load_tile_sets(loader_t *loader, const cJSON *root)
         int index = 0;
         snprintf(field, sizeof field, "tile_sets[%d]", set_index);
         const char *file = get_sheet_name(loader, set_json, field);
-        if (file == NULL ||
-            !get_list(loader, set_json, field, "tiles", 1, MAX_TILES, &tiles, &set->tile_count) ||
+        if (file == NULL || !get_list(loader, set_json, field, "tiles", 1, MAX_TILES, &tiles, &set->tile_count) ||
             !load_image(loader, file, &sheet)) {
             return false;
         }
@@ -312,8 +337,8 @@ static bool load_pictures(loader_t *loader, const cJSON *root)
             return false;
         }
         if (image->width != PICTURE_W || image->height != PICTURE_H) {
-            return fail(loader, "%s/%s: must be %dx%d pixels, not %dx%d", loader->directory, file, PICTURE_W,
-                        PICTURE_H, image->width, image->height);
+            return fail(loader, "%s/%s: must be %dx%d pixels, not %dx%d", loader->directory, file, PICTURE_W, PICTURE_H,
+                        image->width, image->height);
         }
         make_view(image, 0, 0, PICTURE_W, PICTURE_H, &loader->assets->pictures[i]);
     }
@@ -443,12 +468,11 @@ static bool load_all(loader_t *loader, const cJSON *root, const uint8_t *level_t
     int version, count;
     return get_int(loader, root, "", "version", MANIFEST_VERSION, MANIFEST_VERSION, &version) &&
            load_sprites(loader, root) &&
-           load_frames(loader, cJSON_GetObjectItemCaseSensitive(root, "projectiles"), "projectiles",
-                       PROJECTILE_COUNT, PROJECTILE_COUNT, assets->projectiles, &count) &&
-           load_frames(loader, cJSON_GetObjectItemCaseSensitive(root, "digits"), "digits", DIGIT_COUNT,
-                       DIGIT_COUNT, assets->digits, &count) &&
-           load_tile_sets(loader, root) && load_pictures(loader, root) &&
-           load_levels(loader, root, level_tile_set);
+           load_frames(loader, cJSON_GetObjectItemCaseSensitive(root, "projectiles"), "projectiles", PROJECTILE_COUNT,
+                       PROJECTILE_COUNT, assets->projectiles, &count) &&
+           load_frames(loader, cJSON_GetObjectItemCaseSensitive(root, "digits"), "digits", DIGIT_COUNT, DIGIT_COUNT,
+                       assets->digits, &count) &&
+           load_tile_sets(loader, root) && load_pictures(loader, root) && load_levels(loader, root, level_tile_set);
 }
 
 static cJSON *load_manifest(loader_t *loader)
@@ -459,8 +483,7 @@ static cJSON *load_manifest(loader_t *loader)
     }
     char *text = read_text(path);
     if (text == NULL) {
-        fail(loader, "%s: not found. superkof --extract creates the assets folder from your MONKEY.RSC.",
-             path);
+        fail(loader, "%s: not found. superkof --extract creates the assets folder from your MONKEY.RSC.", path);
         return NULL;
     }
 
@@ -479,8 +502,7 @@ static cJSON *load_manifest(loader_t *loader)
     return root;
 }
 
-assets_t *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_COUNT], char *error,
-                           size_t error_size)
+assets_t *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_COUNT], char *error, size_t error_size)
 {
     loader_t loader;
     loader.assets = NULL;

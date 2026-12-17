@@ -5,7 +5,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { SCORE_ENTRIES = 8, SCORE_NAME_LENGTH = 6, NO_RANK = SCORE_ENTRIES + 1 };
+enum {
+    SCORE_ENTRIES = 8,
+    SCORE_NAME_LENGTH = 6,
+    NO_RANK = SCORE_ENTRIES + 1
+};
 
 typedef struct score_entry {
     char name[SCORE_NAME_LENGTH + 1]; /* code page 862 */

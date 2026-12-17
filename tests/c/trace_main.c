@@ -21,7 +21,11 @@
 #include "game/wait.h"
 #include "host/headless/host_headless.h"
 
-enum { RECORD_SIZE = 531, PARALLAX_SLOTS = 5, WAIT_QUEUE_SIZE = 64 };
+enum {
+    RECORD_SIZE = 531,
+    PARALLAX_SLOTS = 5,
+    WAIT_QUEUE_SIZE = 64
+};
 
 typedef struct command {
     unsigned update;
@@ -202,10 +206,13 @@ static void finish(runner_t *runner)
 
 static void give_item(game_t *g, int item)
 {
+    /* clang-format off */
     static const struct {
         int item, col, row;
     } places[] = {{ITEM_RING, 0, 1}, {ITEM_FIREBALL, 0, 0}, {ITEM_BOOTS, 1, 0},
                   {ITEM_SCROLL, 2, 0}, {ITEM_KEY, 1, 1},    {ITEM_MONKEY, 2, 1}};
+
+    /* clang-format on */
     for (size_t i = 0; i < sizeof places / sizeof places[0]; i++) {
         if (places[i].item == item) {
             hud_add_item(g, (item_t)item, places[i].col, places[i].row);
@@ -359,8 +366,8 @@ static void check_ahead(runner_t *runner, const game_t *g, game_place_t place)
     for (int y = PLAYFIELD_Y; y < PLAYFIELD_Y + PLAYFIELD_H; y++) {
         int at = y * SCREEN_W + PLAYFIELD_X;
         if (memcmp(runner->seen + at, shown + at, PLAYFIELD_W) != 0) {
-            fprintf(stderr, "trace_main: update %u: looking ahead showed something else in row %d\n",
-                    runner->update, y);
+            fprintf(stderr, "trace_main: update %u: looking ahead showed something else in row %d\n", runner->update,
+                    y);
             exit(5);
         }
     }
@@ -374,7 +381,6 @@ static void check_slide(runner_t *runner, game_t *g)
     const uint8_t *picture = shown;
     static slide_t slide;
     static renderer_t renderer; /* a copy: the game may show its composed page again */
-
 
     runner->room_updates++;
     if (scene_count(&g->scenes) == 0) {

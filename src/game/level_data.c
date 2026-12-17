@@ -1,5 +1,6 @@
 #include "game/level_data.h"
 
+/* clang-format off */
 const uint8_t level_tile_set[LEVEL_COUNT] = {3, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 5, 5, 5, 5};
 
 const uint8_t level_spawn_rate[LEVEL_COUNT] = {NO_SPAWNS, 30, 19, 18,        17, 16, 15, NO_SPAWNS, 15, 15,
@@ -175,3 +176,4 @@ const uint8_t sprite_frame_counts[SPRITE_COUNT] = {6, 13, 8, 8, 2, 1, 3,  8, 4, 
                                                    5, 8,  4, 8, 4, 6, 1,  7, 8, 4, 4, 13, 8, 8};
 
 const uint8_t tile_counts[TILE_SET_COUNT] = {47, 44, 19, 85, 37, 51};
+/* clang-format on */

@@ -8,6 +8,8 @@ static void test_typing_keys(void)
         int first;
         const char *keys;
     } rows[] = {{2, "1234567890-="}, {16, "qwertyuiop[]"}, {30, "asdfghjkl;'`"}, {43, "\\zxcvbnm,./"}};
+
+    /* clang-format off */
     static const struct {
         char key;
         SDL_Scancode code;
@@ -17,6 +19,8 @@ static void test_typing_keys(void)
         {'`', SDL_SCANCODE_GRAVE}, {'\\', SDL_SCANCODE_BACKSLASH}, {',', SDL_SCANCODE_COMMA},
         {'.', SDL_SCANCODE_PERIOD}, {'/', SDL_SCANCODE_SLASH}, {'0', SDL_SCANCODE_0},
     };
+
+    /* clang-format on */
     for (size_t row = 0; row < sizeof rows / sizeof rows[0]; row++) {
         for (int i = 0; rows[row].keys[i] != '\0'; i++) {
             char key = rows[row].keys[i];

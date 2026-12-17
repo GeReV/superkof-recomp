@@ -10,10 +10,16 @@
 #include "game/game.h"
 
 /* Durations the original took from the speed of the computer, or gave to Delay. */
-enum { SCROLL_IN_STEP_MS = 15, DOOR_STEP_MS = 200 };
+enum {
+    SCROLL_IN_STEP_MS = 15,
+    DOOR_STEP_MS = 200
+};
 
 /* Keyboard repeat, as a PC/AT does it. */
-enum { REPEAT_DELAY_MS = 500, REPEAT_INTERVAL_MS = 91 };
+enum {
+    REPEAT_DELAY_MS = 500,
+    REPEAT_INTERVAL_MS = 91
+};
 
 /* Waits until two ticks of the 18.2 Hz clock have passed since the last update. True means: leave the room. */
 bool wait_update(game_t *g, game_place_t place);

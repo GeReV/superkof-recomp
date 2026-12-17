@@ -7,7 +7,10 @@
 #include "game/setup.h"
 
 /* aux 255 makes a death play at half speed. */
-enum { SLOW_DEATH = 255, MAIN_BOSS = 2 };
+enum {
+    SLOW_DEATH = 255,
+    MAIN_BOSS = 2
+};
 
 /* The segments blow up one after the other. */
 static void light_fuses(game_t *g)
@@ -81,7 +84,12 @@ static void hover(object_t *object, int top, int bottom)
 
 void update_boss_l12(game_t *g, int index)
 {
-    enum { SPRITE_BOMBER = 10, SPRITE_ANGRY = 37, ANGRY_BELOW_HP = 7 };
+    enum {
+        SPRITE_BOMBER = 10,
+        SPRITE_ANGRY = 37,
+        ANGRY_BELOW_HP = 7
+    };
+
     object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
@@ -125,7 +133,10 @@ void update_boss_l12_rider(game_t *g, int index)
 
 static void throw_ball(game_t *g, const object_t *boss)
 {
-    enum { SPRITE_BALL = 8 };
+    enum {
+        SPRITE_BALL = 8
+    };
+
     object_t *ball = obj_spawn_in_play(g, boss->x, boss->y, 1, SPRITE_BALL, KIND_BOUNCING_BALL, 0);
 
     if (ball != NULL) {
@@ -183,7 +194,12 @@ static void choose_boss_l20_frame(game_t *g, object_t *object)
 
 void update_boss_l20(game_t *g, int index)
 {
-    enum { SPRITE_MISSILE = 30, UPDATES_TO_VICTORY = 20, FRAME_FIRE = 4 };
+    enum {
+        SPRITE_MISSILE = 30,
+        UPDATES_TO_VICTORY = 20,
+        FRAME_FIRE = 4
+    };
+
     object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
@@ -211,7 +227,10 @@ void update_boss_l20(game_t *g, int index)
 
 void update_homing_missile(game_t *g, int index)
 {
-    enum { END_OF_FLIGHT_X = 42 };
+    enum {
+        END_OF_FLIGHT_X = 42
+    };
+
     object_t *object = &g->objects[index];
     int player_y = g->objects[PLAYER].y;
 

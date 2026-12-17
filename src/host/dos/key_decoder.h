@@ -7,7 +7,10 @@
 
 #include "host/host.h"
 
-enum { KEY_RING_SIZE = 64, KEY_COUNT = 128 };
+enum {
+    KEY_RING_SIZE = 64,
+    KEY_COUNT = 128
+};
 
 /* All zero to begin with. */
 typedef struct key_decoder {

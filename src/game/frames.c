@@ -30,8 +30,7 @@ uint32_t game_new_id(game_t *g)
     return g->next_id++;
 }
 
-void game_draw_sprite(game_t *g, uint32_t id, const sprite_frame_t *frame, int x, int y, int offset_x,
-                      int offset_y)
+void game_draw_sprite(game_t *g, uint32_t id, const sprite_frame_t *frame, int x, int y, int offset_x, int offset_y)
 {
     scene_sprite_t sprite;
 

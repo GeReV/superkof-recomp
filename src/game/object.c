@@ -46,8 +46,7 @@ void obj_spawn(game_t *g, int x, int y, uint8_t frame, uint8_t sprite, object_ki
     object->id = game_new_id(g);
 }
 
-object_t *obj_spawn_in_play(game_t *g, int x, int y, uint8_t frame, uint8_t sprite, object_kind_t kind,
-                                 uint8_t hp)
+object_t *obj_spawn_in_play(game_t *g, int x, int y, uint8_t frame, uint8_t sprite, object_kind_t kind, uint8_t hp)
 {
     if (g->object_count >= SPAWN_LIMIT) {
         return NULL;

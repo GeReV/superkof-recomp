@@ -5,7 +5,11 @@
 
 #include <stdbool.h>
 
-typedef enum file_kind { FILE_KIND_NONE, FILE_KIND_FILE, FILE_KIND_DIRECTORY } file_kind_t;
+typedef enum file_kind {
+    FILE_KIND_NONE,
+    FILE_KIND_FILE,
+    FILE_KIND_DIRECTORY
+} file_kind_t;
 
 file_kind_t files_kind(const char *path);
 

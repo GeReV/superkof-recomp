@@ -16,7 +16,11 @@
 bool extract_assets(const char *rsc_path, const char *out_dir, bool force, char *error, size_t error_size);
 
 /* The same from bytes already read, without the sha256 check: for tests with small made-up files. */
-bool extract_assets_from(const uint8_t *rsc, size_t size, const char *out_dir, bool force, char *error,
+bool extract_assets_from(const uint8_t *rsc,
+                         size_t size,
+                         const char *out_dir,
+                         bool force,
+                         char *error,
                          size_t error_size);
 
 #endif

@@ -27,12 +27,25 @@ enum {
     MAX_LIVES = 6
 };
 
-enum { DEFAULT_FPS = 30, FASTER_FPS = 60, MIN_FPS = 10, MAX_FPS = 500 };
+enum {
+    DEFAULT_FPS = 30,
+    FASTER_FPS = 60,
+    MIN_FPS = 10,
+    MAX_FPS = 500
+};
 
 /* How the player came into the room, or left it. */
-typedef enum entry_mode { ENTER_FROM_RIGHT, ENTER_FROM_LEFT, ENTER_AT_POSITION, ENTER_AFTER_DEATH } entry_mode_t;
+typedef enum entry_mode {
+    ENTER_FROM_RIGHT,
+    ENTER_FROM_LEFT,
+    ENTER_AT_POSITION,
+    ENTER_AFTER_DEATH
+} entry_mode_t;
 
-typedef enum game_place { PLACE_ROOM, PLACE_TITLE } game_place_t;
+typedef enum game_place {
+    PLACE_ROOM,
+    PLACE_TITLE
+} game_place_t;
 
 typedef struct game game_t;
 
@@ -64,14 +77,21 @@ typedef struct motion {
     pacer_t pacer;
 } motion_t;
 
-typedef enum quick_key { QUICK_LEFT, QUICK_RIGHT, QUICK_UP, QUICK_KEY_COUNT } quick_key_t;
+typedef enum quick_key {
+    QUICK_LEFT,
+    QUICK_RIGHT,
+    QUICK_UP,
+    QUICK_KEY_COUNT
+} quick_key_t;
 
 /* In pixels of the level. */
 typedef struct quick_place {
     int32_t x, y, camera;
 } quick_place_t;
 
-enum { FOLLOWER_STEPS = 8 }; /* how many steps the follower is behind the player */
+enum {
+    FOLLOWER_STEPS = 8 /* how many steps the follower is behind the player */
+};
 
 /* Where the follower goes. */
 typedef struct follower_place {
@@ -212,8 +232,7 @@ uint32_t game_new_id(game_t *g);
 
 /* Draws a sprite in the room being played, at x, y moved by the offset, and records it for smooth motion: the position
  * slides from update to update, the offset does not. Units are columns and pixels, as everywhere. */
-void game_draw_sprite(game_t *g, uint32_t id, const sprite_frame_t *frame, int x, int y, int offset_x,
-                      int offset_y);
+void game_draw_sprite(game_t *g, uint32_t id, const sprite_frame_t *frame, int x, int y, int offset_x, int offset_y);
 
 /* Refuses art whose frame or tile counts differ from the original's, because animations time parts of the game. */
 bool game_check_assets(const assets_t *assets, char *error, size_t error_size);

@@ -1,5 +1,6 @@
 #include "host/sdl/scan_codes.h"
 
+/* clang-format off */
 static const uint8_t codes[SDL_SCANCODE_COUNT] = {
     [SDL_SCANCODE_ESCAPE] = 1,
     [SDL_SCANCODE_1] = 2, [SDL_SCANCODE_2] = 3, [SDL_SCANCODE_3] = 4, [SDL_SCANCODE_4] = 5, [SDL_SCANCODE_5] = 6,
@@ -29,6 +30,7 @@ static const uint8_t codes[SDL_SCANCODE_COUNT] = {
     [SDL_SCANCODE_KP_3] = 81, [SDL_SCANCODE_PAGEDOWN] = 81, [SDL_SCANCODE_KP_0] = 82, [SDL_SCANCODE_INSERT] = 82,
     [SDL_SCANCODE_KP_PERIOD] = 83, [SDL_SCANCODE_DELETE] = 83,
 };
+/* clang-format on */
 
 uint8_t scan_code_from_sdl(SDL_Scancode code)
 {

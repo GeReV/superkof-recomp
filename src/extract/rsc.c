@@ -4,12 +4,20 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { MAX_WIDTH_BYTES = 40, MAX_ROWS = 200, MAX_PLANE = MAX_WIDTH_BYTES * MAX_ROWS, ALL_ZEROS = 0, ALL_ONES = 255 };
+enum {
+    MAX_WIDTH_BYTES = 40,
+    MAX_ROWS = 200,
+    MAX_PLANE = MAX_WIDTH_BYTES * MAX_ROWS,
+    ALL_ZEROS = 0,
+    ALL_ONES = 255
+};
 
+/* clang-format off */
 static const uint8_t ega[16][3] = {{0, 0, 0},      {0, 0, 170},    {0, 170, 0},    {0, 170, 170},
                                    {170, 0, 0},    {170, 0, 170},  {170, 85, 0},   {170, 170, 170},
                                    {85, 85, 85},   {85, 85, 255},  {85, 255, 85},  {85, 255, 255},
                                    {255, 85, 85},  {255, 85, 255}, {255, 255, 85}, {255, 255, 255}};
+/* clang-format on */
 
 static uint8_t zeros[MAX_PLANE];
 static uint8_t ones[MAX_PLANE];
@@ -37,8 +45,7 @@ const uint8_t *rsc_take(rsc_t *rsc, size_t offset, size_t size, const char *what
     return rsc->data + offset;
 }
 
-bool rsc_planar(rsc_t *rsc, size_t offset, int width_bytes, int rows, const char *what,
-                planar_image_t *image)
+bool rsc_planar(rsc_t *rsc, size_t offset, int width_bytes, int rows, const char *what, planar_image_t *image)
 {
     size_t size = (size_t)width_bytes * (size_t)rows;
     const uint8_t *body = rsc_take(rsc, offset, size * 4, what);

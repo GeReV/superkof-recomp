@@ -4,7 +4,9 @@
 
 #include "game/game.h"
 
-enum { NOTICE_MS = 1500 };
+enum {
+    NOTICE_MS = 1500
+};
 
 /* Shows a text for NOTICE_MS instead of an older one. It may have the letters in notice.c, some digits and spaces. */
 void notice_show(game_t *g, const char *text);

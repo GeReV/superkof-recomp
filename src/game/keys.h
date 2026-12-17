@@ -5,7 +5,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { LAST_SCAN_CODE = 83, KEY_RING_SIZE = 16 };
+enum {
+    LAST_SCAN_CODE = 83,
+    KEY_RING_SIZE = 16
+};
 
 typedef struct keys {
     bool down[LAST_SCAN_CODE + 1]; /* by PC scan code; the game may clear entries itself */

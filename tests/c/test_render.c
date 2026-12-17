@@ -5,7 +5,9 @@
 #include "render/render.h"
 #include "tests/c/check.h"
 
-enum { T = COLOR_TRANSPARENT };
+enum {
+    T = COLOR_TRANSPARENT
+};
 
 static renderer_t r;
 
@@ -155,7 +157,8 @@ static void test_sprite_clips_to_playfield(void)
 
 static void test_sprite_fully_outside(void)
 {
-    static const int places[][2] = {{-100, 50}, {100, 50}, {10, -100}, {10, 300}, {-2, 50}, {24, 50}, {10, -16}, {10, 160}};
+    static const int places[][2] = {{-100, 50}, {100, 50}, {10, -100}, {10, 300},
+                                    {-2, 50},   {24, 50},  {10, -16},  {10, 160}};
     uint8_t pixels[16 * 16];
     sprite_frame_t frame = solid_frame(pixels, 16, 16, 4);
     start(0);

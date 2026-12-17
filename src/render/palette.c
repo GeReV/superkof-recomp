@@ -2,11 +2,13 @@
 
 #include <string.h>
 
+/* clang-format off */
 static const uint8_t ega_colors[EGA_COLOR_COUNT][3] = {
     {0, 0, 0},    {0, 0, 170},    {0, 170, 0},    {0, 170, 170},  {170, 0, 0},    {170, 0, 170},
     {170, 85, 0}, {170, 170, 170}, {85, 85, 85},  {85, 85, 255},  {85, 255, 85},  {85, 255, 255},
     {255, 85, 85}, {255, 85, 255}, {255, 255, 85}, {255, 255, 255},
 };
+/* clang-format on */
 
 void palette_init(palette_t *palette)
 {

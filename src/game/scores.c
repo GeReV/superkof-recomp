@@ -4,7 +4,10 @@
 #include <string.h>
 
 /* Each entry is a Pascal string[6] (a length byte and six characters) and a 32-bit little-endian score. */
-enum { ENTRY_BYTES = 1 + SCORE_NAME_LENGTH + 4, FILE_BYTES = SCORE_ENTRIES * ENTRY_BYTES };
+enum {
+    ENTRY_BYTES = 1 + SCORE_NAME_LENGTH + 4,
+    FILE_BYTES = SCORE_ENTRIES * ENTRY_BYTES
+};
 
 static void clear_table(score_entry_t table[SCORE_ENTRIES])
 {

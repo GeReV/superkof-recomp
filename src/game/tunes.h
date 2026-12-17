@@ -5,7 +5,12 @@
 #include "game/types.h"
 #include "host/host.h"
 
-typedef enum tune { TUNE_TITLE, TUNE_HIGH_SCORE, TUNE_VICTORY, TUNE_COUNT } tune_t;
+typedef enum tune {
+    TUNE_TITLE,
+    TUNE_HIGH_SCORE,
+    TUNE_VICTORY,
+    TUNE_COUNT
+} tune_t;
 
 typedef struct tune_note {
     uint8_t ticks; /* of the 18.2 Hz clock */

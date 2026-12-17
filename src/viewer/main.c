@@ -17,8 +17,20 @@
 #include "host/host.h"
 #include "render/render.h"
 
-enum { KEY_ESCAPE = 1, KEY_UP = 72, KEY_LEFT = 75, KEY_RIGHT = 77, KEY_DOWN = 80 };
-enum { FRAME_MS = 110, SCROLL_MS = 40, POLL_MS = 5, MAX_TEXT = 512 };
+enum {
+    KEY_ESCAPE = 1,
+    KEY_UP = 72,
+    KEY_LEFT = 75,
+    KEY_RIGHT = 77,
+    KEY_DOWN = 80
+};
+
+enum {
+    FRAME_MS = 110,
+    SCROLL_MS = 40,
+    POLL_MS = 5,
+    MAX_TEXT = 512
+};
 
 typedef struct view {
     int level;         /* 0-based */

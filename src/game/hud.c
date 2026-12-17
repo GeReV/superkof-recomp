@@ -3,7 +3,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-enum { COLOR_BLACK = 0, COLOR_PANEL = 7, COLOR_SHADOW = 8 };
+enum {
+    COLOR_BLACK = 0,
+    COLOR_PANEL = 7,
+    COLOR_SHADOW = 8
+};
 
 enum {
     SPRITE_PLAYER = 1,
@@ -132,7 +136,10 @@ void hud_erase_item_on_page(game_t *g, int col, int row, uint8_t page)
     }
 }
 
-enum { LIVES_Y = 156, LIFE_ROWS = 19 };
+enum {
+    LIVES_Y = 156,
+    LIFE_ROWS = 19
+};
 
 /* hud_SetLives, EMONKEY 1000:35c3. Shows the spare lives: one less than there are. */
 void hud_set_lives(game_t *g, uint8_t lives)

@@ -8,7 +8,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-enum { MAX_STEPS = 400, TICK_VECTOR = 0x1C, IS_BYTE = 0x8000 };
+enum {
+    MAX_STEPS = 400,
+    TICK_VECTOR = 0x1C,
+    IS_BYTE = 0x8000
+};
 
 static unsigned steps[MAX_STEPS];
 static unsigned count, at, left;

@@ -40,6 +40,7 @@ static void test_tunes(void)
 
 static void test_effects(void)
 {
+    /* clang-format off */
     static const struct {
         sound_effect_t effect;
         int divisor, step, steps;
@@ -47,6 +48,8 @@ static void test_effects(void)
         {SOUND_SHOT, 3000, -2, 1001},  {SOUND_LAND, 10000, -1, 1001}, {SOUND_HIT, 9000, 4, 1001},
         {SOUND_STOMP, 9000, 2, 2001},  {SOUND_DYING, 10, 100, 100},   {SOUND_LOCKED, 1000, 20, 51}
     };
+
+    /* clang-format on */
 
     for (int i = 0; i < 6; i++) {
         CHECK(effect_tones(sweeps[i].effect, 35, tones) == 1);

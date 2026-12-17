@@ -3,15 +3,16 @@
 #include <assert.h>
 #include <string.h>
 
-enum { SCROLL_IN_ROWS = PLAYFIELD_H / SCROLL_IN_STEPS };
+enum {
+    SCROLL_IN_ROWS = PLAYFIELD_H / SCROLL_IN_STEPS
+};
 
 typedef struct rect {
     int left, top, right, bottom; /* right and bottom are just outside */
 } rect_t;
 
 static const rect_t screen_rect = {0, 0, SCREEN_W, SCREEN_H};
-static const rect_t playfield_rect = {PLAYFIELD_X, PLAYFIELD_Y, PLAYFIELD_X + PLAYFIELD_W,
-                                           PLAYFIELD_Y + PLAYFIELD_H};
+static const rect_t playfield_rect = {PLAYFIELD_X, PLAYFIELD_Y, PLAYFIELD_X + PLAYFIELD_W, PLAYFIELD_Y + PLAYFIELD_H};
 
 static uint8_t *page_at(renderer_t *r, int page, int x, int y)
 {
@@ -29,8 +30,7 @@ static rect_t clip(int x, int y, int width, int height, const rect_t *limit)
 }
 
 /* The one routine that copies image pixels; x, y are screen pixels and may lie outside the limit. */
-static void blit(renderer_t *r, int x, int y, const image_view_t *view, draw_mode_t mode,
-                 const rect_t *limit)
+static void blit(renderer_t *r, int x, int y, const image_view_t *view, draw_mode_t mode, const rect_t *limit)
 {
     rect_t area = clip(x, y, view->width, view->height, limit);
     for (int row = area.top; row < area.bottom; row++) {
@@ -112,7 +112,10 @@ void render_sprite(renderer_t *r, const sprite_frame_t *frame, int x, int y, int
     render_sprite_at(r, frame, (x - scroll_x) * COLUMN_W, y);
 }
 
-void render_playfield_at(renderer_t *r, const tile_set_t *set, const level_map_t *map, int scroll_x,
+void render_playfield_at(renderer_t *r,
+                         const tile_set_t *set,
+                         const level_map_t *map,
+                         int scroll_x,
                          unsigned frame_counter)
 {
     assert(scroll_x >= 0 && scroll_x <= (map->width - MIN_MAP_COLS) * TILE_SIZE);
@@ -130,7 +133,10 @@ void render_playfield_at(renderer_t *r, const tile_set_t *set, const level_map_t
 
 /* map_DrawPlayfield, EMONKEY 1000:133f. The original draws the half tiles at an odd scroll's edges with routines of
  * their own; here the playfield's clipping does it. */
-void render_playfield(renderer_t *r, const tile_set_t *set, const level_map_t *map, int scroll_x,
+void render_playfield(renderer_t *r,
+                      const tile_set_t *set,
+                      const level_map_t *map,
+                      int scroll_x,
                       unsigned frame_counter)
 {
     render_playfield_at(r, set, map, scroll_x * COLUMN_W, frame_counter);

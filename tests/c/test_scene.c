@@ -1,7 +1,12 @@
 #include "render/scene.h"
 #include "tests/c/check.h"
 
-enum { SPRITE_COLOR = 100, OTHER_COLOR = 101, HALF = SLIDE_END / 2, Y = 40 };
+enum {
+    SPRITE_COLOR = 100,
+    OTHER_COLOR = 101,
+    HALF = SLIDE_END / 2,
+    Y = 40
+};
 
 static renderer_t renderer;
 static scene_recorder_t recorder;

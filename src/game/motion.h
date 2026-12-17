@@ -7,7 +7,9 @@
 
 #include "game/game.h"
 
-enum { UPDATE_MS = 110 /* two ticks */ };
+enum {
+    UPDATE_MS = 110 /* two ticks */
+};
 
 /* Is smooth motion switched on, and not overruled by the original mode? */
 bool motion_is_smooth(const game_t *g);

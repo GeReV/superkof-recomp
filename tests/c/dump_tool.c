@@ -62,8 +62,7 @@ static int print_level(const assets_t *assets, int number, int scroll_x, int fra
         return 2;
     }
     render_init(&renderer);
-    render_playfield(&renderer, &assets->tile_sets[level_tile_set[number - 1]], map, scroll_x,
-                     (unsigned)frame_counter);
+    render_playfield(&renderer, &assets->tile_sets[level_tile_set[number - 1]], map, scroll_x, (unsigned)frame_counter);
 
     image_view_t view;
     view.pixels = render_shown_pixels(&renderer) + PLAYFIELD_Y * SCREEN_W + PLAYFIELD_X;

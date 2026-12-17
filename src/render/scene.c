@@ -4,7 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { RING_SIZE = 3 };
+enum {
+    RING_SIZE = 3
+};
 
 const scene_t *scene_finished(const scene_recorder_t *s, int updates_ago)
 {
@@ -17,7 +19,10 @@ void scene_reset(scene_recorder_t *s)
     s->finished = 0;
 }
 
-void scene_begin(scene_recorder_t *s, const tile_set_t *set, const level_map_t *map, int scroll_col,
+void scene_begin(scene_recorder_t *s,
+                 const tile_set_t *set,
+                 const level_map_t *map,
+                 int scroll_col,
                  unsigned frame_counter)
 {
     scene_t *scene = &s->scenes[s->recording];

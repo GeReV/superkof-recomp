@@ -159,8 +159,8 @@ void player_choose_frame(game_t *g, object_t *player, bool change_legs)
     if (player->frame == FRAME_JUMP_RIGHT || player->frame == FRAME_JUMP_LEFT) {
         sound_queue_effect(g, SOUND_LAND);
     }
-    uint8_t first = player->dx > 0 || (player->dx == 0 && player->frame <= FRAME_JUMP_RIGHT) ? FRAME_WALK_RIGHT
-                                                                                            : FRAME_WALK_LEFT;
+    uint8_t first =
+        player->dx > 0 || (player->dx == 0 && player->frame <= FRAME_JUMP_RIGHT) ? FRAME_WALK_RIGHT : FRAME_WALK_LEFT;
     bool walking = player->frame == first || player->frame == first + 1;
     if (player->dx == 0 || !walking) {
         player->frame = first;
@@ -233,7 +233,12 @@ static bool try_door(game_t *g, object_t *player)
 
 static void shoot(game_t *g, object_t *player)
 {
-    enum { IMAGE_RIGHT = 0, IMAGE_LEFT = 2, IMAGE_UP = 4 };
+    enum {
+        IMAGE_RIGHT = 0,
+        IMAGE_LEFT = 2,
+        IMAGE_UP = 4
+    };
+
     shot_t *shot = &g->shots[g->shot_count++];
     bool right = player->frame <= FRAME_JUMP_RIGHT;
 
@@ -270,7 +275,10 @@ static void drink_potion(game_t *g)
 
 static void take_item(game_t *g, object_t *item)
 {
-    enum { INVINCIBLE_UPDATES = 200, SUPER_JUMP_UPDATES = 255 };
+    enum {
+        INVINCIBLE_UPDATES = 200,
+        SUPER_JUMP_UPDATES = 255
+    };
 
     item->hp = 0;
     switch (item->frame) {

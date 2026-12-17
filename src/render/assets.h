@@ -25,9 +25,17 @@ enum {
     PICTURE_H = 160
 };
 
-typedef enum picture_id { PICTURE_HELP, PICTURE_MAP, PICTURE_TITLE, PICTURE_VICTORY, PICTURE_COUNT } picture_id_t;
+typedef enum picture_id {
+    PICTURE_HELP,
+    PICTURE_MAP,
+    PICTURE_TITLE,
+    PICTURE_VICTORY,
+    PICTURE_COUNT
+} picture_id_t;
 
-enum { ASSET_IMAGE_COUNT = SPRITE_COUNT + 2 + TILE_SET_COUNT + PICTURE_COUNT };
+enum {
+    ASSET_IMAGE_COUNT = SPRITE_COUNT + 2 + TILE_SET_COUNT + PICTURE_COUNT
+};
 
 typedef struct sprite_frame {
     image_view_t view;
@@ -69,8 +77,7 @@ typedef struct assets {
 
 /* level_tile_set gives each level's 0-based tile set, to check the maps' tile numbers.
  * Returns NULL on failure, with a message that names the file and the problem. */
-assets_t *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_COUNT], char *error,
-                           size_t error_size);
+assets_t *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_COUNT], char *error, size_t error_size);
 
 void assets_free(assets_t *assets);
 

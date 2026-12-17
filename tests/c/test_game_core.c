@@ -38,6 +38,7 @@ static void add_block(int left, int top, int right, int bottom, uint8_t coll_cla
 /* Random(1) to Random(200) from seed 12345, printed by a Turbo Pascal 6 program. */
 static void test_random(void)
 {
+    /* clang-format off */
     static const uint8_t expected[200] = {
         0, 1, 2, 1, 3, 1, 0, 5, 5, 7, 7, 0, 10, 3, 3, 5, 16, 15, 17, 2, 5, 15, 3, 5, 10, 17, 26, 21, 15,
         16, 12, 28, 0, 22, 9, 33, 35, 25, 7, 11, 13, 29, 36, 18, 14, 24, 36, 16, 24, 46, 23, 26, 29, 40,
@@ -49,6 +50,7 @@ static void test_random(void)
         148, 108, 12, 103, 149, 139, 51, 7, 119, 173, 157, 142, 3, 79, 21, 191, 162, 13, 63, 66, 186, 186,
         55, 185,
     };
+    /* clang-format on */
     uint32_t seed = 12345;
     for (int i = 0; i < 200; i++) {
         CHECK(random_below(&seed, (uint16_t)(i + 1)) == expected[i]);

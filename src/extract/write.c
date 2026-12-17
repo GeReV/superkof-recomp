@@ -34,6 +34,7 @@ enum {
     MAX_PATH_LENGTH = 512
 };
 
+/* clang-format off */
 static const size_t tile_sets_at[TILE_SET_COUNT + 1] = {0x108E4, 0x12CC3, 0x14D1C, 0x15CC3, 0x16B7E, 0x188C9,
                                                         PICTURES_AT};
 static const char *const picture_names[PICTURE_COUNT] = {"help", "map", "title", "victory"};
@@ -55,6 +56,8 @@ static const struct {
     int first;
     uint8_t select[4];
 } lobby_copies[2] = {{0x1D, {3, 2, 1, 4}}, {0x39, {1, 2, 1, 4}}};
+
+/* clang-format on */
 
 typedef struct frames {
     int count;
@@ -170,8 +173,7 @@ static cJSON *write_strip(writer_t *w, const char *file, const planar_image_t *i
 
 /* read_sprites of the former tools/extract_assets: the projectiles, then the stored sprites and their recoloured
  * copies. */
-static bool read_sprites(rsc_t *rsc, planar_image_t projectiles[PROJECTILE_COUNT],
-                         frames_t sprites[SPRITE_COUNT])
+static bool read_sprites(rsc_t *rsc, planar_image_t projectiles[PROJECTILE_COUNT], frames_t sprites[SPRITE_COUNT])
 {
     char what[64];
     size_t at = PROJECTILES_AT;
@@ -326,7 +328,12 @@ static cJSON *write_tile_set(writer_t *w, int index)
 
 static bool write_picture(writer_t *w, int k, cJSON *pictures)
 {
-    enum { WIDTH_BYTES = 24, ROWS = 160, WIDTH = WIDTH_BYTES * 8 };
+    enum {
+        WIDTH_BYTES = 24,
+        ROWS = 160,
+        WIDTH = WIDTH_BYTES * 8
+    };
+
     planar_image_t image;
     char file[32];
 

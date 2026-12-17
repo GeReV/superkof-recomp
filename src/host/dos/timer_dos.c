@@ -28,9 +28,11 @@ enum {
     SWEEP_INTERVAL = 298    /* 4000: enough for sweeps to sound right */
 };
 
-typedef void (__interrupt __far *interrupt_handler)(void);
+/* clang-format off */
+typedef void (__interrupt __far *interrupt_handler_t)(void);
+/* clang-format on */
 
-static interrupt_handler bios_handler;
+static interrupt_handler_t bios_handler;
 static bool started;
 
 /* All of this belongs to the interrupt; others touch it only with interrupts off. */

@@ -18,7 +18,10 @@
 
 #include "host/host.h"
 
-enum { W = 320, H = 200 };
+enum {
+    W = 320,
+    H = 200
+};
 
 /* The BIOS's keyboard buffer: offsets of its first key, and behind its last. */
 static volatile uint16_t *const typed_first = (volatile uint16_t *)0x41A;
@@ -167,8 +170,8 @@ static bool speaker_is_on(void)
 
 static void test_speaker(void)
 {
-    const host_tone_t tones[] = {{3000, 0, 1, HOST_SOUND_CLOCKS / 2}, {0, 0, 1, HOST_SOUND_CLOCKS / 10},
-                                      {7000, 0, 1, HOST_SOUND_CLOCKS / 2}};
+    const host_tone_t tones[] = {
+        {3000, 0, 1, HOST_SOUND_CLOCKS / 2}, {0, 0, 1, HOST_SOUND_CLOCKS / 10}, {7000, 0, 1, HOST_SOUND_CLOCKS / 2}};
 
     check(!speaker_is_on(), "silent at first");
     host_play_sound(tones, 3, false);
@@ -247,7 +250,8 @@ static int test_all(void)
     check_number(video_mode(), 3, 3, "video mode at the end");
     check(vector8 == *(volatile uint32_t *)0x20 && vector9 == *(volatile uint32_t *)0x24, "the vectors are back");
     check(strchr(host_program_directory(), ':') != NULL &&
-              host_program_directory()[strlen(host_program_directory()) - 1] == '\\', host_program_directory());
+              host_program_directory()[strlen(host_program_directory()) - 1] == '\\',
+          host_program_directory());
     check(host_init("test", error, sizeof error), "starts again");
     host_shutdown();
     printf("%s", results);

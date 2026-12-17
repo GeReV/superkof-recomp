@@ -1,6 +1,9 @@
 #include "game/pacer.h"
 
-enum { POLL_MS = 4, HURRY_SECONDS = 10 };
+enum {
+    POLL_MS = 4,
+    HURRY_SECONDS = 10
+};
 
 void pacer_start(pacer_t *p, unsigned fps, unsigned refresh, uint32_t now)
 {

@@ -89,7 +89,10 @@ static void take_life_if_dead(game_t *g)
 /* From the lobby until the last life is gone. */
 static void play_one_game(game_t *g)
 {
-    enum { SPRITE_PLAYER = 1, LAST_MAP_LEVEL = 16 };
+    enum {
+        SPRITE_PLAYER = 1,
+        LAST_MAP_LEVEL = 16
+    };
 
     g->level = 1;
     g->object_count = 0;

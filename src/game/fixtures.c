@@ -25,7 +25,10 @@ void update_patroller(game_t *g, int index)
 
 void update_bouncing_blob(game_t *g, int index)
 {
-    enum { PIT_Y = 165 };
+    enum {
+        PIT_Y = 165
+    };
+
     object_t *object = &g->objects[index];
 
     object->frame++;

@@ -61,5 +61,5 @@ make format-check   # fail if any file is not laid out
 make lint           # clang-tidy over what the native build compiles; reports only
 ```
 
-Hand-laid tables keep their layout between `// clang-format off` and `// clang-format on`. A warning that is wrong for
-one line gets `// NOLINT(check-name): reason` on that line.
+Hand-laid tables keep their layout between `/* clang-format off */` and `/* clang-format on */`. A warning that is wrong for
+one line gets `/* NOLINT(check-name): reason */` on that line.

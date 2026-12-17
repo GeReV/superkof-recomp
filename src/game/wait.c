@@ -9,7 +9,11 @@
 #include "game/sound.h"
 #include "host/host.h"
 
-enum { POLL_MS = 5, PRESENT_EVERY_MS = 50, TICKS_PER_UPDATE = 2 };
+enum {
+    POLL_MS = 5,
+    PRESENT_EVERY_MS = 50,
+    TICKS_PER_UPDATE = 2
+};
 
 /* The PC's clock interrupt: CLOCK_HZ / 65536 ticks a second. */
 #define CLOCK_HZ 1193182u

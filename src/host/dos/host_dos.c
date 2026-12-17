@@ -74,6 +74,7 @@ static void write_colors(const uint8_t rgb[256][3])
 }
 
 #pragma off(check_stack) /* called by DOS, on its stack */
+
 /* DOS would ask "Abort, Retry, Fail?", and wait for a key that only the game gets. */
 static int __far fail_at_once(unsigned device_error, unsigned error_code, unsigned __far *device)
 {
@@ -82,6 +83,7 @@ static int __far fail_at_once(unsigned device_error, unsigned error_code, unsign
     (void)device;
     return _HARDERR_FAIL;
 }
+
 #pragma on(check_stack)
 
 static void on_abort(int signal_number)

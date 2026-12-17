@@ -53,12 +53,33 @@ typedef enum item {
 } item_t;
 
 /* Places in the panel's item box: row * 3 + column. */
-typedef enum item_slot { SLOT_FIREBALL, SLOT_BOOTS, SLOT_SCROLL, SLOT_RING, SLOT_KEY, SLOT_MONKEY, ITEM_SLOT_COUNT } item_slot_t;
+typedef enum item_slot {
+    SLOT_FIREBALL,
+    SLOT_BOOTS,
+    SLOT_SCROLL,
+    SLOT_RING,
+    SLOT_KEY,
+    SLOT_MONKEY,
+    ITEM_SLOT_COUNT
+} item_slot_t;
 
 /* Door ids with a meaning of their own. All but the first two also index the warp table. */
-typedef enum door { DOOR_HIGH_SCORES = 3, DOOR_QUIT = 4, DOOR_NEEDS_KEY = 16, DOOR_NEEDS_MONKEY = 18 } door_t;
+typedef enum door {
+    DOOR_HIGH_SCORES = 3,
+    DOOR_QUIT = 4,
+    DOOR_NEEDS_KEY = 16,
+    DOOR_NEEDS_MONKEY = 18
+} door_t;
 
-typedef enum sound_effect { SOUND_SHOT, SOUND_LAND, SOUND_HIT, SOUND_STOMP, SOUND_DYING, SOUND_LOCKED, SOUND_EXTRA_LIFE } sound_effect_t;
+typedef enum sound_effect {
+    SOUND_SHOT,
+    SOUND_LAND,
+    SOUND_HIT,
+    SOUND_STOMP,
+    SOUND_DYING,
+    SOUND_LOCKED,
+    SOUND_EXTRA_LIFE
+} sound_effect_t;
 
 /* What a block does to whoever touches it. 1, 4 and 5 are also the tile attributes in the manifest. */
 typedef enum collision_class {

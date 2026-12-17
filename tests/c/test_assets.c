@@ -116,6 +116,7 @@ static void test_broken_sets(void)
         {"wide", "lev01.txt", "line 1"},
         {"level_empty", "lev01.txt", "line 1"},
     };
+
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         char error[512];
         assets_t *assets = load(cases[i].fixture, error, sizeof error);

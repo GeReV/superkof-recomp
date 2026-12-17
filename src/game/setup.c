@@ -7,7 +7,9 @@
 /* map_PatchLevel8AfterBoss, EMONKEY 1000:1321 */
 void map_patch_level_8_after_boss(game_t *g)
 {
-    enum { TILE_OPEN = 0x22 };
+    enum {
+        TILE_OPEN = 0x22
+    };
 
     g->map.tiles[16][6] = TILE_OPEN;
     g->map.tiles[16][7] = TILE_OPEN;
@@ -57,7 +59,10 @@ void lvl_setup_level(game_t *g)
     g->map = g->assets->levels[g->level - 1];
 
     if (g->level == 3) {
-        enum { SPRITE_CLOUD = 4 };
+        enum {
+            SPRITE_CLOUD = 4
+        };
+
         add_parallax_layer(g, 40, 20, SPRITE_CLOUD);
         add_parallax_layer(g, 45, 10, SPRITE_CLOUD);
         add_parallax_layer(g, 88, 20, SPRITE_CLOUD);

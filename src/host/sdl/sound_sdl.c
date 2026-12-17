@@ -5,7 +5,10 @@
 
 #include "host/speaker.h"
 
-enum { RATE = 48000, CHUNK_SAMPLES = 256 };
+enum {
+    RATE = 48000,
+    CHUNK_SAMPLES = 256
+};
 
 static SDL_AudioStream *stream;
 static bool tried; /* to open the device */

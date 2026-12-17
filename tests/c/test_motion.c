@@ -10,10 +10,25 @@
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
-enum { FLOOR_ROW = 7, PLAYER_Y = FLOOR_ROW * TILE_SIZE - 16, START_X = 4, SETTLED = 6 };
-enum { BELOW_SIGN = 40 * SCREEN_W /* the sign that F8 shows ends above */ };
-enum { STALE = 201 /* no art has this colour */ };
-enum { MAX_PICTURES = 4000, SPRITE_COMPANION = 32 };
+enum {
+    FLOOR_ROW = 7,
+    PLAYER_Y = FLOOR_ROW * TILE_SIZE - 16,
+    START_X = 4,
+    SETTLED = 6
+};
+
+enum {
+    BELOW_SIGN = 40 * SCREEN_W /* the sign that F8 shows ends above */
+};
+
+enum {
+    STALE = 201 /* no art has this colour */
+};
+
+enum {
+    MAX_PICTURES = 4000,
+    SPRITE_COMPANION = 32
+};
 
 typedef struct picture {
     uint32_t time;

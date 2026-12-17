@@ -20,7 +20,10 @@ static void check_digest(const char *input, size_t size, const char *expected)
 
 int main(void)
 {
-    enum { MILLION = 1000000 };
+    enum {
+        MILLION = 1000000
+    };
+
     char *many = malloc(MILLION);
 
     check_digest("", 0, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");

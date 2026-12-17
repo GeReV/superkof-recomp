@@ -2,7 +2,12 @@
 
 #include "game/level_data.h"
 
-enum { FIRST_LETTER = 0x80, LAST_LETTER = 0x9A, FIRST_LETTER_TILE = 2, SPACE_TILE = 0 };
+enum {
+    FIRST_LETTER = 0x80,
+    LAST_LETTER = 0x9A,
+    FIRST_LETTER_TILE = 2,
+    SPACE_TILE = 0
+};
 
 static const image_view_t *glyph(const game_t *g, int font_set, uint8_t c)
 {

@@ -3,6 +3,7 @@
 #include <assert.h>
 
 /* snd_TuneTitle, EMONKEY 1a0e:0196 */
+/* clang-format off */
 static const tune_note_t title_notes[] = {
     {3, 2838}, {3, 2838}, {3, 2838}, {3, 2838}, {3, 2529}, {3, 2838}, {3, 3375}, {3, 3375}, {3, 3789}, {3, 4253},
     {3, 3789}, {3, 4253}, {3, 3375}, {3, 4253}, {3, 5057}, {3, 5057}, {3, 4253}, {3, 4253}, {3, 4253}, {3, 3375},
@@ -41,6 +42,8 @@ static const struct {
     {high_score_notes, sizeof high_score_notes / sizeof high_score_notes[0]},
     {victory_notes, sizeof victory_notes / sizeof victory_notes[0]}
 };
+
+/* clang-format on */
 
 int tune_note_count(tune_t tune)
 {
@@ -88,7 +91,9 @@ static host_tone_t sweep(int first, int last, int step, unsigned step_clocks)
 /* evt_PlaySoundEffect, EMONKEY 1000:1542 */
 int effect_tones(sound_effect_t effect, unsigned step_clocks, host_tone_t tones[EFFECT_MAX_TONES])
 {
-    enum { BEEP_CLOCKS = HOST_SOUND_CLOCKS / 10 };
+    enum {
+        BEEP_CLOCKS = HOST_SOUND_CLOCKS / 10
+    };
 
     switch (effect) {
     case SOUND_SHOT:

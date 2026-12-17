@@ -7,7 +7,12 @@
 #include "game/level_data.h"
 #include "render/assets.h"
 
-enum { FAKE_SPRITE_COLOR = 4, FAKE_DIGIT_COLOR = 100, FAKE_TILE_COLOR = 120, FAKE_PICTURE_COLOR = 12 };
+enum {
+    FAKE_SPRITE_COLOR = 4,
+    FAKE_DIGIT_COLOR = 100,
+    FAKE_TILE_COLOR = 120,
+    FAKE_PICTURE_COLOR = 12
+};
 
 static assets_t fake;
 

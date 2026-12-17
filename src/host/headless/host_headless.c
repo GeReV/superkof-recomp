@@ -5,7 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { MAX_EVENTS = 256 };
+enum {
+    MAX_EVENTS = 256
+};
 
 typedef struct timed_event {
     host_event_t event;

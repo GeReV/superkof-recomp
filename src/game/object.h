@@ -8,8 +8,7 @@
 void obj_spawn(game_t *g, int x, int y, uint8_t frame, uint8_t sprite, object_kind_t kind, uint8_t hp);
 
 /* The same during play, unless SPAWN_LIMIT objects exist already. Returns the new object or NULL. */
-object_t *obj_spawn_in_play(game_t *g, int x, int y, uint8_t frame, uint8_t sprite, object_kind_t kind,
-                                 uint8_t hp);
+object_t *obj_spawn_in_play(game_t *g, int x, int y, uint8_t frame, uint8_t sprite, object_kind_t kind, uint8_t hp);
 
 /* Starts an object's death, which plays its sprite from first_frame to the last. */
 void obj_start_dying(object_t *object, uint8_t first_frame);

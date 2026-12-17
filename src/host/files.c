@@ -20,7 +20,9 @@
 #include <unistd.h>
 #endif
 
-enum { MAX_PATH_LENGTH = 512 };
+enum {
+    MAX_PATH_LENGTH = 512
+};
 
 file_kind_t files_kind(const char *path)
 {
@@ -128,7 +130,12 @@ bool files_directory_is_empty(const char *path)
     return visit_names(path, stop_at_first, &first) && !first.found;
 }
 
-typedef enum entry_kind { ENTRY_GONE, ENTRY_FOLDER, ENTRY_OTHER, ENTRY_UNKNOWN } entry_kind_t;
+typedef enum entry_kind {
+    ENTRY_GONE,
+    ENTRY_FOLDER,
+    ENTRY_OTHER,
+    ENTRY_UNKNOWN
+} entry_kind_t;
 
 /* What is at path, without following a link: a link, or a Windows junction, is removed itself, never what it points
  * to. ENTRY_GONE only when the system says nothing is there. */

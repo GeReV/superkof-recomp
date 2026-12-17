@@ -12,9 +12,24 @@
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
-enum { MAX_REPORTS = 200, MAX_PRESSES = 16, SETTLED = 6 };
-enum { FLOOR_ROW = 7, BODY_ROWS = 19, PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS, START_X = 4 };
-enum { TITLE_TONES = 53, SCORES_TONES = 55, VICTORY_TONES = 62 };
+enum {
+    MAX_REPORTS = 200,
+    MAX_PRESSES = 16,
+    SETTLED = 6
+};
+
+enum {
+    FLOOR_ROW = 7,
+    BODY_ROWS = 19,
+    PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS,
+    START_X = 4
+};
+
+enum {
+    TITLE_TONES = 53,
+    SCORES_TONES = 55,
+    VICTORY_TONES = 62
+};
 
 typedef struct report {
     uint32_t time;
@@ -30,12 +45,14 @@ static report_t reports[MAX_REPORTS];
 static int report_count;
 static unsigned update, last_update;
 static int shown_y;
+
 static struct {
     unsigned update;
     uint32_t delay;
     host_event_type_t type;
     uint8_t key;
 } presses[MAX_PRESSES];
+
 static int press_count;
 
 static void note_sound(const host_tone_t *tones, int count, bool repeat)
@@ -157,8 +174,17 @@ static int heard(int divisor)
     return count;
 }
 
-enum { SHOT = 3000, LAND = 10000, STOMP = 9000, DYING = 10, LOCKED = 1000, JINGLE = 4000, TITLE = 2838, SCORES = 5677,
-       VICTORY = 6751 };
+enum {
+    SHOT = 3000,
+    LAND = 10000,
+    STOMP = 9000,
+    DYING = 10,
+    LOCKED = 1000,
+    JINGLE = 4000,
+    TITLE = 2838,
+    SCORES = 5677,
+    VICTORY = 6751
+};
 
 static void test_effects_in_a_row(void)
 {

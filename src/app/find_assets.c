@@ -9,7 +9,10 @@
 #include "host/files.h"
 #include "host/host.h"
 
-enum { MAX_PATH_LENGTH = 512, BASE_COUNT = 4 };
+enum {
+    MAX_PATH_LENGTH = 512,
+    BASE_COUNT = 4
+};
 
 static const char *const rsc_names[] = {"MONKEY.RSC", "monkey.rsc", "orig/MONKEY.RSC", "orig/monkey.rsc"};
 

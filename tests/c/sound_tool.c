@@ -13,11 +13,19 @@
 #include "game/tunes.h"
 #include "host/speaker.h"
 
-enum { RATE = 48000, HEADER_SIZE = 44, PAUSE_MS = 500, MAX_STEP_CLOCKS = 10000 };
+enum {
+    RATE = 48000,
+    HEADER_SIZE = 44,
+    PAUSE_MS = 500,
+    MAX_STEP_CLOCKS = 10000
+};
 
 static const char *const tune_names[TUNE_COUNT] = {"title", "scores", "victory"};
 static const char *const effect_names[] = {"shot", "land", "hit", "stomp", "dying", "locked", "life"};
-enum { EFFECT_COUNT = sizeof effect_names / sizeof effect_names[0] };
+
+enum {
+    EFFECT_COUNT = sizeof effect_names / sizeof effect_names[0]
+};
 
 static void put(FILE *file, uint32_t value, int bytes)
 {

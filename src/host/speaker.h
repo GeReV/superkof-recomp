@@ -4,7 +4,10 @@
 
 #include "host/host.h"
 
-enum { SPEAKER_VOLUME = 4000 /* of 32767; a square wave is loud */, SPEAKER_FADE_MS = 4 };
+enum {
+    SPEAKER_VOLUME = 4000 /* of 32767; a square wave is loud */,
+    SPEAKER_FADE_MS = 4
+};
 
 /* Zeroed, it is silent. Times are in units of 1 / (clocks a second * samples a second), which are exact for both. */
 typedef struct speaker {

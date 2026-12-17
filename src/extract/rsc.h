@@ -28,8 +28,7 @@ typedef struct rsc {
 const uint8_t *rsc_take(rsc_t *rsc, size_t offset, size_t size, const char *what);
 
 /* An image without a mask: 4 planes, one after the other, from offset. */
-bool rsc_planar(rsc_t *rsc, size_t offset, int width_bytes, int rows, const char *what,
-                planar_image_t *image);
+bool rsc_planar(rsc_t *rsc, size_t offset, int width_bytes, int rows, const char *what, planar_image_t *image);
 
 /* A {width, rows, mask, 4 planes} record; next is the offset after it. */
 bool rsc_masked(rsc_t *rsc, size_t offset, const char *what, planar_image_t *image, size_t *next);

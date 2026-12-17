@@ -8,7 +8,10 @@
 #define STBI_NO_HDR
 #include "third_party/stb/stb_image.h"
 
-enum { ALPHA_CLEAR = 0, ALPHA_SOLID = 255 };
+enum {
+    ALPHA_CLEAR = 0,
+    ALPHA_SOLID = 255
+};
 
 /* Converts RGBA pixels to colour numbers. Returns NULL on success, else what is wrong. */
 static const char *convert_pixels(uint8_t *out, const uint8_t *rgba, size_t count, palette_t *palette)

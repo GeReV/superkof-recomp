@@ -5,7 +5,12 @@
 #include "game/tunes.h"
 #include "host/dos/tone_player.h"
 
-enum { TICK = 65536, SLOW = 1193 /* 1000 times a second */, FAST = 298 /* 4000 */, MAX_HALVES = 400 };
+enum {
+    TICK = 65536,
+    SLOW = 1193 /* 1000 times a second */,
+    FAST = 298 /* 4000 */,
+    MAX_HALVES = 400
+};
 
 static tone_player_t player;
 
@@ -96,7 +101,7 @@ static void test_sweep(void)
 static void test_odd_lists(void)
 {
     const host_tone_t note = {3000, 0, 1, TICK}, other = {5000, 0, 1, TICK}, nothing = {3000, 0, 0, TICK},
-                           moment = {3000, 0, 1, 0};
+                      moment = {3000, 0, 1, 0};
     const host_tone_t empty[] = {nothing, moment}, mixed[] = {nothing, other, moment};
     tone_output_t o;
 
@@ -124,8 +129,8 @@ static void test_odd_lists(void)
 
 /* The chip: a new divisor counts from the end of the running half wave. Returns the length of the sound in clocks, and
  * the half waves. */
-static uint32_t listen(const host_tone_t *tones, int count, uint32_t every, uint32_t halves[MAX_HALVES],
-                       int *half_count)
+static uint32_t
+listen(const host_tone_t *tones, int count, uint32_t every, uint32_t halves[MAX_HALVES], int *half_count)
 {
     uint32_t now = 0, half_began = 0, half = 0, divisor = 0;
 

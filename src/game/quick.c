@@ -48,7 +48,10 @@ static int player_pixel_x(const game_t *g)
 
 static void set_player_pixel_x(game_t *g, int x)
 {
-    enum { POSITIVE = 64 * COLUMN_W }; /* C rounds towards 0, and this has to round down */
+    enum {
+        POSITIVE = 64 * COLUMN_W /* C rounds towards 0, and this has to round down */
+    };
+
     int column = (x + COLUMN_W / 2 + POSITIVE) / COLUMN_W - POSITIVE / COLUMN_W;
 
     g->objects[PLAYER].x = (int16_t)column;
@@ -200,8 +203,8 @@ static int move_y(game_t *g, int distance)
     }
     for (int i = 1; i <= g->block_count; i++) {
         const block_t *block = &g->blocks[i];
-        bool floor = block->coll_class == CLASS_SOLID || block->coll_class == CLASS_PLATFORM ||
-                     block->coll_class == CLASS_ENEMY;
+        bool floor =
+            block->coll_class == CLASS_SOLID || block->coll_class == CLASS_PLATFORM || block->coll_class == CLASS_ENEMY;
         if (!overlaps_sideways(block, x)) {
             continue;
         }

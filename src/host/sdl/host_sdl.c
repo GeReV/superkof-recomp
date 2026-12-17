@@ -6,7 +6,12 @@
 #include "host/sdl/scan_codes.h"
 #include "host/sdl/sound_sdl.h"
 
-enum { IMAGE_W = 320, IMAGE_H = 200, SHOWN_W = 320, SHOWN_H = 240 /* the original's pixels were taller than wide */ };
+enum {
+    IMAGE_W = 320,
+    IMAGE_H = 200,
+    SHOWN_W = 320,
+    SHOWN_H = 240 /* the original's pixels were taller than wide */
+};
 
 static SDL_Window *window;
 static SDL_Renderer *sdl_renderer;

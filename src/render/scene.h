@@ -9,7 +9,7 @@
 #include "render/render.h"
 
 enum {
-    SLIDE_END = 256,       /* progress runs from 0, where the slide starts, to this */
+    SLIDE_END = 256, /* progress runs from 0, where the slide starts, to this */
     MAX_SLIDE_PIXELS = 32, /* what moves further in one update has jumped; the fastest fall is 24 */
     MAX_SCENE_SPRITES = 48
 };
@@ -33,8 +33,8 @@ typedef struct scene {
 
 typedef struct scene_recorder {
     scene_t scenes[3]; /* the last two finished ones and the one being recorded */
-    uint8_t recording;      /* the current scene is the one before it, round the ring */
-    uint8_t finished;       /* 0 to 2 */
+    uint8_t recording; /* the current scene is the one before it, round the ring */
+    uint8_t finished; /* 0 to 2 */
 } scene_recorder_t;
 
 /* From wherever things are on the screen to a scene. */
@@ -48,7 +48,10 @@ typedef struct slide {
 void scene_reset(scene_recorder_t *s);
 
 /* Starts a scene, and drops one that was started but not ended. scroll_col is in columns. */
-void scene_begin(scene_recorder_t *s, const tile_set_t *set, const level_map_t *map, int scroll_col,
+void scene_begin(scene_recorder_t *s,
+                 const tile_set_t *set,
+                 const level_map_t *map,
+                 int scroll_col,
                  unsigned frame_counter);
 
 /* The same for a scene in front of a full-size picture, which does not scroll. */

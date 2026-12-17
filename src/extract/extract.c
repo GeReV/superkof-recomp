@@ -10,7 +10,9 @@
 #include "extract/write.h"
 #include "host/files.h"
 
-enum { MAX_PATH_LENGTH = 512 };
+enum {
+    MAX_PATH_LENGTH = 512
+};
 
 static const char manifest_name[] = "manifest.jsn";
 
@@ -145,7 +147,11 @@ static bool swap_in(const char *out, const char *fresh, const char *old, char *e
     return true;
 }
 
-bool extract_assets_from(const uint8_t *data, size_t size, const char *out_dir, bool force, char *error,
+bool extract_assets_from(const uint8_t *data,
+                         size_t size,
+                         const char *out_dir,
+                         bool force,
+                         char *error,
                          size_t error_size)
 {
     char out[MAX_PATH_LENGTH], fresh[MAX_PATH_LENGTH], old[MAX_PATH_LENGTH];

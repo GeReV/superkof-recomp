@@ -5,7 +5,10 @@
 #include "game/random.h"
 #include "game/sound.h"
 
-enum { MAX_FALL_SPEED = 14, SPRITE_DROPPED_BOMB = 20 };
+enum {
+    MAX_FALL_SPEED = 14,
+    SPRITE_DROPPED_BOMB = 20
+};
 
 static const object_t *player_of(const game_t *g)
 {
@@ -139,7 +142,7 @@ void update_fast_walker(game_t *g, int index)
 static int8_t bounce_speed(int8_t speed)
 {
     int tenths = speed * 9;
-    return (int8_t)-((tenths + (tenths < 0 ? -5 : 5)) / 10);
+    return (int8_t)(-((tenths + (tenths < 0 ? -5 : 5)) / 10));
 }
 
 static void roll_ball(game_t *g, object_t *object)
@@ -204,7 +207,10 @@ void update_hopper(game_t *g, int index)
 
 static void drop_bomb(game_t *g, object_t *object)
 {
-    enum { UPDATES_BEFORE_NEXT_BOMB = 10 };
+    enum {
+        UPDATES_BEFORE_NEXT_BOMB = 10
+    };
+
     bool right = object->frame == 1;
 
     object->frame = right ? 3 : 4;
@@ -329,7 +335,10 @@ void update_bouncing_flyer(game_t *g, int index)
 
 void update_ceiling_dropper(game_t *g, int index)
 {
-    enum { UPDATES_BEFORE_NEXT_DROP = 3 };
+    enum {
+        UPDATES_BEFORE_NEXT_DROP = 3
+    };
+
     object_t *object = &g->objects[index];
     int player_x = player_of(g)->x;
 

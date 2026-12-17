@@ -15,9 +15,11 @@ enum {
     END_OF_INTERRUPT = 0x20
 };
 
-typedef void (__interrupt __far *interrupt_handler)(void);
+/* clang-format off */
+typedef void (__interrupt __far *interrupt_handler_t)(void);
+/* clang-format on */
 
-static interrupt_handler bios_handler;
+static interrupt_handler_t bios_handler;
 static bool started;
 static key_decoder_t decoder;
 

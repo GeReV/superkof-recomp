@@ -8,7 +8,12 @@
 #include "game/text.h"
 #include "game/wait.h"
 
-enum { SPRITE_MAP_TRAIL = 31, COLOR_PAPER = 10, COLOR_CURSOR = 9, MAX_SHOWN_SCORE = 99999 };
+enum {
+    SPRITE_MAP_TRAIL = 31,
+    COLOR_PAPER = 10,
+    COLOR_CURSOR = 9,
+    MAX_SHOWN_SCORE = 99999
+};
 
 /* vid_ScrollInPlayfield, EMONKEY 1000:087b */
 void scr_scroll_in(game_t *g)
@@ -107,11 +112,13 @@ static void draw_name_entry_screen(game_t *g)
 /* kbd_ScanToAscii, EMONKEY 1a0e:04d4, with letters in upper case. 0 for keys without a character. */
 static char character_of_key(uint8_t scan_code)
 {
+    /* clang-format off */
     static const char characters[LAST_SCAN_CODE + 1] = {
         0,   27,  '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=',  8,   9,   'Q', 'W', 'E', 'R', 'T',
         'Y', 'U', 'I', 'O', 'P', '[', ']', 13,  0,   'A', 'S', 'D', 'F', 'G',  'H', 'J', 'K', 'L', ';', '\'', '`',
         0,   '\\', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/', 0,  0,    0,   ' ', 0,   0,   0,   0,   0,
         0,   0,   0,   0,   0,   0,   0,   0,   '7', '8', '9', '-', '4', '5',  '6', '+', '1', '2', '3', '0', '.'};
+    /* clang-format on */
     return characters[scan_code];
 }
 

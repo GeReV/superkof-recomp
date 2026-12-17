@@ -13,7 +13,11 @@
 #include "game/spawn.h"
 #include "game/wait.h"
 
-enum { SPRITE_PLAYER = 1, WINDOW_TILES = PLAYFIELD_COLS / 2, LOWEST_Y = 165 };
+enum {
+    SPRITE_PLAYER = 1,
+    WINDOW_TILES = PLAYFIELD_COLS / 2,
+    LOWEST_Y = 165
+};
 
 static void start_room(game_t *g)
 {
@@ -61,7 +65,9 @@ static bool leave_at_edge(game_t *g)
 /* The item's picture is erased on one page first, so it blinks until the time is up. */
 static void run_item_timers(game_t *g)
 {
-    enum { BLINK_UPDATES = 20 };
+    enum {
+        BLINK_UPDATES = 20
+    };
 
     if (g->invincible_timer > 0) {
         g->invincible_timer--;
@@ -107,7 +113,10 @@ static void scroll_to_player(game_t *g)
 
 static void draw_object(game_t *g, const object_t *object)
 {
-    enum { SPRITE_BOSS_L20 = 26 };
+    enum {
+        SPRITE_BOSS_L20 = 26
+    };
+
     const sprite_frame_t *frame = game_object_frame(g, object);
 
     if (object->kind == KIND_GROWING_FIXTURE) {
@@ -177,7 +186,10 @@ static void set_player_block(game_t *g)
 
 static void update_dying(game_t *g, int index)
 {
-    enum { SLOW_DEATH = 255 };
+    enum {
+        SLOW_DEATH = 255
+    };
+
     object_t *object = &g->objects[index];
 
     if (object->aux != SLOW_DEATH || g->frame_counter % 2 == 0) {
@@ -391,7 +403,9 @@ static bool run_end_countdown(game_t *g)
 
 static void show_new_score(game_t *g)
 {
-    enum { EXTRA_LIFE_EVERY = 10000 };
+    enum {
+        EXTRA_LIFE_EVERY = 10000
+    };
 
     if (!g->score_changed) {
         return;

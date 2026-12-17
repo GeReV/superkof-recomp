@@ -52,12 +52,18 @@ void render_picture(renderer_t *r, const image_view_t *view);
 void render_sprite(renderer_t *r, const sprite_frame_t *frame, int x, int y, int scroll_x);
 
 /* Draws the level's tiles. scroll_x is in columns, 0 to (map width - 12) * 2; tiles are two columns wide. */
-void render_playfield(renderer_t *r, const tile_set_t *set, const level_map_t *map, int scroll_x,
+void render_playfield(renderer_t *r,
+                      const tile_set_t *set,
+                      const level_map_t *map,
+                      int scroll_x,
                       unsigned frame_counter);
 
 /* The same two in pixels: x and y from the playfield's corner, scroll_x from the level's left end. */
 void render_sprite_at(renderer_t *r, const sprite_frame_t *frame, int x, int y);
-void render_playfield_at(renderer_t *r, const tile_set_t *set, const level_map_t *map, int scroll_x,
+void render_playfield_at(renderer_t *r,
+                         const tile_set_t *set,
+                         const level_map_t *map,
+                         int scroll_x,
                          unsigned frame_counter);
 
 /* One step (0 to SCROLL_IN_STEPS - 1) of sliding page 1's playfield down over page 0's, whatever pages are current. */

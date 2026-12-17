@@ -7,7 +7,12 @@
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
-enum { PLAYER_COLOR = 5, SPRITE_PLAYER = 1, FIRST_SCENE = 29 /* updates */, MAX_PICTURES = 2000 };
+enum {
+    PLAYER_COLOR = 5,
+    SPRITE_PLAYER = 1,
+    FIRST_SCENE = 29 /* updates */,
+    MAX_PICTURES = 2000
+};
 
 static game_t g;
 static unsigned update, last_update;

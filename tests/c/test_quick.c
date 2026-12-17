@@ -11,10 +11,29 @@
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
-enum { FLOOR_ROW = 7, BODY_COLS = 2, BODY_ROWS = 19, PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS };
-enum { START_X = 4, SETTLED = 6 };
-enum { MAX_PICTURES = 4000, SPRITE_COMPANION = 32, SPRITE_ITEM = 16 };
-enum { SPRITE_FOLLOWER = 0, FOLLOWER_COLOR = 5, FOLLOWER_LOWER = 3 };
+enum {
+    FLOOR_ROW = 7,
+    BODY_COLS = 2,
+    BODY_ROWS = 19,
+    PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS
+};
+
+enum {
+    START_X = 4,
+    SETTLED = 6
+};
+
+enum {
+    MAX_PICTURES = 4000,
+    SPRITE_COMPANION = 32,
+    SPRITE_ITEM = 16
+};
+
+enum {
+    SPRITE_FOLLOWER = 0,
+    FOLLOWER_COLOR = 5,
+    FOLLOWER_LOWER = 3
+};
 
 typedef struct picture {
     uint32_t time;
@@ -408,7 +427,9 @@ static void test_faster_pictures(void)
 
 static bool touches(int column, int beside, uint8_t coll_class)
 {
-    enum { THING_X = 8 };
+    enum {
+        THING_X = 8
+    };
 
     start(true);
     g.quick.running = true;
@@ -508,7 +529,13 @@ static void test_follower_after_switching(void)
     }
 }
 
-enum { PLATFORM_TILE = 2, LEDGE_TILES = 10, MAX_GAP = 8, MAX_UP = 3, FULL_JUMP = 36 };
+enum {
+    PLATFORM_TILE = 2,
+    LEDGE_TILES = 10,
+    MAX_GAP = 8,
+    MAX_UP = 3,
+    FULL_JUMP = 36
+};
 
 static int lowest_y; /* of the player, in steps as the rules see them */
 static int highest_y;
@@ -576,7 +603,10 @@ static void test_reach(void)
 
 static void test_platform_from_below(void)
 {
-    enum { PLATFORM_ROW = 5, ON_PLATFORM = PLATFORM_ROW * TILE_SIZE - BODY_ROWS };
+    enum {
+        PLATFORM_ROW = 5,
+        ON_PLATFORM = PLATFORM_ROW * TILE_SIZE - BODY_ROWS
+    };
 
     for (int quick = 0; quick < 2; quick++) {
         for (uint32_t delay = 0; delay <= 100; delay += 20) {
@@ -635,7 +665,10 @@ static void test_landing_on_an_edge(void)
 
 static void test_low_ceiling(void)
 {
-    enum { CEILING_ROW = 4, UNDER_CEILING = (CEILING_ROW + 1) * TILE_SIZE };
+    enum {
+        CEILING_ROW = 4,
+        UNDER_CEILING = (CEILING_ROW + 1) * TILE_SIZE
+    };
 
     for (int quick = 0; quick < 2; quick++) {
         start(quick != 0);
@@ -650,7 +683,12 @@ static void test_low_ceiling(void)
     }
 }
 
-enum { BLOCK_X = 8, BLOCK_Y = FLOOR_ROW * TILE_SIZE - 16, BLOCK_HP = 100 };
+enum {
+    BLOCK_X = 8,
+    BLOCK_Y = FLOOR_ROW * TILE_SIZE - 16,
+    BLOCK_HP = 100
+};
+
 static int falling_x;
 
 static void fall_on_a_monster(void)
@@ -706,7 +744,9 @@ static void test_monster_runs_into_player(void)
 /* The player runs to and fro; that must not show in how a monster moves. */
 static void test_monsters_keep_pace(void)
 {
-    enum { SPRITE_WALKER = 29 };
+    enum {
+        SPRITE_WALKER = 29
+    };
 
     start(true);
     for (int f = 0; f < fake.sprites[SPRITE_WALKER].frame_count; f++) {
@@ -733,7 +773,9 @@ static void test_monsters_keep_pace(void)
     CHECK(steps >= 20);
 }
 
-enum { SPRITE_WALKING_MONSTER = 29 };
+enum {
+    SPRITE_WALKING_MONSTER = 29
+};
 
 /* How many steps a monster walking past makes in 10 updates, and the largest. */
 static int monster_steps(bool smooth, int *largest)
@@ -841,7 +883,11 @@ static void test_no_hurt_after_a_stomp(void)
     }
 }
 
-enum { CEILING_TILE_ROW = 2, CEILING_BOTTOM = (CEILING_TILE_ROW + 1) * TILE_SIZE };
+enum {
+    CEILING_TILE_ROW = 2,
+    CEILING_BOTTOM = (CEILING_TILE_ROW + 1) * TILE_SIZE
+};
+
 static int headroom;
 
 static void stand_on_a_monster(void)

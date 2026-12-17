@@ -6,7 +6,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef enum host_event_type { HOST_EVENT_KEY_DOWN, HOST_EVENT_KEY_UP, HOST_EVENT_QUIT } host_event_type_t;
+typedef enum host_event_type {
+    HOST_EVENT_KEY_DOWN,
+    HOST_EVENT_KEY_UP,
+    HOST_EVENT_QUIT
+} host_event_type_t;
 
 typedef struct host_event {
     host_event_type_t type;
@@ -14,7 +18,10 @@ typedef struct host_event {
 } host_event_t;
 
 /* Sound is measured in clocks of the PC's timer chip. A tick of the 18.2 Hz clock has 65536. */
-enum { HOST_SOUND_CLOCKS = 1193182 /* a second */, HOST_MAX_TONES = 192 };
+enum {
+    HOST_SOUND_CLOCKS = 1193182 /* a second */,
+    HOST_MAX_TONES = 192
+};
 
 /* A square wave of HOST_SOUND_CLOCKS / divisor Hz; divisor 0 is silence. A sweep adds "step" to the divisor
  * "steps" - 1 times, and each divisor lasts step_clocks. A plain tone has 1 step. */

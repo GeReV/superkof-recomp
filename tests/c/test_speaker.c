@@ -5,7 +5,11 @@
 
 #include "tests/c/check.h"
 
-enum { RATE = 48000, TICK = 65536, MAX_SAMPLES = 600000 };
+enum {
+    RATE = 48000,
+    TICK = 65536,
+    MAX_SAMPLES = 600000
+};
 
 static speaker_t speaker;
 static int16_t samples[MAX_SAMPLES];
@@ -165,7 +169,11 @@ static int loudest(int from, int to)
 static void test_soft_notes(void)
 {
     const host_tone_t tones[] = {{3000, 0, 1, TICK}, {3000, 0, 1, TICK}, {9000, 4, 1001, 35}};
-    enum { EDGE = 2636, FADE = RATE / 1000 * SPEAKER_FADE_MS };
+
+    enum {
+        EDGE = 2636,
+        FADE = RATE / 1000 * SPEAKER_FADE_MS
+    };
 
     memset(&speaker, 0, sizeof speaker);
     speaker_set_soft(&speaker, true);

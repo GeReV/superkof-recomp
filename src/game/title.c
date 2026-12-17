@@ -5,8 +5,17 @@
 #include "game/screens.h"
 #include "game/wait.h"
 
-enum { SPRITE_PLAYER = 1, SPRITE_EDGE = 31, SPRITE_PLAYER_FLASHING = 41 };
-enum { LEADER, WALKER_COUNT = 4, FLYER_COUNT = 3 };
+enum {
+    SPRITE_PLAYER = 1,
+    SPRITE_EDGE = 31,
+    SPRITE_PLAYER_FLASHING = 41
+};
+
+enum {
+    LEADER,
+    WALKER_COUNT = 4,
+    FLYER_COUNT = 3
+};
 
 typedef struct actor {
     int16_t x, y;
@@ -51,7 +60,10 @@ static void move_flyer(actor_t *flyer)
 
 static void draw_at(game_t *g, uint32_t id, int sprite, int number, int x, int y)
 {
-    enum { SPRITE_BOSS = 26 };
+    enum {
+        SPRITE_BOSS = 26
+    };
+
     const sprite_frame_t *frame = game_sprite_frame(g, sprite, number);
 
     if (sprite == SPRITE_BOSS) {
