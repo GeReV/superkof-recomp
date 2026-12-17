@@ -9,20 +9,20 @@
 #include "render/palette.h"
 
 /* A rectangle of colour numbers inside an image that somebody else owns. */
-struct image_view {
+typedef struct image_view {
     const uint8_t *pixels;
     int stride, width, height;
-};
+} image_view_t;
 
-struct image {
+typedef struct image {
     uint8_t *pixels;
     int width, height;
-};
+} image_t;
 
 /* Loads any PNG. Its colours are added to the palette; fully transparent pixels become COLOR_TRANSPARENT.
  * On failure returns false, fills error and leaves the image empty. */
-bool image_load(struct image *image, const char *path, struct palette *palette, char *error, size_t error_size);
+bool image_load(image_t *image, const char *path, palette_t *palette, char *error, size_t error_size);
 
-void image_free(struct image *image);
+void image_free(image_t *image);
 
 #endif

@@ -6,15 +6,15 @@
 
 #include "game/game.h"
 
-void update_chase_hopper(struct game *g, int index);
-void update_slow_walker(struct game *g, int index);
-void update_fast_walker(struct game *g, int index);
-void update_bouncing_ball(struct game *g, int index);
-void update_hopper(struct game *g, int index);
-void update_bomber(struct game *g, int index);
-void update_bomb(struct game *g, int index);
-void update_homing_flyer(struct game *g, int index);
-void update_bouncing_flyer(struct game *g, int index);
-void update_ceiling_dropper(struct game *g, int index);
+void update_chase_hopper(game_t *g, int index);
+void update_slow_walker(game_t *g, int index);
+void update_fast_walker(game_t *g, int index);
+void update_bouncing_ball(game_t *g, int index);
+void update_hopper(game_t *g, int index);
+void update_bomber(game_t *g, int index);
+void update_bomb(game_t *g, int index);
+void update_homing_flyer(game_t *g, int index);
+void update_bouncing_flyer(game_t *g, int index);
+void update_ceiling_dropper(game_t *g, int index);
 
 #endif

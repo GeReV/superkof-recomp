@@ -7,8 +7,8 @@
 enum { SPEAKER_VOLUME = 4000 /* of 32767; a square wave is loud */, SPEAKER_FADE_MS = 4 };
 
 /* Zeroed, it is silent. Times are in units of 1 / (clocks a second * samples a second), which are exact for both. */
-struct speaker {
-    struct host_tone tones[HOST_MAX_TONES];
+typedef struct speaker {
+    host_tone_t tones[HOST_MAX_TONES];
     int count;
     bool repeat;
     bool started; /* the current tone has */
@@ -18,16 +18,16 @@ struct speaker {
     int64_t half_left; /* of the wave's current half */
     bool high;
     bool soft;
-};
+} speaker_t;
 
 /* Plays the tones, at most HOST_MAX_TONES, at once and in place of what was playing. Copies them. */
-void speaker_play(struct speaker *s, const struct host_tone *tones, int count, bool repeat);
-void speaker_stop(struct speaker *s);
+void speaker_play(speaker_t *s, const host_tone_t *tones, int count, bool repeat);
+void speaker_stop(speaker_t *s);
 
 /* Soft: plain tones fade in and out instead of clicking. Sweeps stay as they are. Holds until it is changed. */
-void speaker_set_soft(struct speaker *s, bool soft);
+void speaker_set_soft(speaker_t *s, bool soft);
 
 /* Writes the next samples; 0 where nothing plays. The rate, in samples a second, must stay the same during a sound. */
-void speaker_render(struct speaker *s, int16_t *samples, int count, unsigned rate);
+void speaker_render(speaker_t *s, int16_t *samples, int count, unsigned rate);
 
 #endif

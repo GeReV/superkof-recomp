@@ -8,14 +8,14 @@ static const uint8_t ega_colors[EGA_COLOR_COUNT][3] = {
     {255, 85, 85}, {255, 85, 255}, {255, 255, 85}, {255, 255, 255},
 };
 
-void palette_init(struct palette *palette)
+void palette_init(palette_t *palette)
 {
     memset(palette, 0, sizeof *palette);
     memcpy(palette->rgb, ega_colors, sizeof ega_colors);
     palette->count = EGA_COLOR_COUNT;
 }
 
-int palette_find_or_add(struct palette *palette, uint8_t r, uint8_t g, uint8_t b)
+int palette_find_or_add(palette_t *palette, uint8_t r, uint8_t g, uint8_t b)
 {
     for (int i = 0; i < palette->count; i++) {
         const uint8_t *entry = palette->rgb[i];

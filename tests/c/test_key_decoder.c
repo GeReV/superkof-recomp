@@ -3,13 +3,13 @@
 #include "check.h"
 #include "host/dos/key_decoder.h"
 
-static struct key_decoder decoder;
+static key_decoder_t decoder;
 
 /* Sends the bytes, up to a 0 at the end, to a new decoder. The events must be "expected": a scan code for a press, with
  * 128 added for a release, as the keyboard itself has it; also up to a 0. */
 static bool gives(const uint8_t *bytes, const uint8_t *expected)
 {
-    struct host_event event;
+    host_event_t event;
 
     memset(&decoder, 0, sizeof decoder);
     for (; *bytes != 0; bytes++) {
@@ -60,7 +60,7 @@ static void test_bytes_that_are_no_keys(void)
 /* Whatever is lost while the game does not listen: no key it heard of stays down. */
 static void test_no_release_is_lost(void)
 {
-    struct host_event event;
+    host_event_t event;
     bool down[KEY_COUNT];
     int presses = 0;
 

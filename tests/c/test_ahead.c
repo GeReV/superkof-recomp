@@ -6,7 +6,7 @@
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
-static struct game g, before;
+static game_t g, before;
 
 static void start(void)
 {
@@ -27,13 +27,13 @@ static void start(void)
 }
 
 /* Looks ahead and checks that nobody could notice. */
-static const struct scene *look(void)
+static const scene_t *look(void)
 {
     uint32_t time = host_time_ms();
     int pictures = headless_present_count();
 
     before = g;
-    const struct scene *scene = ahead_scene(&g);
+    const scene_t *scene = ahead_scene(&g);
     CHECK(memcmp(&before, &g, sizeof g) == 0);
     CHECK(host_time_ms() == time && headless_present_count() == pictures);
     return scene;
@@ -42,7 +42,7 @@ static const struct scene *look(void)
 static void test_plain_update(void)
 {
     start();
-    const struct scene *scene = look();
+    const scene_t *scene = look();
     CHECK(scene != NULL && scene->count >= 1);
     CHECK(look() != NULL);
 }
@@ -70,7 +70,7 @@ static void test_pause(void)
 
 static void test_events_stay_queued(void)
 {
-    struct host_event event;
+    host_event_t event;
 
     start();
     headless_push(HOST_EVENT_KEY_DOWN, SCAN_RIGHT, 0);

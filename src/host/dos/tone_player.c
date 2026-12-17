@@ -1,11 +1,11 @@
 #include "host/dos/tone_player.h"
 
-static uint32_t length_of(const struct host_tone *tone)
+static uint32_t length_of(const host_tone_t *tone)
 {
     return tone->steps * tone->step_clocks;
 }
 
-void tone_player_play(struct tone_player *p, const struct host_tone *tones, int count, bool repeat)
+void tone_player_play(tone_player_t *p, const host_tone_t *tones, int count, bool repeat)
 {
     bool has_length = false;
 
@@ -20,12 +20,12 @@ void tone_player_play(struct tone_player *p, const struct host_tone *tones, int 
     p->begun = false;
 }
 
-void tone_player_stop(struct tone_player *p)
+void tone_player_stop(tone_player_t *p)
 {
     p->count = 0;
 }
 
-bool tone_player_has_sweep(const struct tone_player *p)
+bool tone_player_has_sweep(const tone_player_t *p)
 {
     for (int i = 0; i < p->count; i++) {
         if (p->tones[i].steps > 1) {
@@ -35,7 +35,7 @@ bool tone_player_has_sweep(const struct tone_player *p)
     return false;
 }
 
-static void find_tone(struct tone_player *p)
+static void find_tone(tone_player_t *p)
 {
     while (p->count > 0 && p->passed >= length_of(&p->tones[p->tone])) {
         p->passed -= length_of(&p->tones[p->tone]);
@@ -48,14 +48,14 @@ static void find_tone(struct tone_player *p)
     }
 }
 
-struct tone_output tone_player_advance(struct tone_player *p, uint32_t clocks)
+tone_output_t tone_player_advance(tone_player_t *p, uint32_t clocks)
 {
-    struct tone_output output = {false, false, false, 0};
+    tone_output_t output = {false, false, false, 0};
 
     p->passed += clocks;
     find_tone(p);
     if (p->count > 0) {
-        const struct host_tone *tone = &p->tones[p->tone];
+        const host_tone_t *tone = &p->tones[p->tone];
         output.divisor = (uint16_t)(tone->divisor + (int)(p->passed / tone->step_clocks) * tone->step);
         output.gate = output.divisor != 0;
         output.restart = output.gate && !p->begun;

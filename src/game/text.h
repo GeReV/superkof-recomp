@@ -9,6 +9,6 @@ enum { FONT_TITLE = 0, FONT_PLAIN = 1, FONT_HIGHLIGHT = 2, FONT_SET_GLYPHS = 28 
 
 /* text is in code page 862 and visual order: digits, the letters 0x80 to 0x9A, and anything else is a space.
  * col and row count 16-pixel places from the playfield's top left. */
-void text_draw(struct game *g, int col, int row, int font_set, const char *text);
+void text_draw(game_t *g, int col, int row, int font_set, const char *text);
 
 #endif

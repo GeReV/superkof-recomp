@@ -6,16 +6,16 @@
 
 static jmp_buf way_out;
 
-void ahead_leave(const struct game *g)
+void ahead_leave(const game_t *g)
 {
     if (g->ahead) {
         longjmp(way_out, 1);
     }
 }
 
-const struct scene *ahead_scene(const struct game *g)
+const scene_t *ahead_scene(const game_t *g)
 {
-    static struct game copy; /* too large for a DOS stack */
+    static game_t copy; /* too large for a DOS stack */
 
     if (g->scroll_in_next) {
         return NULL; /* the room is not on the screen yet */

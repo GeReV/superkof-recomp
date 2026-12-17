@@ -4,7 +4,7 @@
 
 #include "game/level_data.h"
 
-static uint8_t class_of_kind(enum object_kind kind)
+static uint8_t class_of_kind(object_kind_t kind)
 {
     switch (kind) {
     case KIND_BOSS_L8_SEGMENT:
@@ -26,12 +26,12 @@ static uint8_t class_of_kind(enum object_kind kind)
 }
 
 /* obj_Spawn, EMONKEY 1000:0edb. What it does not set stays from the slot's last object. */
-void obj_spawn(struct game *g, int x, int y, uint8_t frame, uint8_t sprite, enum object_kind kind, uint8_t hp)
+void obj_spawn(game_t *g, int x, int y, uint8_t frame, uint8_t sprite, object_kind_t kind, uint8_t hp)
 {
     assert(g->object_count + 1 < OBJECT_SLOTS);
     g->object_count++;
 
-    struct object *object = &g->objects[g->object_count];
+    object_t *object = &g->objects[g->object_count];
     object->x = (int16_t)x;
     object->y = (int16_t)y;
     object->frame = frame;
@@ -46,7 +46,7 @@ void obj_spawn(struct game *g, int x, int y, uint8_t frame, uint8_t sprite, enum
     object->id = game_new_id(g);
 }
 
-struct object *obj_spawn_in_play(struct game *g, int x, int y, uint8_t frame, uint8_t sprite, enum object_kind kind,
+object_t *obj_spawn_in_play(game_t *g, int x, int y, uint8_t frame, uint8_t sprite, object_kind_t kind,
                                  uint8_t hp)
 {
     if (g->object_count >= SPAWN_LIMIT) {
@@ -56,7 +56,7 @@ struct object *obj_spawn_in_play(struct game *g, int x, int y, uint8_t frame, ui
     return &g->objects[g->object_count];
 }
 
-void obj_start_dying(struct object *object, uint8_t first_frame)
+void obj_start_dying(object_t *object, uint8_t first_frame)
 {
     object->frame = first_frame;
     object->kind = KIND_DYING;
@@ -67,7 +67,7 @@ int direction_to(int value, int target)
     return (target > value) - (target < value);
 }
 
-void obj_delete(struct game *g, int index)
+void obj_delete(game_t *g, int index)
 {
     if (g->object_count <= PLAYER) {
         return;
@@ -77,14 +77,14 @@ void obj_delete(struct game *g, int index)
 }
 
 /* obj_MoveXCollide, EMONKEY 1000:0118 */
-void obj_move_x_collide(struct game *g, struct object *object)
+void obj_move_x_collide(game_t *g, object_t *object)
 {
-    const struct sprite_frame *frame = game_object_frame(g, object);
+    const sprite_frame_t *frame = game_object_frame(g, object);
     int right_edge = object->x + frame->cols - 1;
     int bottom_edge = object->y + frame->rows - 1;
 
     for (int i = 1; i <= g->block_count; i++) {
-        const struct block *block = &g->blocks[i];
+        const block_t *block = &g->blocks[i];
         if (block->coll_class != CLASS_SOLID || block->top > bottom_edge || block->bottom < object->y) {
             continue;
         }
@@ -112,7 +112,7 @@ static bool stops_rising(uint8_t coll_class)
 }
 
 /* obj_MoveYCollide, EMONKEY 1000:0354 */
-void obj_move_y_collide(struct game *g, struct object *object)
+void obj_move_y_collide(game_t *g, object_t *object)
 {
     int right_edge = object->x + game_object_frame(g, object)->cols - 1;
     int bottom_edge = object->y + game_sprite_frame(g, object->sprite, 1)->rows - 1; /* always frame 1's height */
@@ -122,7 +122,7 @@ void obj_move_y_collide(struct game *g, struct object *object)
         object->dy = (int8_t)(-10 - object->y);
     }
     for (int i = 1; i <= g->block_count; i++) {
-        const struct block *block = &g->blocks[i];
+        const block_t *block = &g->blocks[i];
         if (block->left > right_edge || block->right < object->x) {
             continue;
         }
@@ -139,18 +139,18 @@ void obj_move_y_collide(struct game *g, struct object *object)
     object->y = (int16_t)(object->y + object->dy);
 }
 
-bool obj_is_on_ground(const struct object *object)
+bool obj_is_on_ground(const object_t *object)
 {
     return object->ground_class == CLASS_SOLID || object->ground_class == CLASS_PLATFORM;
 }
 
 /* obj_ProbeGround, EMONKEY 1000:05dd */
-void obj_probe_ground(struct game *g, struct object *object)
+void obj_probe_ground(game_t *g, object_t *object)
 {
-    const struct sprite_frame *frame = game_sprite_frame(g, object->sprite, 1);
+    const sprite_frame_t *frame = game_sprite_frame(g, object->sprite, 1);
 
     for (int i = 1; i <= g->block_count; i++) {
-        const struct block *block = &g->blocks[i];
+        const block_t *block = &g->blocks[i];
         if (block->left <= object->x + frame->cols - 1 && block->right >= object->x &&
             block->top == object->y + frame->rows) {
             object->ground_class = block->coll_class;
@@ -162,9 +162,9 @@ void obj_probe_ground(struct game *g, struct object *object)
 }
 
 /* obj_HitAndScore, EMONKEY 1000:1e5b */
-void obj_hit_and_score(struct game *g, int index, uint8_t damage)
+void obj_hit_and_score(game_t *g, int index, uint8_t damage)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
     int hits;
 
     if (object->hp > damage) {

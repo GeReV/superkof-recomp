@@ -9,7 +9,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-struct pacer {
+typedef struct pacer {
     unsigned fps;
     unsigned refresh; /* of the display, if host_present waits for it; else 0 */
 
@@ -18,15 +18,15 @@ struct pacer {
 
     uint32_t round_ms;     /* when the last round began */
     unsigned hurry_rounds; /* refreshes were missed: start drawing early for so many rounds */
-};
+} pacer_t;
 
-void pacer_start(struct pacer *p, unsigned fps, unsigned refresh, uint32_t now);
+void pacer_start(pacer_t *p, unsigned fps, unsigned refresh, uint32_t now);
 
 /* Is a new picture due? Call it once at the beginning of each round of waiting. */
-bool pacer_is_due(struct pacer *p, uint32_t now);
+bool pacer_is_due(pacer_t *p, uint32_t now);
 
 /* How long to sleep at the end of a round. Short, so that keys are read in time. With a display, until half a refresh
  * before the next one: late enough for new keys, early enough to be ready. */
-unsigned pacer_sleep_ms(const struct pacer *p, uint32_t now);
+unsigned pacer_sleep_ms(const pacer_t *p, uint32_t now);
 
 #endif

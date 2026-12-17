@@ -3,7 +3,7 @@
 #include <assert.h>
 
 /* snd_TuneTitle, EMONKEY 1a0e:0196 */
-static const struct tune_note title_notes[] = {
+static const tune_note_t title_notes[] = {
     {3, 2838}, {3, 2838}, {3, 2838}, {3, 2838}, {3, 2529}, {3, 2838}, {3, 3375}, {3, 3375}, {3, 3789}, {3, 4253},
     {3, 3789}, {3, 4253}, {3, 3375}, {3, 4253}, {3, 5057}, {3, 5057}, {3, 4253}, {3, 4253}, {3, 4253}, {3, 3375},
     {3, 2838}, {3, 2529}, {3, 2838}, {3, 3375}, {6, 2838}, {15, 3789}, {3, 0}, {3, 2838}, {3, 2838}, {3, 2838},
@@ -13,7 +13,7 @@ static const struct tune_note title_notes[] = {
 };
 
 /* snd_TuneHighScore, EMONKEY 1a0e:026a */
-static const struct tune_note high_score_notes[] = {
+static const tune_note_t high_score_notes[] = {
     {6, 5677}, {2, 5677}, {6, 5677}, {2, 6372}, {6, 6751}, {2, 5677}, {6, 4253}, {2, 3789}, {6, 3375}, {2, 3375},
     {6, 3375}, {2, 3789}, {8, 4253}, {6, 4253}, {2, 4506}, {6, 5057}, {2, 5057}, {6, 5057}, {2, 4506}, {6, 4253},
     {2, 4506}, {6, 4253}, {2, 5057}, {6, 5677}, {2, 5057}, {6, 5677}, {2, 6751}, {8, 5677}, {6, 5677}, {2, 5677},
@@ -23,7 +23,7 @@ static const struct tune_note high_score_notes[] = {
 };
 
 /* snd_TuneVictory, EMONKEY 1a0e:0346 */
-static const struct tune_note victory_notes[] = {
+static const tune_note_t victory_notes[] = {
     {4, 6751}, {4, 5677}, {6, 5677}, {2, 5677}, {4, 6372}, {4, 5057}, {6, 5057}, {2, 5057}, {2, 4506}, {2, 4506},
     {4, 4506}, {4, 5057}, {4, 4506}, {4, 4253}, {4, 3789}, {8, 3375}, {4, 6751}, {4, 5677}, {6, 5677}, {2, 5677},
     {4, 6372}, {4, 5057}, {6, 5057}, {2, 5057}, {2, 4506}, {2, 4506}, {4, 4506}, {4, 5057}, {4, 4506}, {4, 3789},
@@ -34,7 +34,7 @@ static const struct tune_note victory_notes[] = {
 };
 
 static const struct {
-    const struct tune_note *notes;
+    const tune_note_t *notes;
     int count;
 } tunes[TUNE_COUNT] = {
     {title_notes, sizeof title_notes / sizeof title_notes[0]},
@@ -42,19 +42,19 @@ static const struct {
     {victory_notes, sizeof victory_notes / sizeof victory_notes[0]}
 };
 
-int tune_note_count(enum tune tune)
+int tune_note_count(tune_t tune)
 {
     return tunes[tune].count;
 }
 
-const struct tune_note *tune_notes(enum tune tune)
+const tune_note_t *tune_notes(tune_t tune)
 {
     return tunes[tune].notes;
 }
 
-static struct host_tone plain_tone(uint16_t divisor, uint32_t clocks)
+static host_tone_t plain_tone(uint16_t divisor, uint32_t clocks)
 {
-    struct host_tone tone = {0, 0, 1, 0};
+    host_tone_t tone = {0, 0, 1, 0};
 
     tone.divisor = divisor;
     tone.step_clocks = clocks;
@@ -63,20 +63,20 @@ static struct host_tone plain_tone(uint16_t divisor, uint32_t clocks)
 
 /* As snd_Int1CHandler, EMONKEY 1797:0000, plays them. For a rest it closes the speaker's gate for one tick only, but it
  * has also reset the timer chip, which then stays silent until the next note gives it a divisor. */
-int tune_tones(enum tune tune, struct host_tone tones[HOST_MAX_TONES])
+int tune_tones(tune_t tune, host_tone_t tones[HOST_MAX_TONES])
 {
     assert(tunes[tune].count <= HOST_MAX_TONES);
     for (int i = 0; i < tunes[tune].count; i++) {
-        const struct tune_note *note = &tunes[tune].notes[i];
+        const tune_note_t *note = &tunes[tune].notes[i];
         tones[i] = plain_tone(note->divisor, (uint32_t)note->ticks * TICK_CLOCKS);
     }
     return tunes[tune].count;
 }
 
 /* ega_SpeakerSweep, EMONKEY 17ca:0000. It plays the first divisor, and all up to the last one. */
-static struct host_tone sweep(int first, int last, int step, unsigned step_clocks)
+static host_tone_t sweep(int first, int last, int step, unsigned step_clocks)
 {
-    struct host_tone tone;
+    host_tone_t tone;
 
     tone.divisor = (uint16_t)first;
     tone.step = (int16_t)step;
@@ -86,7 +86,7 @@ static struct host_tone sweep(int first, int last, int step, unsigned step_clock
 }
 
 /* evt_PlaySoundEffect, EMONKEY 1000:1542 */
-int effect_tones(enum sound_effect effect, unsigned step_clocks, struct host_tone tones[EFFECT_MAX_TONES])
+int effect_tones(sound_effect_t effect, unsigned step_clocks, host_tone_t tones[EFFECT_MAX_TONES])
 {
     enum { BEEP_CLOCKS = HOST_SOUND_CLOCKS / 10 };
 
@@ -118,7 +118,7 @@ int effect_tones(enum sound_effect effect, unsigned step_clocks, struct host_ton
     return 0;
 }
 
-uint32_t tones_length_ms(const struct host_tone *tones, int count)
+uint32_t tones_length_ms(const host_tone_t *tones, int count)
 {
     uint64_t clocks = 0;
 

@@ -4,9 +4,9 @@
 
 enum { FIRST_LETTER = 0x80, LAST_LETTER = 0x9A, FIRST_LETTER_TILE = 2, SPACE_TILE = 0 };
 
-static const struct image_view *glyph(const struct game *g, int font_set, uint8_t c)
+static const image_view_t *glyph(const game_t *g, int font_set, uint8_t c)
 {
-    const struct tile_set *lobby = &g->assets->tile_sets[level_tile_set[0]];
+    const tile_set_t *lobby = &g->assets->tile_sets[level_tile_set[0]];
 
     if (c >= '0' && c <= '9') {
         return &g->assets->digits[c - '0'].view;
@@ -18,7 +18,7 @@ static const struct image_view *glyph(const struct game *g, int font_set, uint8_
 }
 
 /* vid_DrawText16, EMONKEY 1000:32a8 */
-void text_draw(struct game *g, int col, int row, int font_set, const char *text)
+void text_draw(game_t *g, int col, int row, int font_set, const char *text)
 {
     for (int i = 0; text[i] != '\0'; i++) {
         render_image(&g->renderer, (col + i) * 2 + PLAYFIELD_X / COLUMN_W, row * TILE_SIZE + PLAYFIELD_Y,

@@ -5,20 +5,20 @@
 #include "game/game.h"
 
 /* Slides page 1's playfield over page 0's. */
-void scr_scroll_in(struct game *g);
+void scr_scroll_in(game_t *g);
 
 /* Shows a picture until a key is pressed. show_trail marks the way to the current level on the map. */
-void scr_show_picture_wait_key(struct game *g, enum picture_id picture, bool show_trail);
+void scr_show_picture_wait_key(game_t *g, picture_id_t picture, bool show_trail);
 
-void scr_show_help(struct game *g);
+void scr_show_help(game_t *g);
 
 /* Ends the game: the next level is the lobby. */
-void scr_show_victory(struct game *g);
+void scr_show_victory(game_t *g);
 
 /* Shows the score table until a key is pressed, with one place (from 1) in another colour. */
-void hs_show_table(struct game *g, int highlight);
+void hs_show_table(game_t *g, int highlight);
 
 /* Puts g->score at a place from 1 to 8, asks for the name, saves the table and shows it. */
-void hs_enter_name(struct game *g, int rank);
+void hs_enter_name(game_t *g, int rank);
 
 #endif

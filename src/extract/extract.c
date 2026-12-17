@@ -181,7 +181,7 @@ bool extract_assets_from(const uint8_t *data, size_t size, const char *out_dir, 
         snprintf(error, error_size, "cannot write %s: cannot make %s", out, fresh);
         return false;
     }
-    struct rsc rsc;
+    rsc_t rsc;
     rsc.data = data;
     rsc.size = size;
     rsc.error = error;

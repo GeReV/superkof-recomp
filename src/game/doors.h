@@ -5,6 +5,6 @@
 #include "game/game.h"
 
 /* Opens the door objects[index] on the screen and sets where it leads to. The way-out door ends the program. */
-void lvl_enter_door(struct game *g, int index);
+void lvl_enter_door(game_t *g, int index);
 
 #endif

@@ -34,14 +34,14 @@ static interrupt_handler bios_handler;
 static bool started;
 
 /* All of this belongs to the interrupt; others touch it only with interrupts off. */
-static struct tone_player player;
+static tone_player_t player;
 static uint32_t interval;    /* clocks between interrupts */
 static uint32_t odd_clocks;  /* passed, but not at an interrupt */
 static uint32_t ms_part;     /* 1000 times the clocks of the running millisecond */
 static uint32_t bios_clocks; /* since the BIOS last had its interrupt */
 static volatile uint32_t ms_count;
 
-static void write_speaker(struct tone_output output)
+static void write_speaker(tone_output_t output)
 {
     if (!output.changed) {
         return;
@@ -143,7 +143,7 @@ uint32_t timer_dos_ms(void)
     return ms_count;
 }
 
-void timer_dos_play(const struct host_tone *tones, int count, bool repeat)
+void timer_dos_play(const host_tone_t *tones, int count, bool repeat)
 {
     _disable();
     tone_player_play(&player, tones, count, repeat);

@@ -105,7 +105,7 @@ void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
     SDL_RenderPresent(sdl_renderer);
 }
 
-bool host_poll_event(struct host_event *event)
+bool host_poll_event(host_event_t *event)
 {
     SDL_Event sdl_event;
     while (SDL_PollEvent(&sdl_event)) {

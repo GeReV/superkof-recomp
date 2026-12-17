@@ -6,21 +6,21 @@
 
 enum { RING_SIZE = 3 };
 
-const struct scene *scene_finished(const struct scene_recorder *s, int updates_ago)
+const scene_t *scene_finished(const scene_recorder_t *s, int updates_ago)
 {
     return &s->scenes[(s->recording + RING_SIZE - 1 - updates_ago) % RING_SIZE];
 }
 
-void scene_reset(struct scene_recorder *s)
+void scene_reset(scene_recorder_t *s)
 {
     s->recording %= RING_SIZE;
     s->finished = 0;
 }
 
-void scene_begin(struct scene_recorder *s, const struct tile_set *set, const struct level_map *map, int scroll_col,
+void scene_begin(scene_recorder_t *s, const tile_set_t *set, const level_map_t *map, int scroll_col,
                  unsigned frame_counter)
 {
-    struct scene *scene = &s->scenes[s->recording];
+    scene_t *scene = &s->scenes[s->recording];
     scene->picture = NULL;
     scene->set = set;
     scene->map = *map;
@@ -29,9 +29,9 @@ void scene_begin(struct scene_recorder *s, const struct tile_set *set, const str
     scene->count = 0;
 }
 
-void scene_begin_picture(struct scene_recorder *s, const struct image_view *picture)
+void scene_begin_picture(scene_recorder_t *s, const image_view_t *picture)
 {
-    struct scene *scene = &s->scenes[s->recording];
+    scene_t *scene = &s->scenes[s->recording];
     scene->picture = picture;
     scene->set = NULL;
     scene->frame_counter = 0;
@@ -39,15 +39,15 @@ void scene_begin_picture(struct scene_recorder *s, const struct image_view *pict
     scene->count = 0;
 }
 
-void scene_add(struct scene_recorder *s, const struct scene_sprite *sprite)
+void scene_add(scene_recorder_t *s, const scene_sprite_t *sprite)
 {
-    struct scene *scene = &s->scenes[s->recording];
+    scene_t *scene = &s->scenes[s->recording];
     if (scene->count < MAX_SCENE_SPRITES) {
         scene->sprites[scene->count++] = *sprite;
     }
 }
 
-void scene_end(struct scene_recorder *s)
+void scene_end(scene_recorder_t *s)
 {
     s->recording = (uint8_t)((s->recording + 1) % RING_SIZE);
     if (s->finished < 2) {
@@ -55,7 +55,7 @@ void scene_end(struct scene_recorder *s)
     }
 }
 
-int scene_count(const struct scene_recorder *s)
+int scene_count(const scene_recorder_t *s)
 {
     return s->finished;
 }
@@ -66,7 +66,7 @@ static int32_t between(int32_t from, int32_t to, int progress)
     return to + (from - to) * (SLIDE_END - progress) / SLIDE_END;
 }
 
-static int find_sprite(const struct scene *scene, uint32_t id)
+static int find_sprite(const scene_t *scene, uint32_t id)
 {
     for (int i = 0; i < scene->count; i++) {
         if (scene->sprites[i].id == id) {
@@ -81,7 +81,7 @@ static bool is_jump(int32_t from, int32_t to)
     return labs((long)from - to) > MAX_SLIDE_PIXELS;
 }
 
-void slide_stay(struct slide *slide, const struct scene *scene)
+void slide_stay(slide_t *slide, const scene_t *scene)
 {
     slide->to = *scene;
     slide->from_scroll_x = scene->scroll_x;
@@ -91,17 +91,17 @@ void slide_stay(struct slide *slide, const struct scene *scene)
     }
 }
 
-bool slide_goes_to(const struct slide *slide, const struct scene *scene)
+bool slide_goes_to(const slide_t *slide, const scene_t *scene)
 {
-    const struct scene *to = &slide->to;
+    const scene_t *to = &slide->to;
 
     if (to->picture != scene->picture || to->set != scene->set || to->scroll_x != scene->scroll_x ||
         to->count != scene->count) {
         return false;
     }
     for (int i = 0; i < to->count; i++) {
-        const struct scene_sprite *a = &to->sprites[i];
-        const struct scene_sprite *b = &scene->sprites[i];
+        const scene_sprite_t *a = &to->sprites[i];
+        const scene_sprite_t *b = &scene->sprites[i];
         if (a->id != b->id || a->x != b->x || a->y != b->y) {
             return false;
         }
@@ -110,18 +110,18 @@ bool slide_goes_to(const struct slide *slide, const struct scene *scene)
 }
 
 /* Does the sprite, number i of "next", slide? Only if it was there in the current scene and has not jumped since. */
-static bool is_sliding(const struct scene *current, const struct scene *next, int i)
+static bool is_sliding(const scene_t *current, const scene_t *next, int i)
 {
-    const struct scene_sprite *sprite = &next->sprites[i];
+    const scene_sprite_t *sprite = &next->sprites[i];
     int before = sprite->id != 0 ? find_sprite(current, sprite->id) : -1;
 
     return before >= 0 && !is_jump(current->sprites[before].x, sprite->x) &&
            !is_jump(current->sprites[before].y, sprite->y);
 }
 
-void slide_turn(struct slide *slide, int progress, const struct scene *current, const struct scene *next)
+void slide_turn(slide_t *slide, int progress, const scene_t *current, const scene_t *next)
 {
-    static struct slide shown; /* what is on the screen now */
+    static slide_t shown; /* what is on the screen now */
 
     assert(progress >= 0 && progress <= SLIDE_END);
     shown = *slide;
@@ -140,17 +140,17 @@ void slide_turn(struct slide *slide, int progress, const struct scene *current, 
             slide->from_y[i] = between(shown.from_y[at], shown.to.sprites[at].y, progress);
         } else {
             /* It was about to vanish, and now is not. */
-            const struct scene_sprite *before = &current->sprites[find_sprite(current, next->sprites[i].id)];
+            const scene_sprite_t *before = &current->sprites[find_sprite(current, next->sprites[i].id)];
             slide->from_x[i] = before->x;
             slide->from_y[i] = before->y;
         }
     }
 }
 
-const uint8_t *scene_compose(const struct slide *slide, struct renderer *r, int progress)
+const uint8_t *scene_compose(const slide_t *slide, renderer_t *r, int progress)
 {
     assert(progress >= 0 && progress <= SLIDE_END);
-    const struct scene *to = &slide->to;
+    const scene_t *to = &slide->to;
     uint8_t draw_page = r->draw_page;
 
     memcpy(r->pages[COMPOSED_PAGE], r->pages[r->shown_page], sizeof r->pages[COMPOSED_PAGE]);
@@ -162,7 +162,7 @@ const uint8_t *scene_compose(const struct slide *slide, struct renderer *r, int 
         render_playfield_at(r, to->set, &to->map, scroll_x, to->frame_counter);
     }
     for (int i = 0; i < to->count; i++) {
-        const struct scene_sprite *sprite = &to->sprites[i];
+        const scene_sprite_t *sprite = &to->sprites[i];
         render_sprite_at(r, sprite->frame, between(slide->from_x[i], sprite->x, progress) + sprite->offset_x - scroll_x,
                          between(slide->from_y[i], sprite->y, progress) + sprite->offset_y);
     }

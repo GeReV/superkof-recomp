@@ -5,12 +5,12 @@
 #include "game/game.h"
 
 /* The part of an update that moves and draws everything, without showing it. Returns true if the room ends. */
-bool game_draw_update(struct game *g);
+bool game_draw_update(game_t *g);
 
 /* Returns when the player leaves: g->level and the entry fields say where to. */
-void game_play_room(struct game *g);
+void game_play_room(game_t *g);
 
 /* Has the player walked out of the room? The next update then ends it. */
-bool game_is_room_left(const struct game *g);
+bool game_is_room_left(const game_t *g);
 
 #endif

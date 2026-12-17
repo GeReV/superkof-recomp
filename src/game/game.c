@@ -16,14 +16,14 @@
 #include "host/host.h"
 
 /* game_QuitToDos, EMONKEY 1000:0924 */
-void game_quit(const struct game *g)
+void game_quit(const game_t *g)
 {
     ahead_leave(g);
     exit(0);
 }
 
 /* What a new game starts with, after the last one's score has found its place. */
-static void show_lobby(struct game *g)
+static void show_lobby(game_t *g)
 {
     hud_refill_energy_bar(g);
 
@@ -53,9 +53,9 @@ static void show_lobby(struct game *g)
     attract_run_title_loop(g);
 }
 
-static void place_player_at_entry(struct game *g)
+static void place_player_at_entry(game_t *g)
 {
-    struct object *player = &g->objects[PLAYER];
+    object_t *player = &g->objects[PLAYER];
 
     if (g->entry_mode == ENTER_FROM_RIGHT || g->entry_mode == ENTER_FROM_LEFT) {
         g->entry_x = (uint16_t)(g->entry_mode == ENTER_FROM_RIGHT ? g->map.width * 2 - 3 : 1);
@@ -67,7 +67,7 @@ static void place_player_at_entry(struct game *g)
     player->frame = g->entry_frame;
 }
 
-static void take_life_if_dead(struct game *g)
+static void take_life_if_dead(game_t *g)
 {
     if (g->objects[PLAYER].hp != 0) {
         return;
@@ -87,7 +87,7 @@ static void take_life_if_dead(struct game *g)
 }
 
 /* From the lobby until the last life is gone. */
-static void play_one_game(struct game *g)
+static void play_one_game(game_t *g)
 {
     enum { SPRITE_PLAYER = 1, LAST_MAP_LEVEL = 16 };
 
@@ -114,10 +114,10 @@ static void play_one_game(struct game *g)
 }
 
 /* The main program, EMONKEY 1000:73d3 */
-void game_run(const struct assets *assets, const struct game_options *options)
+void game_run(const assets_t *assets, const game_options_t *options)
 {
-    static struct game state; /* too large for a DOS stack */
-    struct game *g = &state;
+    static game_t state; /* too large for a DOS stack */
+    game_t *g = &state;
 
     memset(g, 0, sizeof *g);
     g->assets = assets;

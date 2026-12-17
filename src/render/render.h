@@ -23,44 +23,44 @@ enum {
     SCROLL_IN_STEPS = 20
 };
 
-enum draw_mode {
+typedef enum draw_mode {
     DRAW_MASKED, /* transparent pixels leave the page as it is */
     DRAW_OPAQUE  /* transparent pixels are painted as colour 0 */
-};
+} draw_mode_t;
 
-struct renderer {
+typedef struct renderer {
     uint8_t pages[PAGE_COUNT + 1][SCREEN_W * SCREEN_H];
     uint8_t draw_page, shown_page;
-};
+} renderer_t;
 
-void render_init(struct renderer *r);
-void render_set_draw_page(struct renderer *r, uint8_t page);
-void render_show_page(struct renderer *r, uint8_t page);
-const uint8_t *render_shown_pixels(const struct renderer *r);
+void render_init(renderer_t *r);
+void render_set_draw_page(renderer_t *r, uint8_t page);
+void render_show_page(renderer_t *r, uint8_t page);
+const uint8_t *render_shown_pixels(const renderer_t *r);
 
 /* Filled rectangles; both corners are included. */
-void render_fill_columns(struct renderer *r, int col1, int y1, int col2, int y2, uint8_t color);
-void render_fill_pixels(struct renderer *r, int x1, int y1, int x2, int y2, uint8_t color);
+void render_fill_columns(renderer_t *r, int col1, int y1, int col2, int y2, uint8_t color);
+void render_fill_pixels(renderer_t *r, int x1, int y1, int x2, int y2, uint8_t color);
 
 /* Draws an image anywhere on the page. */
-void render_image(struct renderer *r, int col, int y, const struct image_view *view, enum draw_mode mode);
+void render_image(renderer_t *r, int col, int y, const image_view_t *view, draw_mode_t mode);
 
 /* Fills the playfield with a full-size picture. */
-void render_picture(struct renderer *r, const struct image_view *view);
+void render_picture(renderer_t *r, const image_view_t *view);
 
 /* Draws a sprite at level position x, y, clipped to the playfield. */
-void render_sprite(struct renderer *r, const struct sprite_frame *frame, int x, int y, int scroll_x);
+void render_sprite(renderer_t *r, const sprite_frame_t *frame, int x, int y, int scroll_x);
 
 /* Draws the level's tiles. scroll_x is in columns, 0 to (map width - 12) * 2; tiles are two columns wide. */
-void render_playfield(struct renderer *r, const struct tile_set *set, const struct level_map *map, int scroll_x,
+void render_playfield(renderer_t *r, const tile_set_t *set, const level_map_t *map, int scroll_x,
                       unsigned frame_counter);
 
 /* The same two in pixels: x and y from the playfield's corner, scroll_x from the level's left end. */
-void render_sprite_at(struct renderer *r, const struct sprite_frame *frame, int x, int y);
-void render_playfield_at(struct renderer *r, const struct tile_set *set, const struct level_map *map, int scroll_x,
+void render_sprite_at(renderer_t *r, const sprite_frame_t *frame, int x, int y);
+void render_playfield_at(renderer_t *r, const tile_set_t *set, const level_map_t *map, int scroll_x,
                          unsigned frame_counter);
 
 /* One step (0 to SCROLL_IN_STEPS - 1) of sliding page 1's playfield down over page 0's, whatever pages are current. */
-void render_scroll_in_step(struct renderer *r, int step);
+void render_scroll_in_step(renderer_t *r, int step);
 
 #endif

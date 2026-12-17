@@ -3,7 +3,7 @@
 
 static void test_starts_with_ega_colors(void)
 {
-    struct palette p;
+    palette_t p;
     palette_init(&p);
     CHECK(p.count == 16);
     CHECK(p.rgb[6][0] == 170 && p.rgb[6][1] == 85 && p.rgb[6][2] == 0); /* EGA brown */
@@ -13,7 +13,7 @@ static void test_starts_with_ega_colors(void)
 
 static void test_adds_each_color_once(void)
 {
-    struct palette p;
+    palette_t p;
     palette_init(&p);
     CHECK(palette_find_or_add(&p, 1, 2, 3) == 16);
     CHECK(palette_find_or_add(&p, 1, 2, 3) == 16);
@@ -22,7 +22,7 @@ static void test_adds_each_color_once(void)
 
 static void test_refuses_a_256th_color(void)
 {
-    struct palette p;
+    palette_t p;
     palette_init(&p);
     for (int i = EGA_COLOR_COUNT; i < COLOR_TRANSPARENT; i++) {
         CHECK(palette_find_or_add(&p, 1, 2, (uint8_t)i) == i);

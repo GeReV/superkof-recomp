@@ -5,7 +5,7 @@
 #include "host/host.h"
 
 /* Queues an event that arrives after delay_ms. Events must be queued in the order they arrive. */
-void headless_push(enum host_event_type type, uint8_t scan_code, uint32_t delay_ms);
+void headless_push(host_event_type_t type, uint8_t scan_code, uint32_t delay_ms);
 
 void headless_advance(uint32_t ms);
 
@@ -29,7 +29,7 @@ void headless_set_present_time(uint32_t ms);
 void headless_set_refresh_rate(unsigned rate);
 
 /* Called for each sound the game starts, and with NULL, 0, false when it stops them; NULL for nothing. */
-void headless_on_sound(void (*callback)(const struct host_tone *tones, int count, bool repeat));
+void headless_on_sound(void (*callback)(const host_tone_t *tones, int count, bool repeat));
 
 /* What the game last told host_soften_sound. */
 bool headless_sound_is_soft(void);

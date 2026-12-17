@@ -5,7 +5,7 @@
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
-static struct game g;
+static game_t g;
 
 static void start(void)
 {
@@ -19,7 +19,7 @@ static void start(void)
     g.objects[PLAYER].kind = KIND_PLAYER;
 }
 
-static struct object *add(int x, int y, enum object_kind kind, uint8_t hp)
+static object_t *add(int x, int y, object_kind_t kind, uint8_t hp)
 {
     obj_spawn(&g, x, y, 1, 3, kind, hp);
     return &g.objects[g.object_count];
@@ -27,7 +27,7 @@ static struct object *add(int x, int y, enum object_kind kind, uint8_t hp)
 
 static void add_block(int left, int top, int right, int bottom, uint8_t coll_class)
 {
-    struct block *block = &g.blocks[++g.block_count];
+    block_t *block = &g.blocks[++g.block_count];
     block->left = (int16_t)left;
     block->top = (int16_t)top;
     block->right = (int16_t)right;
@@ -61,7 +61,7 @@ static void test_random(void)
 static void test_key_ring(void)
 {
     static const uint8_t not_queued[] = {29, 42, 54, 56, 58, 69, 70};
-    struct keys keys;
+    keys_t keys;
     memset(&keys, 0, sizeof keys);
     CHECK(!keys_pending(&keys) && keys_take(&keys) == 0);
     for (uint8_t code = 1; code <= 17; code++) {
@@ -85,7 +85,7 @@ static void test_key_ring(void)
 
 static void test_short_tap(void)
 {
-    struct keys keys;
+    keys_t keys;
     memset(&keys, 0, sizeof keys);
 
     keys_press(&keys, SCAN_UP);
@@ -118,7 +118,7 @@ static void test_short_tap(void)
 
 static void test_unknown_scan_codes(void)
 {
-    struct keys keys, before;
+    keys_t keys, before;
     memset(&keys, 0, sizeof keys);
     before = keys;
     keys_press(&keys, 0);
@@ -134,7 +134,7 @@ static void test_unknown_scan_codes(void)
 static void test_spawn(void)
 {
     start();
-    struct object *door = add(5, 6, KIND_DOOR, 0);
+    object_t *door = add(5, 6, KIND_DOOR, 0);
     CHECK(g.object_count == 2 && door == &g.objects[2]);
     CHECK(door->x == 5 && door->y == 6 && door->frame == 1 && door->sprite == 3);
     CHECK(door->coll_class == CLASS_DOOR);
@@ -148,7 +148,7 @@ static void test_spawn(void)
 static void test_move_left_is_pushed_right(void)
 {
     start();
-    struct object *object = add(6, 50, KIND_SLOW_WALKER, 1);
+    object_t *object = add(6, 50, KIND_SLOW_WALKER, 1);
     add_block(3, 48, 4, 63, CLASS_SOLID);
     object->dx = -2;
     obj_move_x_collide(&g, object);
@@ -158,7 +158,7 @@ static void test_move_left_is_pushed_right(void)
 static void test_move_right_stops(void)
 {
     start();
-    struct object *object = add(6, 50, KIND_SLOW_WALKER, 1);
+    object_t *object = add(6, 50, KIND_SLOW_WALKER, 1);
     add_block(9, 48, 10, 63, CLASS_SOLID);
     object->dx = 2;
     obj_move_x_collide(&g, object);
@@ -174,7 +174,7 @@ static void test_move_y_uses_first_frame_height(void)
 {
     start();
     fake.sprites[3].frames[1].rows = 10; /* frame 2 is shorter than frame 1's 16 rows */
-    struct object *object = add(6, 50, KIND_SLOW_WALKER, 1);
+    object_t *object = add(6, 50, KIND_SLOW_WALKER, 1);
     object->frame = 2;
     object->dy = 14;
     add_block(6, 70, 7, 85, CLASS_PLATFORM);
@@ -190,7 +190,7 @@ static void test_move_y_uses_first_frame_height(void)
 static void test_ceiling_limit(void)
 {
     start();
-    struct object *object = add(6, -5, KIND_HOPPER, 1);
+    object_t *object = add(6, -5, KIND_HOPPER, 1);
     object->dy = -9;
     obj_move_y_collide(&g, object);
     CHECK(object->y == -10 && object->dy == -5);
@@ -204,7 +204,7 @@ static void test_ceiling_limit(void)
 static void test_kill_pays_one_hit_extra(void)
 {
     start();
-    struct object *boss = add(0, 0, KIND_BOSS_L20, 25); /* worth 40 */
+    object_t *boss = add(0, 0, KIND_BOSS_L20, 25); /* worth 40 */
     obj_hit_and_score(&g, 2, 2);
     CHECK(g.score == 80 && boss->hp == 23 && g.score_changed);
     boss->hp = 3;
@@ -289,7 +289,7 @@ static void test_missing_frames_are_empty(void)
     start();
     CHECK(game_sprite_frame(&g, 3, 1) == &g.assets->sprites[3].frames[0]);
 
-    const struct sprite_frame *empty = game_sprite_frame(&g, 200, 1);
+    const sprite_frame_t *empty = game_sprite_frame(&g, 200, 1);
     CHECK(empty->view.width == 0 && empty->cols == 0 && empty->rows == 0);
     CHECK(game_sprite_frame(&g, 3, 0) == empty);
     CHECK(game_sprite_frame(&g, 3, 9) == empty);

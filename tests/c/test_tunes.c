@@ -3,9 +3,9 @@
 
 #include "tests/c/check.h"
 
-static struct host_tone tones[HOST_MAX_TONES];
+static host_tone_t tones[HOST_MAX_TONES];
 
-static bool is_tone(const struct host_tone *tone, int divisor, int step, int steps, uint32_t step_clocks)
+static bool is_tone(const host_tone_t *tone, int divisor, int step, int steps, uint32_t step_clocks)
 {
     return tone->divisor == divisor && tone->step == step && tone->steps == steps && tone->step_clocks == step_clocks;
 }
@@ -27,10 +27,10 @@ static void test_tunes(void)
     for (int tune = 0; tune < TUNE_COUNT; tune++) {
         uint32_t ticks = 0;
         uint32_t clocks = 0;
-        for (int i = 0; i < tune_note_count((enum tune)tune); i++) {
-            ticks += tune_notes((enum tune)tune)[i].ticks;
+        for (int i = 0; i < tune_note_count((tune_t)tune); i++) {
+            ticks += tune_notes((tune_t)tune)[i].ticks;
         }
-        count = tune_tones((enum tune)tune, tones);
+        count = tune_tones((tune_t)tune, tones);
         for (int i = 0; i < count; i++) {
             clocks += tones[i].step_clocks;
         }
@@ -41,7 +41,7 @@ static void test_tunes(void)
 static void test_effects(void)
 {
     static const struct {
-        enum sound_effect effect;
+        sound_effect_t effect;
         int divisor, step, steps;
     } sweeps[] = {
         {SOUND_SHOT, 3000, -2, 1001},  {SOUND_LAND, 10000, -1, 1001}, {SOUND_HIT, 9000, 4, 1001},

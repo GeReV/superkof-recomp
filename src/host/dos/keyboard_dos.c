@@ -19,7 +19,7 @@ typedef void (__interrupt __far *interrupt_handler)(void);
 
 static interrupt_handler bios_handler;
 static bool started;
-static struct key_decoder decoder;
+static key_decoder_t decoder;
 
 /* As kbd_Int9Handler, EMONKEY 17b1:0000, which does not call the BIOS either. */
 static void __interrupt __far on_key(void)
@@ -62,7 +62,7 @@ void keyboard_dos_stop(void)
     _dos_setvect(KEYBOARD_VECTOR, bios_handler);
 }
 
-bool keyboard_dos_take(struct host_event *event)
+bool keyboard_dos_take(host_event_t *event)
 {
     return key_decoder_take(&decoder, event);
 }

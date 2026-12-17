@@ -13,13 +13,13 @@ enum {
     SCORE_DIGITS = 5
 };
 
-static void flip_draw_page(struct game *g)
+static void flip_draw_page(game_t *g)
 {
     render_set_draw_page(&g->renderer, (uint8_t)(1 - g->renderer.draw_page));
 }
 
 /* hud_DrawScreenLayout, EMONKEY 1000:72af */
-void hud_draw_screen_layout(struct renderer *r)
+void hud_draw_screen_layout(renderer_t *r)
 {
     for (uint8_t page = 0; page < PAGE_COUNT; page++) {
         render_set_draw_page(r, page);
@@ -40,7 +40,7 @@ void hud_draw_screen_layout(struct renderer *r)
 }
 
 /* hud_DrawScore, EMONKEY 1000:0958. A longer score shows its first five digits. */
-void hud_draw_score(struct game *g)
+void hud_draw_score(game_t *g)
 {
     char digits[16];
     snprintf(digits, sizeof digits, "%0*ld", SCORE_DIGITS, (long)g->score);
@@ -49,7 +49,7 @@ void hud_draw_score(struct game *g)
         flip_draw_page(g);
         for (int i = 0; i < SCORE_DIGITS; i++) {
             if (digits[i] >= '0' && digits[i] <= '9') {
-                const struct sprite_frame *digit = &g->assets->digits[digits[i] - '0'];
+                const sprite_frame_t *digit = &g->assets->digits[digits[i] - '0'];
                 render_image(&g->renderer, PANEL_COL + i * 2, 78, &digit->view, DRAW_OPAQUE);
             }
         }
@@ -57,9 +57,9 @@ void hud_draw_score(struct game *g)
 }
 
 /* hud_RefillEnergyBar, EMONKEY 1000:0a6b. Every other segment sits one pixel lower, and the pages take turns. */
-void hud_refill_energy_bar(struct game *g)
+void hud_refill_energy_bar(game_t *g)
 {
-    const struct sprite_frame *segment = game_sprite_frame(g, SPRITE_ENERGY, 1);
+    const sprite_frame_t *segment = game_sprite_frame(g, SPRITE_ENERGY, 1);
 
     for (int pass = 0; pass < PAGE_COUNT; pass++) {
         flip_draw_page(g);
@@ -72,9 +72,9 @@ void hud_refill_energy_bar(struct game *g)
 }
 
 /* hud_DrainEnergyBar, EMONKEY 1000:0b17 */
-void hud_drain_energy_bar(struct game *g, uint8_t amount)
+void hud_drain_energy_bar(game_t *g, uint8_t amount)
 {
-    struct object *player = &g->objects[PLAYER];
+    object_t *player = &g->objects[PLAYER];
     int end = PANEL_COL + player->hp;
 
     for (int pass = 0; pass < PAGE_COUNT; pass++) {
@@ -85,14 +85,14 @@ void hud_drain_energy_bar(struct game *g, uint8_t amount)
 }
 
 /* p1_DrainEnergy, EMONKEY 1000:1f06 */
-void p1_drain_energy(struct game *g, uint8_t amount)
+void p1_drain_energy(game_t *g, uint8_t amount)
 {
     uint8_t hp = g->objects[PLAYER].hp;
     hud_drain_energy_bar(g, hp > amount ? amount : hp);
 }
 
 /* hud_ClearItemBox, EMONKEY 1000:0b74 */
-void hud_clear_item_box(struct game *g)
+void hud_clear_item_box(game_t *g)
 {
     for (int pass = 0; pass < PAGE_COUNT; pass++) {
         flip_draw_page(g);
@@ -111,9 +111,9 @@ static int item_y(int row)
 }
 
 /* hud_AddItem, EMONKEY 1000:0bb3 */
-void hud_add_item(struct game *g, enum item item, int col, int row)
+void hud_add_item(game_t *g, item_t item, int col, int row)
 {
-    const struct sprite_frame *picture = game_sprite_frame(g, SPRITE_ITEMS, item);
+    const sprite_frame_t *picture = game_sprite_frame(g, SPRITE_ITEMS, item);
 
     for (int pass = 0; pass < PAGE_COUNT; pass++) {
         flip_draw_page(g);
@@ -123,7 +123,7 @@ void hud_add_item(struct game *g, enum item item, int col, int row)
 }
 
 /* hud_EraseItemOnPage, EMONKEY 1000:0ccb */
-void hud_erase_item_on_page(struct game *g, int col, int row, uint8_t page)
+void hud_erase_item_on_page(game_t *g, int col, int row, uint8_t page)
 {
     render_set_draw_page(&g->renderer, page);
     render_fill_columns(&g->renderer, item_col(col), item_y(row), item_col(col) + 1, item_y(row) + 15, COLOR_BLACK);
@@ -135,9 +135,9 @@ void hud_erase_item_on_page(struct game *g, int col, int row, uint8_t page)
 enum { LIVES_Y = 156, LIFE_ROWS = 19 };
 
 /* hud_SetLives, EMONKEY 1000:35c3. Shows the spare lives: one less than there are. */
-void hud_set_lives(struct game *g, uint8_t lives)
+void hud_set_lives(game_t *g, uint8_t lives)
 {
-    const struct sprite_frame *picture = game_sprite_frame(g, SPRITE_PLAYER, 1);
+    const sprite_frame_t *picture = game_sprite_frame(g, SPRITE_PLAYER, 1);
 
     for (int pass = 0; pass < PAGE_COUNT; pass++) {
         flip_draw_page(g);
@@ -149,7 +149,7 @@ void hud_set_lives(struct game *g, uint8_t lives)
 }
 
 /* hud_LoseLife, EMONKEY 1000:6d02 */
-void hud_lose_life(struct game *g)
+void hud_lose_life(game_t *g)
 {
     g->lives--;
     if (g->lives == 0) {

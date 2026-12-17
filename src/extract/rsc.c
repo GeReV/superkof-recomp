@@ -14,7 +14,7 @@ static const uint8_t ega[16][3] = {{0, 0, 0},      {0, 0, 170},    {0, 170, 0}, 
 static uint8_t zeros[MAX_PLANE];
 static uint8_t ones[MAX_PLANE];
 
-void rsc_fail(struct rsc *rsc, const char *format, ...)
+void rsc_fail(rsc_t *rsc, const char *format, ...)
 {
     va_list arguments;
 
@@ -27,7 +27,7 @@ void rsc_fail(struct rsc *rsc, const char *format, ...)
     va_end(arguments);
 }
 
-const uint8_t *rsc_take(struct rsc *rsc, size_t offset, size_t size, const char *what)
+const uint8_t *rsc_take(rsc_t *rsc, size_t offset, size_t size, const char *what)
 {
     if (offset > rsc->size || size > rsc->size - offset) {
         rsc_fail(rsc, "%s: %lu bytes at 0x%lx run past the end of the file", what, (unsigned long)size,
@@ -37,8 +37,8 @@ const uint8_t *rsc_take(struct rsc *rsc, size_t offset, size_t size, const char 
     return rsc->data + offset;
 }
 
-bool rsc_planar(struct rsc *rsc, size_t offset, int width_bytes, int rows, const char *what,
-                struct planar_image *image)
+bool rsc_planar(rsc_t *rsc, size_t offset, int width_bytes, int rows, const char *what,
+                planar_image_t *image)
 {
     size_t size = (size_t)width_bytes * (size_t)rows;
     const uint8_t *body = rsc_take(rsc, offset, size * 4, what);
@@ -55,7 +55,7 @@ bool rsc_planar(struct rsc *rsc, size_t offset, int width_bytes, int rows, const
     return true;
 }
 
-bool rsc_masked(struct rsc *rsc, size_t offset, const char *what, struct planar_image *image, size_t *next)
+bool rsc_masked(rsc_t *rsc, size_t offset, const char *what, planar_image_t *image, size_t *next)
 {
     const uint8_t *header = rsc_take(rsc, offset, 4, what);
 
@@ -78,7 +78,7 @@ bool rsc_masked(struct rsc *rsc, size_t offset, const char *what, struct planar_
     return true;
 }
 
-bool rsc_check_end(struct rsc *rsc, const char *what, size_t end, size_t expected)
+bool rsc_check_end(rsc_t *rsc, const char *what, size_t end, size_t expected)
 {
     if (end != expected) {
         rsc_fail(rsc, "%s end at 0x%lx, expected 0x%lx", what, (unsigned long)end, (unsigned long)expected);
@@ -87,10 +87,10 @@ bool rsc_check_end(struct rsc *rsc, const char *what, size_t end, size_t expecte
     return true;
 }
 
-struct planar_image planar_recoloured(const struct planar_image *source, const uint8_t select[4])
+planar_image_t planar_recoloured(const planar_image_t *source, const uint8_t select[4])
 {
     static bool ones_ready = false;
-    struct planar_image copy = *source;
+    planar_image_t copy = *source;
 
     if (!ones_ready) {
         memset(ones, 0xFF, sizeof ones);
@@ -109,7 +109,7 @@ struct planar_image planar_recoloured(const struct planar_image *source, const u
 }
 
 /* Image.rgba_rows of the former tools/extract_assets. */
-void planar_to_rgba(const struct planar_image *image, uint8_t *sheet, size_t stride, int x)
+void planar_to_rgba(const planar_image_t *image, uint8_t *sheet, size_t stride, int x)
 {
     int width = image->width_bytes * 8;
 

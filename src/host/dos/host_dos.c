@@ -157,7 +157,7 @@ void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
     }
 }
 
-bool host_poll_event(struct host_event *event)
+bool host_poll_event(host_event_t *event)
 {
     return keyboard_dos_take(event);
 }
@@ -175,7 +175,7 @@ void host_sleep_ms(unsigned ms)
     }
 }
 
-void host_play_sound(const struct host_tone *tones, int count, bool repeat)
+void host_play_sound(const host_tone_t *tones, int count, bool repeat)
 {
     timer_dos_play(tones, count, repeat);
 }

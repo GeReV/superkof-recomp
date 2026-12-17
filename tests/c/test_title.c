@@ -9,7 +9,7 @@
 
 enum { PLAYER_COLOR = 5, SPRITE_PLAYER = 1, FIRST_SCENE = 29 /* updates */, MAX_PICTURES = 2000 };
 
-static struct game g;
+static game_t g;
 static unsigned update, last_update;
 static int places[MAX_PICTURES]; /* of the player, in the first scene */
 static int place_count;
@@ -31,7 +31,7 @@ static void note_player(void)
     }
 }
 
-static bool before_update(struct game *game, enum game_place place, void *context)
+static bool before_update(game_t *game, game_place_t place, void *context)
 {
     (void)context;
     CHECK(place == PLACE_TITLE);

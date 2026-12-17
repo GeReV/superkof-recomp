@@ -8,16 +8,16 @@ enum {
     RIGHT_SHIFT = 0x36
 };
 
-static void add_event(struct key_decoder *k, enum host_event_type type, uint8_t key)
+static void add_event(key_decoder_t *k, host_event_type_t type, uint8_t key)
 {
-    struct host_event *event = &k->events[k->added % KEY_RING_SIZE];
+    host_event_t *event = &k->events[k->added % KEY_RING_SIZE];
 
     event->type = type;
     event->scan_code = key;
     k->added++; /* last: the event is complete */
 }
 
-static void press(struct key_decoder *k, uint8_t key)
+static void press(key_decoder_t *k, uint8_t key)
 {
     unsigned room = KEY_RING_SIZE - (k->added - k->taken);
 
@@ -29,7 +29,7 @@ static void press(struct key_decoder *k, uint8_t key)
     add_event(k, HOST_EVENT_KEY_DOWN, key);
 }
 
-static void release(struct key_decoder *k, uint8_t key)
+static void release(key_decoder_t *k, uint8_t key)
 {
     if (!k->down[key]) {
         return;
@@ -39,7 +39,7 @@ static void release(struct key_decoder *k, uint8_t key)
     add_event(k, HOST_EVENT_KEY_UP, key);
 }
 
-void key_decoder_byte(struct key_decoder *k, uint8_t byte)
+void key_decoder_byte(key_decoder_t *k, uint8_t byte)
 {
     uint8_t key = (uint8_t)(byte & ~RELEASED);
     bool extended = k->extended;
@@ -64,7 +64,7 @@ void key_decoder_byte(struct key_decoder *k, uint8_t byte)
     }
 }
 
-bool key_decoder_take(struct key_decoder *k, struct host_event *event)
+bool key_decoder_take(key_decoder_t *k, host_event_t *event)
 {
     if (k->taken == k->added) {
         return false;

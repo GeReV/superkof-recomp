@@ -11,17 +11,17 @@
 
 enum { MANIFEST_VERSION = 1, MAX_PATH_TEXT = 512, MAX_FIELD_TEXT = 80, MAX_COORDINATE = 16384, MAX_DRAW_OFFSET = 320 };
 
-struct loader {
-    struct assets *assets;
+typedef struct loader {
+    assets_t *assets;
     const char *directory;
     char *error;
     size_t error_size;
-};
+} loader_t;
 
 /* ---- errors, paths and files ---- */
 
 /* Records the problem and returns false, so callers can write "return fail(...)". */
-static bool fail(struct loader *loader, const char *format, ...)
+static bool fail(loader_t *loader, const char *format, ...)
 {
     va_list args;
     va_start(args, format);
@@ -30,12 +30,12 @@ static bool fail(struct loader *loader, const char *format, ...)
     return false;
 }
 
-static bool fail_field(struct loader *loader, const char *field, const char *problem)
+static bool fail_field(loader_t *loader, const char *field, const char *problem)
 {
     return fail(loader, "%s/%s: %s %s", loader->directory, MANIFEST_NAME, field, problem);
 }
 
-static bool make_path(struct loader *loader, char path[MAX_PATH_TEXT], const char *file)
+static bool make_path(loader_t *loader, char path[MAX_PATH_TEXT], const char *file)
 {
     int length = snprintf(path, MAX_PATH_TEXT, "%s/%s", loader->directory, file);
     if (length < 0 || length >= MAX_PATH_TEXT) {
@@ -81,10 +81,10 @@ static char *read_text(const char *path)
     return NULL;
 }
 
-static bool load_image(struct loader *loader, const char *file, const struct image **result)
+static bool load_image(loader_t *loader, const char *file, const image_t **result)
 {
-    struct assets *assets = loader->assets;
-    struct image *image = &assets->images[assets->image_count];
+    assets_t *assets = loader->assets;
+    image_t *image = &assets->images[assets->image_count];
     char path[MAX_PATH_TEXT];
     if (!make_path(loader, path, file) ||
         !image_load(image, path, &assets->palette, loader->error, loader->error_size)) {
@@ -97,7 +97,7 @@ static bool load_image(struct loader *loader, const char *file, const struct ima
 
 /* ---- manifest fields: "field" is the full name for messages, such as sprites[0].frames[0].w ---- */
 
-static bool get_int(struct loader *loader, const cJSON *object, const char *parent, const char *name, int min,
+static bool get_int(loader_t *loader, const cJSON *object, const char *parent, const char *name, int min,
                     int max, int *value)
 {
     const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, name);
@@ -113,7 +113,7 @@ static bool get_int(struct loader *loader, const cJSON *object, const char *pare
 }
 
 /* The file name in item, or NULL after recording the problem. */
-static const char *get_file_name(struct loader *loader, const cJSON *item, const char *field)
+static const char *get_file_name(loader_t *loader, const cJSON *item, const char *field)
 {
     if (!cJSON_IsString(item) || item->valuestring[0] == '\0') {
         fail_field(loader, field, "must be a file name in quotes");
@@ -123,14 +123,14 @@ static const char *get_file_name(struct loader *loader, const cJSON *item, const
 }
 
 /* The file name in an object's "file" field, or NULL after recording the problem. */
-static const char *get_sheet_name(struct loader *loader, const cJSON *object, const char *parent)
+static const char *get_sheet_name(loader_t *loader, const cJSON *object, const char *parent)
 {
     char field[MAX_FIELD_TEXT];
     snprintf(field, sizeof field, "%s.file", parent);
     return get_file_name(loader, cJSON_GetObjectItemCaseSensitive(object, "file"), field);
 }
 
-static bool get_list(struct loader *loader, const cJSON *object, const char *parent, const char *name, int min,
+static bool get_list(loader_t *loader, const cJSON *object, const char *parent, const char *name, int min,
                      int max, const cJSON **list, int *count)
 {
     char field[MAX_FIELD_TEXT], problem[MAX_FIELD_TEXT];
@@ -153,7 +153,7 @@ static bool get_list(struct loader *loader, const cJSON *object, const char *par
 
 /* ---- images ---- */
 
-static bool make_view(const struct image *sheet, int x, int y, int width, int height, struct image_view *view)
+static bool make_view(const image_t *sheet, int x, int y, int width, int height, image_view_t *view)
 {
     if (width > sheet->width - x || height > sheet->height - y) {
         return false;
@@ -165,8 +165,8 @@ static bool make_view(const struct image *sheet, int x, int y, int width, int he
     return true;
 }
 
-static bool load_frame(struct loader *loader, const cJSON *json, const char *field, const char *file, int index,
-                       const struct image *sheet, struct sprite_frame *frame)
+static bool load_frame(loader_t *loader, const cJSON *json, const char *field, const char *file, int index,
+                       const image_t *sheet, sprite_frame_t *frame)
 {
     int x, y, width, height, dx, dy, cols, rows;
     if (!get_int(loader, json, field, "x", 0, MAX_COORDINATE, &x) ||
@@ -191,12 +191,12 @@ static bool load_frame(struct loader *loader, const cJSON *json, const char *fie
 }
 
 /* A {file, frames} entry. "parent" is its name in messages. */
-static bool load_frames(struct loader *loader, const cJSON *json, const char *parent, int min, int max,
-                        struct sprite_frame *frames, int *count)
+static bool load_frames(loader_t *loader, const cJSON *json, const char *parent, int min, int max,
+                        sprite_frame_t *frames, int *count)
 {
     const char *file = get_sheet_name(loader, json, parent);
     const cJSON *list, *item;
-    const struct image *sheet;
+    const image_t *sheet;
     if (file == NULL ||
         !get_list(loader, json, parent, "frames", min, max, &list, count) || !load_image(loader, file, &sheet)) {
         return false;
@@ -215,7 +215,7 @@ static bool load_frames(struct loader *loader, const cJSON *json, const char *pa
     return true;
 }
 
-static bool load_sprites(struct loader *loader, const cJSON *root)
+static bool load_sprites(loader_t *loader, const cJSON *root)
 {
     const cJSON *list, *item;
     int count, index = 0;
@@ -225,7 +225,7 @@ static bool load_sprites(struct loader *loader, const cJSON *root)
     cJSON_ArrayForEach(item, list)
     {
         char field[MAX_FIELD_TEXT];
-        struct sprite *sprite = &loader->assets->sprites[index];
+        sprite_t *sprite = &loader->assets->sprites[index];
         snprintf(field, sizeof field, "sprites[%d]", index);
         if (!load_frames(loader, item, field, 1, MAX_SPRITE_FRAMES, sprite->frames, &sprite->frame_count)) {
             return false;
@@ -235,8 +235,8 @@ static bool load_sprites(struct loader *loader, const cJSON *root)
     return true;
 }
 
-static bool load_tile(struct loader *loader, const cJSON *json, const char *parent, const char *file, int index,
-                      const struct image *sheet, struct tile *tile)
+static bool load_tile(loader_t *loader, const cJSON *json, const char *parent, const char *file, int index,
+                      const image_t *sheet, tile_t *tile)
 {
     char field[MAX_FIELD_TEXT];
     const cJSON *list, *item;
@@ -266,7 +266,7 @@ static bool load_tile(struct loader *loader, const cJSON *json, const char *pare
     return true;
 }
 
-static bool load_tile_sets(struct loader *loader, const cJSON *root)
+static bool load_tile_sets(loader_t *loader, const cJSON *root)
 {
     const cJSON *sets, *set_json;
     int set_count, set_index = 0;
@@ -277,8 +277,8 @@ static bool load_tile_sets(struct loader *loader, const cJSON *root)
     {
         char field[MAX_FIELD_TEXT];
         const cJSON *tiles, *tile_json;
-        const struct image *sheet;
-        struct tile_set *set = &loader->assets->tile_sets[set_index];
+        const image_t *sheet;
+        tile_set_t *set = &loader->assets->tile_sets[set_index];
         int index = 0;
         snprintf(field, sizeof field, "tile_sets[%d]", set_index);
         const char *file = get_sheet_name(loader, set_json, field);
@@ -299,13 +299,13 @@ static bool load_tile_sets(struct loader *loader, const cJSON *root)
     return true;
 }
 
-static bool load_pictures(struct loader *loader, const cJSON *root)
+static bool load_pictures(loader_t *loader, const cJSON *root)
 {
     static const char *const names[PICTURE_COUNT] = {"help", "map", "title", "victory"};
     const cJSON *pictures = cJSON_GetObjectItemCaseSensitive(root, "pictures");
     for (int i = 0; i < PICTURE_COUNT; i++) {
         char field[MAX_FIELD_TEXT];
-        const struct image *image;
+        const image_t *image;
         snprintf(field, sizeof field, "pictures.%s", names[i]);
         const char *file = get_file_name(loader, cJSON_GetObjectItemCaseSensitive(pictures, names[i]), field);
         if (file == NULL || !load_image(loader, file, &image)) {
@@ -342,7 +342,7 @@ static bool is_blank(char c)
 }
 
 /* Reads one line into a map row and moves *cursor to the next line. Returns NULL, or what is wrong. */
-static const char *parse_level_row(const char **cursor, int tile_count, struct level_map *map, int row)
+static const char *parse_level_row(const char **cursor, int tile_count, level_map_t *map, int row)
 {
     const char *at = *cursor;
     int col = 0;
@@ -383,7 +383,7 @@ static const char *parse_level_row(const char **cursor, int tile_count, struct l
     return NULL;
 }
 
-static const char *parse_level(const char *text, int tile_count, struct level_map *map, int *line)
+static const char *parse_level(const char *text, int tile_count, level_map_t *map, int *line)
 {
     const char *cursor = text;
     for (int row = 0; row < MAP_ROWS; row++) {
@@ -403,7 +403,7 @@ static const char *parse_level(const char *text, int tile_count, struct level_ma
     return *cursor == '\0' ? NULL : "is one too many (a level has 10 rows)";
 }
 
-static bool load_levels(struct loader *loader, const cJSON *root, const uint8_t *level_tile_set)
+static bool load_levels(loader_t *loader, const cJSON *root, const uint8_t *level_tile_set)
 {
     const cJSON *list, *item;
     int count, index = 0;
@@ -437,9 +437,9 @@ static bool load_levels(struct loader *loader, const cJSON *root, const uint8_t 
 /* ---- the whole set ---- */
 
 /* The order fixes the palette, so every host numbers the colours alike. */
-static bool load_all(struct loader *loader, const cJSON *root, const uint8_t *level_tile_set)
+static bool load_all(loader_t *loader, const cJSON *root, const uint8_t *level_tile_set)
 {
-    struct assets *assets = loader->assets;
+    assets_t *assets = loader->assets;
     int version, count;
     return get_int(loader, root, "", "version", MANIFEST_VERSION, MANIFEST_VERSION, &version) &&
            load_sprites(loader, root) &&
@@ -451,7 +451,7 @@ static bool load_all(struct loader *loader, const cJSON *root, const uint8_t *le
            load_levels(loader, root, level_tile_set);
 }
 
-static cJSON *load_manifest(struct loader *loader)
+static cJSON *load_manifest(loader_t *loader)
 {
     char path[MAX_PATH_TEXT];
     if (!make_path(loader, path, MANIFEST_NAME)) {
@@ -479,10 +479,10 @@ static cJSON *load_manifest(struct loader *loader)
     return root;
 }
 
-struct assets *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_COUNT], char *error,
+assets_t *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_COUNT], char *error,
                            size_t error_size)
 {
-    struct loader loader;
+    loader_t loader;
     loader.assets = NULL;
     loader.directory = directory;
     loader.error = error;
@@ -509,7 +509,7 @@ struct assets *assets_load(const char *directory, const uint8_t level_tile_set[L
     return loader.assets;
 }
 
-void assets_free(struct assets *assets)
+void assets_free(assets_t *assets)
 {
     if (assets == NULL) {
         return;

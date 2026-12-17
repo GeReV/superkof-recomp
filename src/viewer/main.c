@@ -20,13 +20,13 @@
 enum { KEY_ESCAPE = 1, KEY_UP = 72, KEY_LEFT = 75, KEY_RIGHT = 77, KEY_DOWN = 80 };
 enum { FRAME_MS = 110, SCROLL_MS = 40, POLL_MS = 5, MAX_TEXT = 512 };
 
-struct view {
+typedef struct view {
     int level;         /* 0-based */
     int scroll_x;      /* in 8-pixel columns */
     int scroll_dir;    /* -1, 0 or 1 while an arrow key is held */
     unsigned frame_counter;
     bool quit;
-};
+} view_t;
 
 static bool parse_level(const char *text, int *level)
 {
@@ -51,7 +51,7 @@ static bool parse_arguments(int argc, char **argv, const char **assets_directory
     return true;
 }
 
-static void change_level(struct view *view, int step)
+static void change_level(view_t *view, int step)
 {
     int level = view->level + step;
     if (level >= 0 && level < LEVEL_COUNT) {
@@ -60,7 +60,7 @@ static void change_level(struct view *view, int step)
     }
 }
 
-static void scroll(struct view *view, const struct assets *assets)
+static void scroll(view_t *view, const assets_t *assets)
 {
     int last = (assets->levels[view->level].width - MIN_MAP_COLS) * 2;
     int scroll_x = view->scroll_x + view->scroll_dir;
@@ -69,7 +69,7 @@ static void scroll(struct view *view, const struct assets *assets)
     }
 }
 
-static void handle_event(struct view *view, const struct assets *assets, const struct host_event *event)
+static void handle_event(view_t *view, const assets_t *assets, const host_event_t *event)
 {
     if (event->type == HOST_EVENT_QUIT) {
         view->quit = true;
@@ -97,15 +97,15 @@ static void handle_event(struct view *view, const struct assets *assets, const s
     }
 }
 
-static void run(struct view *view, const struct assets *assets)
+static void run(view_t *view, const assets_t *assets)
 {
-    static struct renderer renderer;
+    static renderer_t renderer;
     render_init(&renderer);
     hud_draw_screen_layout(&renderer);
 
     uint32_t frame_start = host_time_ms(), scroll_start = frame_start;
     while (!view->quit) {
-        struct host_event event;
+        host_event_t event;
         while (host_poll_event(&event)) {
             handle_event(view, assets, &event);
         }
@@ -131,7 +131,7 @@ static void run(struct view *view, const struct assets *assets)
 
 int main(int argc, char **argv)
 {
-    struct view view;
+    view_t view;
     const char *assets_directory = NULL;
     memset(&view, 0, sizeof view);
     if (!parse_arguments(argc, argv, &assets_directory, &view.level)) {
@@ -146,7 +146,7 @@ int main(int argc, char **argv)
     }
 
     char error[MAX_TEXT];
-    struct assets *assets = assets_load(assets_directory, level_tile_set, error, sizeof error);
+    assets_t *assets = assets_load(assets_directory, level_tile_set, error, sizeof error);
     if (assets == NULL || !host_init("Super Kof: levels", error, sizeof error)) {
         host_show_error(error);
         assets_free(assets);

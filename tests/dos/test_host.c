@@ -24,7 +24,7 @@ enum { W = 320, H = 200 };
 static volatile uint16_t *const typed_first = (volatile uint16_t *)0x41A;
 static volatile uint16_t *const typed_end = (volatile uint16_t *)0x41C;
 
-static const struct host_tone long_note = {3000, 0, 1, 20 * HOST_SOUND_CLOCKS};
+static const host_tone_t long_note = {3000, 0, 1, 20 * HOST_SOUND_CLOCKS};
 static uint8_t picture[W * H];
 static uint8_t colors[256][3];
 static char results[4000]; /* shown at the end: the screen is in graphics mode until then */
@@ -100,7 +100,7 @@ static uint32_t ms_of_pictures(int pictures)
 
 static void test_clock(void)
 {
-    const struct host_tone sweep = {9000, 1, 2000, 35};
+    const host_tone_t sweep = {9000, 1, 2000, 35};
 
     check_number((long)ms_of_bios_ticks(50), 2735, 2757, "50 ticks in ms");
     check_number((long)ms_of_pictures(140), 1977, 2017, "140 pictures of the display in ms");
@@ -167,7 +167,7 @@ static bool speaker_is_on(void)
 
 static void test_speaker(void)
 {
-    const struct host_tone tones[] = {{3000, 0, 1, HOST_SOUND_CLOCKS / 2}, {0, 0, 1, HOST_SOUND_CLOCKS / 10},
+    const host_tone_t tones[] = {{3000, 0, 1, HOST_SOUND_CLOCKS / 2}, {0, 0, 1, HOST_SOUND_CLOCKS / 10},
                                       {7000, 0, 1, HOST_SOUND_CLOCKS / 2}};
 
     check(!speaker_is_on(), "silent at first");
@@ -202,7 +202,7 @@ static void send_byte(uint8_t byte)
 
 static void test_keyboard(void)
 {
-    struct host_event event;
+    host_event_t event;
 
     check(!host_poll_event(&event), "no key at first");
     send_byte(0x1E);
@@ -256,7 +256,7 @@ static int test_all(void)
 
 static int print_keys(void)
 {
-    struct host_event event;
+    host_event_t event;
     char error[200];
 
     if (!host_init("test", error, sizeof error)) {

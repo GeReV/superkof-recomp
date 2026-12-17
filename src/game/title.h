@@ -5,6 +5,6 @@
 #include "game/game.h"
 
 /* Plays the scenes until a key is pressed, and puts the key into g->last_key. */
-void attract_run_title_loop(struct game *g);
+void attract_run_title_loop(game_t *g);
 
 #endif

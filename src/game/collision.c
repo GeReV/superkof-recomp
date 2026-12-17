@@ -1,13 +1,13 @@
 #include "game/collision.h"
 
 /* coll_BuildObjectBlocks, EMONKEY 1000:1631 */
-void coll_build_object_blocks(struct game *g)
+void coll_build_object_blocks(game_t *g)
 {
     g->block_count = (uint8_t)(g->object_count - 1);
     for (int i = PLAYER + 1; i <= g->object_count; i++) {
-        const struct object *object = &g->objects[i];
-        const struct sprite_frame *frame = game_object_frame(g, object);
-        struct block *block = &g->blocks[i - 1];
+        const object_t *object = &g->objects[i];
+        const sprite_frame_t *frame = game_object_frame(g, object);
+        block_t *block = &g->blocks[i - 1];
         block->left = object->x;
         block->right = (int16_t)(object->x + frame->cols - 1);
         block->top = object->y;
@@ -27,7 +27,7 @@ static int clamp(int value, int low, int high)
     return value;
 }
 
-static void add_tile_block(struct game *g, int col, int row)
+static void add_tile_block(game_t *g, int col, int row)
 {
     uint8_t attribute = g->tile_set->tiles[g->map.tiles[col][row]].attribute;
     if (attribute != CLASS_SOLID && attribute != CLASS_PLATFORM && attribute != CLASS_DEADLY) {
@@ -36,7 +36,7 @@ static void add_tile_block(struct game *g, int col, int row)
     if (g->block_count >= MAX_BLOCKS) {
         return;
     }
-    struct block *block = &g->blocks[++g->block_count];
+    block_t *block = &g->blocks[++g->block_count];
     block->left = (int16_t)(col * 2);
     block->right = (int16_t)(col * 2 + 1);
     block->top = (int16_t)(row * TILE_SIZE);
@@ -45,10 +45,10 @@ static void add_tile_block(struct game *g, int col, int row)
 }
 
 /* coll_AddMapBlocksAround, EMONKEY 1000:1743 */
-void coll_add_map_blocks_around(struct game *g, int index)
+void coll_add_map_blocks_around(game_t *g, int index)
 {
-    const struct object *object = &g->objects[index];
-    const struct sprite_frame *frame = game_object_frame(g, object);
+    const object_t *object = &g->objects[index];
+    const sprite_frame_t *frame = game_object_frame(g, object);
 
     /* The original looks one column past the level's width. The map array ends at its 201st column. */
     int last_col = clamp(g->map.width, 0, MAX_MAP_COLS - 1);
@@ -76,15 +76,15 @@ void coll_add_map_blocks_around(struct game *g, int index)
     }
 }
 
-static bool overlaps(const struct block *block, int x, int y, int cols, int rows)
+static bool overlaps(const block_t *block, int x, int y, int cols, int rows)
 {
     return block->right >= x && block->left <= x + cols - 1 && block->bottom >= y && block->top <= y + rows - 1;
 }
 
 /* The player's body when something hurts or is picked up, whatever the frame's size. */
-static bool touches_player(const struct game *g, const struct block *block)
+static bool touches_player(const game_t *g, const block_t *block)
 {
-    const struct object *player = &g->objects[PLAYER];
+    const object_t *player = &g->objects[PLAYER];
     int left = player->x * COLUMN_W + g->quick.beside; /* 0 with the original's rules */
 
     return block->right * COLUMN_W + COLUMN_W - 1 >= left && block->left * COLUMN_W <= left + 2 * COLUMN_W - 1 &&
@@ -92,10 +92,10 @@ static bool touches_player(const struct game *g, const struct block *block)
 }
 
 /* coll_FindTouchedEnemyOrItem, EMONKEY 1000:199f */
-int coll_find_touched_enemy_or_item(const struct game *g)
+int coll_find_touched_enemy_or_item(const game_t *g)
 {
     for (int i = 1; i < g->object_count; i++) {
-        const struct block *block = &g->blocks[i];
+        const block_t *block = &g->blocks[i];
         uint32_t id = g->objects[i + 1].id;
         if (id != 0 && id == g->quick.stomped_id) {
             continue; /* it may come up before the player has risen; the original moves the player a whole step first */
@@ -108,13 +108,13 @@ int coll_find_touched_enemy_or_item(const struct game *g)
 }
 
 /* coll_FindDoorAtPlayer, EMONKEY 1000:1a62 */
-int coll_find_door_at_player(const struct game *g)
+int coll_find_door_at_player(const game_t *g)
 {
-    const struct object *player = &g->objects[PLAYER];
-    const struct sprite_frame *frame = game_object_frame(g, player);
+    const object_t *player = &g->objects[PLAYER];
+    const sprite_frame_t *frame = game_object_frame(g, player);
 
     for (int i = 1; i < g->object_count; i++) {
-        const struct block *block = &g->blocks[i];
+        const block_t *block = &g->blocks[i];
         if (block->coll_class == CLASS_DOOR && overlaps(block, player->x, player->y, frame->cols, frame->rows)) {
             return i + 1;
         }
@@ -123,7 +123,7 @@ int coll_find_door_at_player(const struct game *g)
 }
 
 /* coll_PlayerTouchesDeadly, EMONKEY 1000:1da5 */
-bool coll_player_touches_deadly(const struct game *g)
+bool coll_player_touches_deadly(const game_t *g)
 {
     if (g->invincible_timer > 0) {
         return false;

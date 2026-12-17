@@ -7,24 +7,24 @@
 
 enum { MAX_EVENTS = 256 };
 
-struct timed_event {
-    struct host_event event;
+typedef struct timed_event {
+    host_event_t event;
     uint32_t at_ms;
-};
+} timed_event_t;
 
-static struct timed_event events[MAX_EVENTS];
+static timed_event_t events[MAX_EVENTS];
 static int event_count;
 static uint32_t now_ms;
 static uint32_t time_limit_ms = 60u * 60u * 1000u;
 static int present_count, shutdown_count;
 static uint8_t last_pixels[320 * 200];
 static void (*present_callback)(void);
-static void (*sound_callback)(const struct host_tone *tones, int count, bool repeat);
+static void (*sound_callback)(const host_tone_t *tones, int count, bool repeat);
 static bool soft_sound;
 static uint32_t present_time_ms;
 static unsigned refresh_rate;
 
-void headless_push(enum host_event_type type, uint8_t scan_code, uint32_t delay_ms)
+void headless_push(host_event_type_t type, uint8_t scan_code, uint32_t delay_ms)
 {
     assert(event_count < MAX_EVENTS);
     events[event_count].event.type = type;
@@ -58,7 +58,7 @@ void headless_on_present(void (*callback)(void))
     present_callback = callback;
 }
 
-void headless_on_sound(void (*callback)(const struct host_tone *tones, int count, bool repeat))
+void headless_on_sound(void (*callback)(const host_tone_t *tones, int count, bool repeat))
 {
     sound_callback = callback;
 }
@@ -111,7 +111,7 @@ void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
     }
 }
 
-bool host_poll_event(struct host_event *event)
+bool host_poll_event(host_event_t *event)
 {
     if (event_count == 0 || events[0].at_ms > now_ms) {
         return false;
@@ -138,7 +138,7 @@ void host_sleep_ms(unsigned ms)
     }
 }
 
-void host_play_sound(const struct host_tone *tones, int count, bool repeat)
+void host_play_sound(const host_tone_t *tones, int count, bool repeat)
 {
     if (sound_callback != NULL) {
         sound_callback(tones, count, repeat);

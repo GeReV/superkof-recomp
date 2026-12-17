@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-void speaker_play(struct speaker *s, const struct host_tone *tones, int count, bool repeat)
+void speaker_play(speaker_t *s, const host_tone_t *tones, int count, bool repeat)
 {
     bool soft = s->soft;
 
@@ -17,20 +17,20 @@ void speaker_play(struct speaker *s, const struct host_tone *tones, int count, b
     }
 }
 
-void speaker_stop(struct speaker *s)
+void speaker_stop(speaker_t *s)
 {
     s->count = 0;
 }
 
-static int divisor_now(const struct speaker *s)
+static int divisor_now(const speaker_t *s)
 {
-    const struct host_tone *tone = &s->tones[s->tone];
+    const host_tone_t *tone = &s->tones[s->tone];
 
     return tone->divisor + tone->step * s->step;
 }
 
 /* The chip reads its divisor only here, so a sweep within half a wave is not heard. */
-static void start_half(struct speaker *s, bool high, unsigned rate)
+static void start_half(speaker_t *s, bool high, unsigned rate)
 {
     int clocks = (divisor_now(s) + (high ? 1 : 0)) / 2;
 
@@ -38,13 +38,13 @@ static void start_half(struct speaker *s, bool high, unsigned rate)
     s->half_left = (int64_t)(clocks > 0 ? clocks : 1) * rate;
 }
 
-static void start_step(struct speaker *s, unsigned rate)
+static void start_step(speaker_t *s, unsigned rate)
 {
     s->step_left = (int64_t)s->tones[s->tone].step_clocks * rate;
 }
 
 /* To the next divisor of a sweep, or the next tone. */
-static void end_step(struct speaker *s, unsigned rate)
+static void end_step(speaker_t *s, unsigned rate)
 {
     s->step++;
     if (s->step < s->tones[s->tone].steps) {
@@ -63,7 +63,7 @@ static void end_step(struct speaker *s, unsigned rate)
 }
 
 /* Goes on by at most this much time. Returns how much; *side is 1, -1 or 0 for silence. */
-static int64_t advance(struct speaker *s, int64_t time, unsigned rate, int *side)
+static int64_t advance(speaker_t *s, int64_t time, unsigned rate, int *side)
 {
     if (!s->started) {
         s->started = true;
@@ -89,7 +89,7 @@ static int64_t advance(struct speaker *s, int64_t time, unsigned rate, int *side
     return part;
 }
 
-static int volume_now(const struct speaker *s, unsigned rate)
+static int volume_now(const speaker_t *s, unsigned rate)
 {
     if (!s->soft || s->count == 0 || s->tones[s->tone].steps > 1) {
         return SPEAKER_VOLUME;
@@ -101,7 +101,7 @@ static int volume_now(const struct speaker *s, unsigned rate)
     return to_edge < fade ? (int)(to_edge * SPEAKER_VOLUME / fade) : SPEAKER_VOLUME;
 }
 
-void speaker_render(struct speaker *s, int16_t *samples, int count, unsigned rate)
+void speaker_render(speaker_t *s, int16_t *samples, int count, unsigned rate)
 {
     for (int i = 0; i < count; i++) {
         int64_t left = HOST_SOUND_CLOCKS; /* the time of one sample */
@@ -117,7 +117,7 @@ void speaker_render(struct speaker *s, int16_t *samples, int count, unsigned rat
     }
 }
 
-void speaker_set_soft(struct speaker *s, bool soft)
+void speaker_set_soft(speaker_t *s, bool soft)
 {
     s->soft = soft;
 }

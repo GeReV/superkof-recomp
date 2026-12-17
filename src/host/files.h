@@ -5,9 +5,9 @@
 
 #include <stdbool.h>
 
-enum file_kind { FILE_KIND_NONE, FILE_KIND_FILE, FILE_KIND_DIRECTORY };
+typedef enum file_kind { FILE_KIND_NONE, FILE_KIND_FILE, FILE_KIND_DIRECTORY } file_kind_t;
 
-enum file_kind files_kind(const char *path);
+file_kind_t files_kind(const char *path);
 
 /* False if something is there already, or the folder cannot be made. */
 bool files_make_directory(const char *path);

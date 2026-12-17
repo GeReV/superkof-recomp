@@ -9,7 +9,7 @@
  * spawn_SlowWalkerSprite21, spawn_ChaseHopper and spawn_HomingFlyer, EMONKEY 1000:22e1 to 23f9 and 1000:2575.
  *
  * Sets only what the original sets: the rest, such as aux, stays from the slot's last object. */
-static void become(struct object *object, enum object_kind kind, uint8_t sprite, uint8_t hp)
+static void become(object_t *object, object_kind_t kind, uint8_t sprite, uint8_t hp)
 {
     object->kind = (int8_t)kind;
     object->sprite = sprite;
@@ -18,19 +18,19 @@ static void become(struct object *object, enum object_kind kind, uint8_t sprite,
 }
 
 /* spawn_FlyerSprite3, spawn_FlyerSprite2B and spawn_FlyerSpriteC, EMONKEY 1000:21f3 to 2297 */
-static void become_flyer(struct object *object, uint8_t sprite, uint8_t hp)
+static void become_flyer(object_t *object, uint8_t sprite, uint8_t hp)
 {
     become(object, KIND_BOUNCING_FLYER, sprite, hp);
     object->dy = 4;
 }
 
-static uint8_t either_sprite(struct game *g, uint8_t first, uint8_t second)
+static uint8_t either_sprite(game_t *g, uint8_t first, uint8_t second)
 {
     return random_below(&g->random_seed, 2) == 0 ? first : second;
 }
 
 /* spawn_BouncingBall, EMONKEY 1000:243b */
-static void become_ball(const struct game *g, struct object *object, uint8_t sprite)
+static void become_ball(const game_t *g, object_t *object, uint8_t sprite)
 {
     become(object, KIND_BOUNCING_BALL, sprite, 0);
     object->dy = 14;
@@ -39,20 +39,20 @@ static void become_ball(const struct game *g, struct object *object, uint8_t spr
 }
 
 /* spawn_Hopper, EMONKEY 1000:24c5 */
-static void become_hopper(struct game *g, struct object *object)
+static void become_hopper(game_t *g, object_t *object)
 {
     object->aux = 0;
     become(object, KIND_HOPPER, either_sprite(g, 9, 34), 3);
 }
 
 /* spawn_Bomber, EMONKEY 1000:251f */
-static void become_bomber(struct object *object, uint8_t sprite)
+static void become_bomber(object_t *object, uint8_t sprite)
 {
     become(object, KIND_BOMBER, sprite, 2);
     object->aux = 0;
 }
 
-static void choose_for_levels_2_to_4(struct game *g, struct object *object)
+static void choose_for_levels_2_to_4(game_t *g, object_t *object)
 {
     uint16_t roll = random_below(&g->random_seed, 10);
     if (roll <= 4) {
@@ -66,7 +66,7 @@ static void choose_for_levels_2_to_4(struct game *g, struct object *object)
     }
 }
 
-static void choose_for_levels_5_to_7(struct game *g, struct object *object)
+static void choose_for_levels_5_to_7(game_t *g, object_t *object)
 {
     uint16_t roll = random_below(&g->random_seed, 10);
     if (roll <= 5) {
@@ -78,7 +78,7 @@ static void choose_for_levels_5_to_7(struct game *g, struct object *object)
     }
 }
 
-static void choose_for_levels_9_to_11(struct game *g, struct object *object)
+static void choose_for_levels_9_to_11(game_t *g, object_t *object)
 {
     uint16_t roll = random_below(&g->random_seed, 10);
     if (roll <= 4) {
@@ -90,7 +90,7 @@ static void choose_for_levels_9_to_11(struct game *g, struct object *object)
     }
 }
 
-static void choose_for_levels_13_to_15(struct game *g, struct object *object)
+static void choose_for_levels_13_to_15(game_t *g, object_t *object)
 {
     uint16_t roll = random_below(&g->random_seed, 10);
     if (roll <= 4) {
@@ -104,7 +104,7 @@ static void choose_for_levels_13_to_15(struct game *g, struct object *object)
     }
 }
 
-static void choose_for_levels_17_to_19(struct game *g, struct object *object)
+static void choose_for_levels_17_to_19(game_t *g, object_t *object)
 {
     uint16_t roll = random_below(&g->random_seed, 13);
     if (roll <= 1) {
@@ -122,7 +122,7 @@ static void choose_for_levels_17_to_19(struct game *g, struct object *object)
     }
 }
 
-static void choose_enemy(struct game *g, struct object *object)
+static void choose_enemy(game_t *g, object_t *object)
 {
     if (g->level >= 2 && g->level <= 4) {
         choose_for_levels_2_to_4(g, object);
@@ -138,10 +138,10 @@ static void choose_enemy(struct game *g, struct object *object)
 }
 
 /* Whether the last object is outside the level or inside its walls. */
-static bool is_place_taken(struct game *g)
+static bool is_place_taken(game_t *g)
 {
-    const struct object *object = &g->objects[g->object_count];
-    const struct sprite_frame *frame = game_sprite_frame(g, object->sprite, 1);
+    const object_t *object = &g->objects[g->object_count];
+    const sprite_frame_t *frame = game_sprite_frame(g, object->sprite, 1);
 
     if (object->x / 2 > g->map.width || object->x < 0) {
         return true;
@@ -149,7 +149,7 @@ static bool is_place_taken(struct game *g)
     g->block_count = 0;
     coll_add_map_blocks_around(g, g->object_count);
     for (int i = 1; i <= g->block_count; i++) {
-        const struct block *block = &g->blocks[i];
+        const block_t *block = &g->blocks[i];
         if (block->left <= object->x + frame->cols - 1 && block->right >= object->x &&
             block->top <= object->y + frame->rows - 1 && block->bottom >= object->y) {
             return true;
@@ -159,7 +159,7 @@ static bool is_place_taken(struct game *g)
 }
 
 /* obj_TrySpawnRandomEnemy, EMONKEY 1000:25b7. The order of the random draws matters. */
-void obj_try_spawn_random_enemy(struct game *g)
+void obj_try_spawn_random_enemy(game_t *g)
 {
     if (g->spawn_rate == NO_SPAWNS || random_below(&g->random_seed, g->spawn_rate) != 0) {
         return;
@@ -169,7 +169,7 @@ void obj_try_spawn_random_enemy(struct game *g)
     }
     g->object_count++;
 
-    struct object *object = &g->objects[g->object_count];
+    object_t *object = &g->objects[g->object_count];
     object->dx = 0;
     object->dy = 0;
     object->frame = 1;

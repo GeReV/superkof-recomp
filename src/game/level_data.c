@@ -6,7 +6,7 @@ const uint8_t level_spawn_rate[LEVEL_COUNT] = {NO_SPAWNS, 30, 19, 18,        17,
                                                14,        NO_SPAWNS, 14, 14, 14, NO_SPAWNS, 14, 14, 14, NO_SPAWNS};
 
 /* Columns: level, flag, x, y, frame, sprite, kind, hp, aux, base_y. Every item's kind has sprite 16. */
-const struct placement placements[PLACEMENT_COUNT] = {
+const placement_t placements[PLACEMENT_COUNT] = {
     /* level 1 */
     {1, 0, 64, 106, 1, 17, KIND_DOOR, 0, 1, 0},
     {1, 0, 78, 106, 1, 17, KIND_DOOR, 0, DOOR_HIGH_SCORES, 0},
@@ -153,7 +153,7 @@ const struct placement placements[PLACEMENT_COUNT] = {
     {20, 4, 15, 122, 1, 17, KIND_DOOR, 0, 19, 0},
 };
 
-const struct warp warps[WARP_COUNT + 1] = {
+const warp_t warps[WARP_COUNT + 1] = {
     {0, 0, 0}, /* there is no door 0 */
     {2, 10, 108}, {2, 10, 108}, {2, 10, 108}, {2, 10, 108}, {1, 44, 108},
     {17, 10, 108}, {16, 47, 108}, {14, 25, 108}, {12, 40, 108}, {13, 60, 92},
@@ -161,7 +161,7 @@ const struct warp warps[WARP_COUNT + 1] = {
     {19, 61, 60}, {18, 303, 124}, {20, 15, 124}, {18, 303, 28},
 };
 
-const struct map_mark map_trail[MAP_TRAIL_MARKS] = {
+const map_mark_t map_trail[MAP_TRAIL_MARKS] = {
     {2, 100, 1}, {4, 85, 1}, {6, 70, 1}, {8, 60, 2}, {9, 55, 2}, {10, 50, 2}, {11, 45, 2}, {12, 40, 3},
     {14, 39, 3}, {16, 38, 3}, {18, 37, 3}, {20, 37, 4}, {23, 65, 5}, {22, 90, 5}, {19, 115, 5},
 };

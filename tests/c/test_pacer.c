@@ -1,7 +1,7 @@
 #include "game/pacer.h"
 #include "tests/c/check.h"
 
-static struct pacer pacer;
+static pacer_t pacer;
 
 /* A display that waits: now is always a refresh. Returns false if a picture stays up longer or shorter than others. */
 static bool is_even(unsigned fps, unsigned refresh)

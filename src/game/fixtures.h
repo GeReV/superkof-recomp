@@ -4,9 +4,9 @@
 
 #include "game/game.h"
 
-void update_patroller(struct game *g, int index);
-void update_bouncing_blob(struct game *g, int index);
-void update_growing_fixture(struct game *g, int index);
-void update_ping_pong_fixture(struct game *g, int index);
+void update_patroller(game_t *g, int index);
+void update_bouncing_blob(game_t *g, int index);
+void update_growing_fixture(game_t *g, int index);
+void update_ping_pong_fixture(game_t *g, int index);
 
 #endif

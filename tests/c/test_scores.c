@@ -14,7 +14,7 @@ static void write_file(const void *data, size_t size)
     }
 }
 
-static bool is_blank(const struct score_entry *table)
+static bool is_blank(const score_entry_t *table)
 {
     for (int i = 0; i < SCORE_ENTRIES; i++) {
         if (strcmp(table[i].name, "      ") != 0 || table[i].score != 0) {
@@ -26,7 +26,7 @@ static bool is_blank(const struct score_entry *table)
 
 static void test_score_file_round_trip(void)
 {
-    struct score_entry table[SCORE_ENTRIES], loaded[SCORE_ENTRIES];
+    score_entry_t table[SCORE_ENTRIES], loaded[SCORE_ENTRIES];
     uint8_t bytes[100];
     for (int i = 0; i < SCORE_ENTRIES; i++) {
         strcpy(table[i].name, "  \x80\x81\x9A ");
@@ -53,7 +53,7 @@ static void test_score_file_round_trip(void)
 
 static void test_score_file_damaged(void)
 {
-    struct score_entry table[SCORE_ENTRIES];
+    score_entry_t table[SCORE_ENTRIES];
     uint8_t bytes[89];
     memset(bytes, 0xFF, sizeof bytes);
 
@@ -86,7 +86,7 @@ static void test_score_file_damaged(void)
 
 static void test_score_file_unwritable(void)
 {
-    struct score_entry table[SCORE_ENTRIES];
+    score_entry_t table[SCORE_ENTRIES];
     remove(SCORE_FILE);
     scores_load(table, SCORE_FILE);
     CHECK(!scores_save(table, "no_such_folder/score.dat"));
@@ -95,7 +95,7 @@ static void test_score_file_unwritable(void)
 
 static void test_rank(void)
 {
-    struct score_entry table[SCORE_ENTRIES];
+    score_entry_t table[SCORE_ENTRIES];
     remove(SCORE_FILE);
     scores_load(table, SCORE_FILE);
     CHECK(scores_rank(table, 0) == NO_RANK && NO_RANK == 9);

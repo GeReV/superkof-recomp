@@ -13,7 +13,7 @@ void timer_dos_start(void);
 void timer_dos_stop(void);
 
 uint32_t timer_dos_ms(void);
-void timer_dos_play(const struct host_tone *tones, int count, bool repeat);
+void timer_dos_play(const host_tone_t *tones, int count, bool repeat);
 void timer_dos_silence(void);
 
 #endif

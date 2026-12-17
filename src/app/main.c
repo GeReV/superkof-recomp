@@ -37,14 +37,14 @@ static bool parse_fps(const char *text, unsigned *fps)
     return true;
 }
 
-struct arguments {
+typedef struct arguments {
     const char *assets_directory;
     bool extract;
     const char *rsc; /* NULL: the MONKEY.RSC found */
     bool force;
-};
+} arguments_t;
 
-static bool parse_arguments(int argc, char **argv, struct arguments *arguments, struct game_options *options)
+static bool parse_arguments(int argc, char **argv, arguments_t *arguments, game_options_t *options)
 {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--original") == 0) {
@@ -70,7 +70,7 @@ static bool parse_arguments(int argc, char **argv, struct arguments *arguments, 
 }
 
 /* superkof --extract: writes the assets folder and ends. Errors go to stderr only. */
-static int extract(const struct arguments *arguments)
+static int extract(const arguments_t *arguments)
 {
     enum { MAX_PATH_LENGTH = 512 };
     char rsc[MAX_PATH_LENGTH], assets[MAX_PATH_LENGTH], error[1024];
@@ -94,7 +94,7 @@ static int extract(const struct arguments *arguments)
     return 0;
 }
 
-static int fail(const char *error, struct assets *assets)
+static int fail(const char *error, assets_t *assets)
 {
     host_show_error(error);
     assets_free(assets);
@@ -103,9 +103,9 @@ static int fail(const char *error, struct assets *assets)
 
 int main(int argc, char **argv)
 {
-    struct arguments arguments;
+    arguments_t arguments;
     memset(&arguments, 0, sizeof arguments);
-    struct game_options options;
+    game_options_t options;
     memset(&options, 0, sizeof options);
     options.smooth = true;
     options.quick = true;
@@ -126,7 +126,7 @@ int main(int argc, char **argv)
 
     char error[512];
     host_show_loading();
-    struct assets *assets = assets_load(assets_directory, level_tile_set, error, sizeof error);
+    assets_t *assets = assets_load(assets_directory, level_tile_set, error, sizeof error);
     if (assets == NULL || !game_check_assets(assets, error, sizeof error)) {
         return fail(error, assets);
     }

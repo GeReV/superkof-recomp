@@ -9,8 +9,8 @@
 #include "host/host.h"
 
 /* All zero is silent. */
-struct tone_player {
-    struct host_tone tones[HOST_MAX_TONES];
+typedef struct tone_player {
+    host_tone_t tones[HOST_MAX_TONES];
     int count; /* 0 when nothing plays */
     bool repeat;
     int tone;
@@ -18,22 +18,22 @@ struct tone_player {
     bool begun;      /* this tone was written to the chip */
     uint16_t divisor;
     bool gate;
-};
+} tone_player_t;
 
-struct tone_output {
+typedef struct tone_output {
     bool changed; /* else there is nothing to write */
     bool restart; /* reset the chip, which starts the wave anew, as the original does at every note */
     bool gate;    /* does the speaker sound? If not, the rest means nothing */
     uint16_t divisor;
-};
+} tone_output_t;
 
-void tone_player_play(struct tone_player *p, const struct host_tone *tones, int count, bool repeat);
-void tone_player_stop(struct tone_player *p);
+void tone_player_play(tone_player_t *p, const host_tone_t *tones, int count, bool repeat);
+void tone_player_stop(tone_player_t *p);
 
 /* Needs the list a faster interrupt than plain tones do? */
-bool tone_player_has_sweep(const struct tone_player *p);
+bool tone_player_has_sweep(const tone_player_t *p);
 
 /* So many clocks have passed since the last call; 0 right after tone_player_play. */
-struct tone_output tone_player_advance(struct tone_player *p, uint32_t clocks);
+tone_output_t tone_player_advance(tone_player_t *p, uint32_t clocks);
 
 #endif

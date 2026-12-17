@@ -23,16 +23,16 @@
 
 enum { RECORD_SIZE = 531, PARALLAX_SLOTS = 5, WAIT_QUEUE_SIZE = 64 };
 
-struct command {
+typedef struct command {
     unsigned update;
     char name;
     int a, b, c;
-};
+} command_t;
 
-struct runner {
+typedef struct runner {
     FILE *script, *state, *pixels;
     unsigned update;
-    struct command next;
+    command_t next;
     bool has_next;
     uint8_t answers[WAIT_QUEUE_SIZE]; /* to key waits */
     unsigned answer_read, answer_write;
@@ -41,7 +41,7 @@ struct runner {
 
     bool switching;
     uint32_t switch_seed;
-    const struct game *played;
+    const game_t *played;
     bool moved_by_script;      /* so the player may leap */
     unsigned original_updates; /* in a row */
     bool had_place;            /* the player was alive and in this level at the last picture: */
@@ -50,27 +50,27 @@ struct runner {
     int last_x;
     unsigned last_update;
 
-    const struct game *game; /* waits for an update in a room, and has not looked ahead yet */
+    const game_t *game; /* waits for an update in a room, and has not looked ahead yet */
     bool looked, saw;        /* looked ahead; there was something to see */
     bool waited;             /* the update waited for a key: looking ahead gives up there */
     uint8_t seen[SCREEN_W * SCREEN_H];
-};
+} runner_t;
 
-static struct runner runner_state;
+static runner_t runner_state;
 
-struct record {
+typedef struct record {
     uint8_t bytes[RECORD_SIZE];
     size_t size;
-};
+} record_t;
 
-static void put(struct record *record, uint32_t value, int size)
+static void put(record_t *record, uint32_t value, int size)
 {
     for (int i = 0; i < size; i++) {
         record->bytes[record->size++] = (uint8_t)(value >> (8 * i));
     }
 }
 
-static void put_object(struct record *r, const struct object *o)
+static void put_object(record_t *r, const object_t *o)
 {
     put(r, (uint32_t)o->x, 2);
     put(r, (uint32_t)o->y, 2);
@@ -91,7 +91,7 @@ static void put_object(struct record *r, const struct object *o)
 }
 
 /* The original's variables from game_EntryX on. Zeros stand for those the C game does not have. */
-static void put_variables(struct record *r, const struct game *g)
+static void put_variables(record_t *r, const game_t *g)
 {
     put(r, g->entry_x, 2);
     put(r, g->entry_y, 2);
@@ -136,9 +136,9 @@ static void put_variables(struct record *r, const struct game *g)
     }
 }
 
-static void write_state(struct runner *runner, const struct game *g, enum game_place place)
+static void write_state(runner_t *runner, const game_t *g, game_place_t place)
 {
-    struct record r = {{0}, 0};
+    record_t r = {{0}, 0};
 
     put(&r, (uint32_t)place, 1);
     for (int i = 0; i < OBJECT_SLOTS; i++) {
@@ -162,7 +162,7 @@ static void write_state(struct runner *runner, const struct game *g, enum game_p
     put(&r, g->renderer.draw_page, 1);
     put(&r, g->renderer.shown_page, 1);
     put(&r, g->sound_on, 1);
-    put(&r, g->sound.tune_playing ? (uint32_t)tune_note_count((enum tune)g->sound.tune) : 0, 1);
+    put(&r, g->sound.tune_playing ? (uint32_t)tune_note_count((tune_t)g->sound.tune) : 0, 1);
     if (r.size != RECORD_SIZE) {
         fprintf(stderr, "trace_main: the record has %lu bytes\n", (unsigned long)r.size);
         exit(1);
@@ -170,13 +170,13 @@ static void write_state(struct runner *runner, const struct game *g, enum game_p
     fwrite(r.bytes, 1, r.size, runner->state);
 }
 
-static void read_command(struct runner *runner)
+static void read_command(runner_t *runner)
 {
     char line[100];
 
     runner->has_next = false;
     while (fgets(line, sizeof line, runner->script) != NULL) {
-        struct command *next = &runner->next;
+        command_t *next = &runner->next;
         next->a = next->b = next->c = 0;
         if (sscanf(line, "%u %c %d %d %d", &next->update, &next->name, &next->a, &next->b, &next->c) >= 2) {
             runner->has_next = true;
@@ -185,7 +185,7 @@ static void read_command(struct runner *runner)
     }
 }
 
-static void finish(struct runner *runner)
+static void finish(runner_t *runner)
 {
     bool failed = ferror(runner->state) || ferror(runner->pixels);
     failed |= fclose(runner->state) != 0;
@@ -200,7 +200,7 @@ static void finish(struct runner *runner)
     exit(failed ? 1 : 0);
 }
 
-static void give_item(struct game *g, int item)
+static void give_item(game_t *g, int item)
 {
     static const struct {
         int item, col, row;
@@ -208,17 +208,17 @@ static void give_item(struct game *g, int item)
                   {ITEM_SCROLL, 2, 0}, {ITEM_KEY, 1, 1},    {ITEM_MONKEY, 2, 1}};
     for (size_t i = 0; i < sizeof places / sizeof places[0]; i++) {
         if (places[i].item == item) {
-            hud_add_item(g, (enum item)item, places[i].col, places[i].row);
+            hud_add_item(g, (item_t)item, places[i].col, places[i].row);
         }
     }
 }
 
-static void dump_page(struct runner *runner, const struct game *g)
+static void dump_page(runner_t *runner, const game_t *g)
 {
     fwrite(render_shown_pixels(&g->renderer), 1, SCREEN_W * SCREEN_H, runner->pixels);
 }
 
-static void set_value(struct game *g, int what, int b, int c)
+static void set_value(game_t *g, int what, int b, int c)
 {
     switch (what) {
     case 1:
@@ -252,7 +252,7 @@ static void set_value(struct game *g, int what, int b, int c)
 }
 
 /* Returns true if the room must be left. */
-static bool run_command(struct runner *runner, struct game *g, const struct command *command)
+static bool run_command(runner_t *runner, game_t *g, const command_t *command)
 {
     switch (command->name) {
     case 'D':
@@ -288,19 +288,19 @@ static bool run_command(struct runner *runner, struct game *g, const struct comm
     }
 }
 
-static int right_edge(const struct scene_sprite *sprite)
+static int right_edge(const scene_sprite_t *sprite)
 {
     return sprite->x + sprite->offset_x + sprite->frame->draw_dx + sprite->frame->view.width;
 }
 
 /* A sprite whose left edge moves while its right edge stays has changed its size, not its place. It must not slide.
  * The clouds look like that but do travel: their second frame is the first one, moved 4 pixels within its picture. */
-static void check_sizes(const struct runner *runner, const struct scene *before, const struct scene *now)
+static void check_sizes(const runner_t *runner, const scene_t *before, const scene_t *now)
 {
     for (int i = 0; i < now->count; i++) {
         for (int j = 0; j < before->count; j++) {
-            const struct scene_sprite *a = &before->sprites[j];
-            const struct scene_sprite *b = &now->sprites[i];
+            const scene_sprite_t *a = &before->sprites[j];
+            const scene_sprite_t *b = &now->sprites[i];
             if (b->id >= ID_FIRST_FREE && a->id == b->id && a->x != b->x && right_edge(a) == right_edge(b)) {
                 fprintf(stderr, "trace_main: update %u: sprite %u slides from x %d to %d but only its size changed\n",
                         runner->update, (unsigned)b->id, (int)a->x, (int)b->x);
@@ -313,18 +313,18 @@ static void check_sizes(const struct runner *runner, const struct scene *before,
 /* Called when the first picture of a wait is shown: the script's keys have arrived by then. */
 static void look_ahead(void)
 {
-    static struct game before;
-    static struct renderer renderer;
-    static struct slide still;
-    struct runner *runner = &runner_state;
-    const struct game *g = runner->game;
+    static game_t before;
+    static renderer_t renderer;
+    static slide_t still;
+    runner_t *runner = &runner_state;
+    const game_t *g = runner->game;
 
     runner->game = NULL;
     if (g == NULL || g->scroll_in_next) {
         return;
     }
     memcpy(&before, g, sizeof before);
-    const struct scene *scene = ahead_scene(g);
+    const scene_t *scene = ahead_scene(g);
     if (memcmp(&before, g, sizeof before) != 0) {
         fprintf(stderr, "trace_main: update %u: looking ahead changed the game\n", runner->update);
         exit(5);
@@ -340,7 +340,7 @@ static void look_ahead(void)
 }
 
 /* What looking ahead showed must be what the update drew. An update without a scene has nothing to compare. */
-static void check_ahead(struct runner *runner, const struct game *g, enum game_place place)
+static void check_ahead(runner_t *runner, const game_t *g, game_place_t place)
 {
     bool looked = runner->looked;
 
@@ -367,21 +367,21 @@ static void check_ahead(struct runner *runner, const struct game *g, enum game_p
 }
 
 /* The shown page and the end of the slide to it must be the same picture. */
-static void check_slide(struct runner *runner, struct game *g)
+static void check_slide(runner_t *runner, game_t *g)
 {
     static const int steps[] = {0, SLIDE_END / 3, SLIDE_END * 2 / 3, SLIDE_END};
     const uint8_t *shown = render_shown_pixels(&g->renderer);
     const uint8_t *picture = shown;
-    static struct slide slide;
-    static struct renderer renderer; /* a copy: the game may show its composed page again */
+    static slide_t slide;
+    static renderer_t renderer; /* a copy: the game may show its composed page again */
 
 
     runner->room_updates++;
     if (scene_count(&g->scenes) == 0) {
         return;
     }
-    const struct scene *now = scene_finished(&g->scenes, 0);
-    const struct scene *before = now;
+    const scene_t *now = scene_finished(&g->scenes, 0);
+    const scene_t *before = now;
     if (scene_count(&g->scenes) == 2) {
         runner->slides++;
         before = scene_finished(&g->scenes, 1);
@@ -402,9 +402,9 @@ static void check_slide(struct runner *runner, struct game *g)
     }
 }
 
-static void switching_fails(const struct runner *runner, const char *what)
+static void switching_fails(const runner_t *runner, const char *what)
 {
-    const struct game *g = runner->played;
+    const game_t *g = runner->played;
     fprintf(stderr, "trace_main: update %u, level %d: %s, from %d to column %d and %d pixels\n", runner->update,
             g->level, what, runner->last_x, g->objects[PLAYER].x, g->quick.beside);
     exit(5);
@@ -413,15 +413,15 @@ static void switching_fails(const struct runner *runner, const char *what)
 /* At each picture. */
 static void check_switching(void)
 {
-    struct runner *runner = &runner_state;
+    runner_t *runner = &runner_state;
     /* Between two pictures there can be a step of the original for each update, and two of fast movement. */
     int max_way = (int)(runner->update - runner->last_update + 1) * COLUMN_W + 4;
-    const struct game *g = runner->played;
+    const game_t *g = runner->played;
 
     if (g == NULL) {
         return;
     }
-    const struct object *player = &g->objects[PLAYER];
+    const object_t *player = &g->objects[PLAYER];
     runner->died = runner->died || player->kind == KIND_PLAYER_DEAD; /* lives again before the next room begins */
     bool has_place = !runner->died && player->kind == KIND_PLAYER && player->hp > 0 && !g->scroll_in_next;
     int x = player->x * COLUMN_W + g->quick.beside;
@@ -441,7 +441,7 @@ static void check_switching(void)
     runner->last_update = runner->update;
 }
 
-static uint32_t switch_random(struct runner *runner, uint32_t range)
+static uint32_t switch_random(runner_t *runner, uint32_t range)
 {
     runner->switch_seed = runner->switch_seed * 1103515245u + 12345u;
     return (runner->switch_seed >> 16) % range;
@@ -453,7 +453,7 @@ static void press_switch(uint8_t key, uint32_t delay)
     headless_push(HOST_EVENT_KEY_UP, key, 0);
 }
 
-static void switch_at_random(struct runner *runner, const struct game *g, enum game_place place)
+static void switch_at_random(runner_t *runner, const game_t *g, game_place_t place)
 {
     runner->played = place == PLACE_ROOM ? g : NULL;
     if (place != PLACE_ROOM || g->scroll_in_next) {
@@ -473,9 +473,9 @@ static void switch_at_random(struct runner *runner, const struct game *g, enum g
     }
 }
 
-static bool before_update(struct game *g, enum game_place place, void *context)
+static bool before_update(game_t *g, game_place_t place, void *context)
 {
-    struct runner *runner = context;
+    runner_t *runner = context;
     bool leave = false;
 
     write_state(runner, g, place);
@@ -491,7 +491,7 @@ static bool before_update(struct game *g, enum game_place place, void *context)
         check_slide(runner, g);
     }
     while (runner->has_next && runner->next.update == runner->update) {
-        struct command command = runner->next;
+        command_t command = runner->next;
         read_command(runner);
         leave |= run_command(runner, g, &command);
     }
@@ -502,9 +502,9 @@ static bool before_update(struct game *g, enum game_place place, void *context)
 }
 
 /* Answers a key wait as the Pascal copy does: the key is read, but not held down. */
-static void before_key_wait(struct game *g, void *context)
+static void before_key_wait(game_t *g, void *context)
 {
-    struct runner *runner = context;
+    runner_t *runner = context;
     uint8_t key = SCAN_ENTER;
 
     runner->waited = true;
@@ -535,7 +535,7 @@ static FILE *open_output(const char *folder, const char *name)
 
 int main(int argc, char **argv)
 {
-    struct runner *runner = &runner_state;
+    runner_t *runner = &runner_state;
     static char score_path[1000];
     char error[300];
     unsigned long seed;
@@ -565,7 +565,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "trace_main: cannot read %s\n", argv[1]);
         return 1;
     }
-    const struct assets *assets = assets_load(argv[2], level_tile_set, error, sizeof error);
+    const assets_t *assets = assets_load(argv[2], level_tile_set, error, sizeof error);
     if (assets == NULL || !game_check_assets(assets, error, sizeof error)) {
         fprintf(stderr, "trace_main: %s\n", error);
         return 1;
@@ -582,7 +582,7 @@ int main(int argc, char **argv)
         headless_on_present(check_switching);
     }
 
-    struct game_options options = {0};
+    game_options_t options = {0};
     options.seed = (uint32_t)seed;
     options.score_path = score_path;
     options.smooth = runner->smooth || quick || runner->switching;

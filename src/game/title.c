@@ -8,19 +8,19 @@
 enum { SPRITE_PLAYER = 1, SPRITE_EDGE = 31, SPRITE_PLAYER_FLASHING = 41 };
 enum { LEADER, WALKER_COUNT = 4, FLYER_COUNT = 3 };
 
-struct actor {
+typedef struct actor {
     int16_t x, y;
     uint8_t phase, sprite, frame;
     int8_t dy, dx;
-};
+} actor_t;
 
-struct title_scene {
-    struct actor walkers[WALKER_COUNT]; /* walkers[LEADER] is the player */
-    struct actor flyers[FLYER_COUNT];
-};
+typedef struct title_scene {
+    actor_t walkers[WALKER_COUNT]; /* walkers[LEADER] is the player */
+    actor_t flyers[FLYER_COUNT];
+} title_scene_t;
 
 /* Bounces a flyer between the edges and flaps its wings: frames 1 2 3 2 to the right, 4 5 6 5 to the left. */
-static void move_flyer(struct actor *flyer)
+static void move_flyer(actor_t *flyer)
 {
     if (flyer->x < 1) {
         flyer->dx = 1;
@@ -49,10 +49,10 @@ static void move_flyer(struct actor *flyer)
     }
 }
 
-static void draw_at(struct game *g, uint32_t id, int sprite, int number, int x, int y)
+static void draw_at(game_t *g, uint32_t id, int sprite, int number, int x, int y)
 {
     enum { SPRITE_BOSS = 26 };
-    const struct sprite_frame *frame = game_sprite_frame(g, sprite, number);
+    const sprite_frame_t *frame = game_sprite_frame(g, sprite, number);
 
     if (sprite == SPRITE_BOSS) {
         /* Its arm grows to the left, so its place is its right edge. */
@@ -63,10 +63,10 @@ static void draw_at(struct game *g, uint32_t id, int sprite, int number, int x, 
 }
 
 /* attract_DrawSceneFrame, EMONKEY 1000:2a24. The edges hide the player walking in and out. */
-static void show_scene(struct game *g, struct title_scene *scene, int walker_count, bool with_edges)
+static void show_scene(game_t *g, title_scene_t *scene, int walker_count, bool with_edges)
 {
-    const struct actor *leader = &scene->walkers[LEADER];
-    struct object *player = &g->objects[PLAYER];
+    const actor_t *leader = &scene->walkers[LEADER];
+    object_t *player = &g->objects[PLAYER];
 
     render_set_draw_page(&g->renderer, (uint8_t)(1 - g->renderer.draw_page));
     wait_update(g, PLACE_TITLE);
@@ -79,7 +79,7 @@ static void show_scene(struct game *g, struct title_scene *scene, int walker_cou
     render_picture(&g->renderer, &g->assets->pictures[PICTURE_TITLE]);
     scene_begin_picture(&g->scenes, &g->assets->pictures[PICTURE_TITLE]);
     for (int i = walker_count - 1; i >= 0; i--) {
-        const struct actor *walker = &scene->walkers[i];
+        const actor_t *walker = &scene->walkers[i];
         uint32_t id = i == LEADER ? ID_PLAYER : (uint32_t)(ID_TITLE_WALKER + i - 1);
         draw_at(g, id, walker->sprite, walker->frame, walker->x, walker->y);
         if (walker->sprite == SPRITE_PLAYER || walker->sprite == SPRITE_PLAYER_FLASHING) {
@@ -91,7 +91,7 @@ static void show_scene(struct game *g, struct title_scene *scene, int walker_cou
         draw_at(g, ID_NONE, SPRITE_EDGE, 8, 22, 93);
     }
     for (int i = 0; i < FLYER_COUNT; i++) {
-        struct actor *flyer = &scene->flyers[i];
+        actor_t *flyer = &scene->flyers[i];
         draw_at(g, (uint32_t)(ID_TITLE_FLYER + i), flyer->sprite, flyer->frame, flyer->x, flyer->y);
         move_flyer(flyer);
     }
@@ -99,7 +99,7 @@ static void show_scene(struct game *g, struct title_scene *scene, int walker_cou
     render_show_page(&g->renderer, g->renderer.draw_page);
 }
 
-static void place(struct actor *actor, int x, int y, uint8_t sprite, uint8_t frame)
+static void place(actor_t *actor, int x, int y, uint8_t sprite, uint8_t frame)
 {
     actor->x = (int16_t)x;
     actor->y = (int16_t)y;
@@ -108,12 +108,12 @@ static void place(struct actor *actor, int x, int y, uint8_t sprite, uint8_t fra
 }
 
 /* Two frames that take turns add up to a fixed sum. */
-static void swap_frame(struct actor *actor, int sum)
+static void swap_frame(actor_t *actor, int sum)
 {
     actor->frame = (uint8_t)(sum - actor->frame);
 }
 
-static void start_flyers(struct title_scene *scene)
+static void start_flyers(title_scene_t *scene)
 {
     place(&scene->flyers[0], 0, 0, 3, 1);
     place(&scene->flyers[1], 12, 70, 42, 1);
@@ -122,9 +122,9 @@ static void start_flyers(struct title_scene *scene)
     scene->flyers[2].dy = 4;
 }
 
-static void player_walks_right(struct game *g, struct title_scene *scene)
+static void player_walks_right(game_t *g, title_scene_t *scene)
 {
-    struct actor *player = &scene->walkers[LEADER];
+    actor_t *player = &scene->walkers[LEADER];
 
     place(player, -2, 111, SPRITE_PLAYER, 1);
     while (!keys_pending(&g->keys) && player->x <= 26) {
@@ -134,10 +134,10 @@ static void player_walks_right(struct game *g, struct title_scene *scene)
     }
 }
 
-static void player_runs_from_one(struct game *g, struct title_scene *scene)
+static void player_runs_from_one(game_t *g, title_scene_t *scene)
 {
-    struct actor *player = &scene->walkers[LEADER];
-    struct actor *chaser = &scene->walkers[1];
+    actor_t *player = &scene->walkers[LEADER];
+    actor_t *chaser = &scene->walkers[1];
 
     player->frame = 5; /* goes on from where the last scene left it */
     player->y = 130;
@@ -151,10 +151,10 @@ static void player_runs_from_one(struct game *g, struct title_scene *scene)
     }
 }
 
-static void player_hops_on_one(struct game *g, struct title_scene *scene)
+static void player_hops_on_one(game_t *g, title_scene_t *scene)
 {
-    struct actor *player = &scene->walkers[LEADER];
-    struct actor *walker = &scene->walkers[1];
+    actor_t *player = &scene->walkers[LEADER];
+    actor_t *walker = &scene->walkers[1];
 
     place(player, -2, 110, player->sprite, 3);
     player->dy = -8;
@@ -173,9 +173,9 @@ static void player_hops_on_one(struct game *g, struct title_scene *scene)
     }
 }
 
-static void player_runs_from_three(struct game *g, struct title_scene *scene)
+static void player_runs_from_three(game_t *g, title_scene_t *scene)
 {
-    struct actor *walkers = scene->walkers;
+    actor_t *walkers = scene->walkers;
 
     place(&walkers[LEADER], 25, 130, walkers[LEADER].sprite, 5);
     place(&walkers[1], 26, 100, 35, 2);
@@ -191,9 +191,9 @@ static void player_runs_from_three(struct game *g, struct title_scene *scene)
     }
 }
 
-static void player_chases_three(struct game *g, struct title_scene *scene)
+static void player_chases_three(game_t *g, title_scene_t *scene)
 {
-    struct actor *walkers = scene->walkers;
+    actor_t *walkers = scene->walkers;
 
     place(&walkers[LEADER], -7, walkers[LEADER].y, SPRITE_PLAYER_FLASHING, 1);
     place(&walkers[1], -6, walkers[1].y, walkers[1].sprite, 1);
@@ -211,7 +211,7 @@ static void player_chases_three(struct game *g, struct title_scene *scene)
 }
 
 /* attract_StepWalkerLeft, EMONKEY 1000:2d58 */
-static void step_boss_left(struct actor *boss)
+static void step_boss_left(actor_t *boss)
 {
     if (boss->frame == 1) {
         boss->frame = 2;
@@ -229,10 +229,10 @@ static void step_boss_left(struct actor *boss)
     boss->x--;
 }
 
-static void player_runs_from_boss(struct game *g, struct title_scene *scene)
+static void player_runs_from_boss(game_t *g, title_scene_t *scene)
 {
-    struct actor *player = &scene->walkers[LEADER];
-    struct actor *boss = &scene->walkers[1];
+    actor_t *player = &scene->walkers[LEADER];
+    actor_t *boss = &scene->walkers[1];
 
     place(player, 26, player->y, SPRITE_PLAYER, 5);
     place(boss, 27, 80, 26, 1);
@@ -245,10 +245,10 @@ static void player_runs_from_boss(struct game *g, struct title_scene *scene)
     }
 }
 
-static void player_walks_with_monkey(struct game *g, struct title_scene *scene)
+static void player_walks_with_monkey(game_t *g, title_scene_t *scene)
 {
-    struct actor *player = &scene->walkers[LEADER];
-    struct actor *monkey = &scene->walkers[1];
+    actor_t *player = &scene->walkers[LEADER];
+    actor_t *monkey = &scene->walkers[1];
 
     place(player, -2, 111, player->sprite, 1);
     place(monkey, -5, 114, 0, 1);
@@ -261,9 +261,9 @@ static void player_walks_with_monkey(struct game *g, struct title_scene *scene)
     }
 }
 
-static void player_walks_left(struct game *g, struct title_scene *scene)
+static void player_walks_left(game_t *g, title_scene_t *scene)
 {
-    struct actor *player = &scene->walkers[LEADER];
+    actor_t *player = &scene->walkers[LEADER];
 
     place(player, 26, 130, player->sprite, 5);
     while (!keys_pending(&g->keys) && player->x >= -2) {
@@ -274,9 +274,9 @@ static void player_walks_left(struct game *g, struct title_scene *scene)
 }
 
 /* attract_RunTitleLoop, EMONKEY 1000:2dc8 */
-void attract_run_title_loop(struct game *g)
+void attract_run_title_loop(game_t *g)
 {
-    struct title_scene scene = {0};
+    title_scene_t scene = {0};
 
     render_set_draw_page(&g->renderer, 1);
     render_show_page(&g->renderer, 0);

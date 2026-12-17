@@ -10,15 +10,15 @@ enum {
     COLOR_TRANSPARENT = 255 /* reserved: never a real colour */
 };
 
-struct palette {
+typedef struct palette {
     uint8_t rgb[PALETTE_SIZE][3];
     int count;
-};
+} palette_t;
 
 /* Starts with the 16 EGA colours, because the game also draws by colour number. */
-void palette_init(struct palette *palette);
+void palette_init(palette_t *palette);
 
 /* Returns the colour's index, adding it if new, or -1 when 255 colours are already used. */
-int palette_find_or_add(struct palette *palette, uint8_t r, uint8_t g, uint8_t b);
+int palette_find_or_add(palette_t *palette, uint8_t r, uint8_t g, uint8_t b);
 
 #endif

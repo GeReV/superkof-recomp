@@ -17,10 +17,12 @@ enum {
 };
 
 /* The game's own font has only Hebrew letters and digits. Each row is 5 bits, the left one highest. */
-static const struct glyph {
+typedef struct glyph {
     char letter;
     uint8_t rows[GLYPH_H];
-} glyphs[] = {
+} glyph_t;
+
+static const glyph_t glyphs[] = {
     {'A', {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}}, {'D', {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E}},
     {'E', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}}, {'F', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10}},
     {'G', {0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0E}}, {'H', {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}},
@@ -33,13 +35,13 @@ static const struct glyph {
     {'6', {0x0E, 0x10, 0x10, 0x1E, 0x11, 0x11, 0x0E}},
 };
 
-void notice_show(struct game *g, const char *text)
+void notice_show(game_t *g, const char *text)
 {
     snprintf(g->notice.text, sizeof g->notice.text, "%s", text);
     g->notice.start_ms = host_time_ms();
 }
 
-static bool is_shown(const struct game *g)
+static bool is_shown(const game_t *g)
 {
     return g->notice.text[0] != '\0' && host_time_ms() - g->notice.start_ms < NOTICE_MS;
 }
@@ -55,7 +57,7 @@ static void fill(uint8_t *pixels, int x, int y, int size, uint8_t color)
     }
 }
 
-static void draw_glyph(uint8_t *pixels, const struct glyph *glyph, int x, bool edge)
+static void draw_glyph(uint8_t *pixels, const glyph_t *glyph, int x, bool edge)
 {
     for (int row = 0; row < GLYPH_H; row++) {
         for (int col = 0; col < GLYPH_W; col++) {
@@ -89,7 +91,7 @@ static void draw_text(uint8_t *pixels, const char *text, int x, bool edge)
     }
 }
 
-void notice_draw(const struct game *g, uint8_t *pixels)
+void notice_draw(const game_t *g, uint8_t *pixels)
 {
     int width = -SCALE; /* no gap after the last letter */
 
@@ -104,7 +106,7 @@ void notice_draw(const struct game *g, uint8_t *pixels)
     draw_text(pixels, g->notice.text, x, false);
 }
 
-void notice_present(const struct game *g, const uint8_t *pixels)
+void notice_present(const game_t *g, const uint8_t *pixels)
 {
     static uint8_t picture[SCREEN_W * SCREEN_H];
 

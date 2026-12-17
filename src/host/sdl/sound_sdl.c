@@ -9,7 +9,7 @@ enum { RATE = 48000, CHUNK_SAMPLES = 256 };
 
 static SDL_AudioStream *stream;
 static bool tried; /* to open the device */
-static struct speaker speaker; /* shared with SDL's sound thread: only touched with the stream locked */
+static speaker_t speaker; /* shared with SDL's sound thread: only touched with the stream locked */
 
 /* SDL calls this on its own thread, with the stream locked. */
 static void SDLCALL render_more(void *context, SDL_AudioStream *to, int needed_bytes, int total_bytes)
@@ -50,7 +50,7 @@ void sound_sdl_close(void)
     }
 }
 
-void host_play_sound(const struct host_tone *tones, int count, bool repeat)
+void host_play_sound(const host_tone_t *tones, int count, bool repeat)
 {
     if (!tried) {
         open_device();

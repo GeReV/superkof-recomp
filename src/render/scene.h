@@ -14,67 +14,67 @@ enum {
     MAX_SCENE_SPRITES = 48
 };
 
-struct scene_sprite {
+typedef struct scene_sprite {
     uint32_t id; /* the same from scene to scene; 0 never slides */
-    const struct sprite_frame *frame;
+    const sprite_frame_t *frame;
     int32_t x, y;
     int16_t offset_x, offset_y; /* added to the position, and never slides */
-};
+} scene_sprite_t;
 
-struct scene {
-    const struct image_view *picture; /* behind the sprites instead of a level's tiles, or NULL */
-    const struct tile_set *set;
-    struct level_map map; /* a copy: it may change after it was drawn */
+typedef struct scene {
+    const image_view_t *picture; /* behind the sprites instead of a level's tiles, or NULL */
+    const tile_set_t *set;
+    level_map_t map; /* a copy: it may change after it was drawn */
     unsigned frame_counter;
     int32_t scroll_x;
-    struct scene_sprite sprites[MAX_SCENE_SPRITES]; /* in drawing order */
+    scene_sprite_t sprites[MAX_SCENE_SPRITES]; /* in drawing order */
     int count;
-};
+} scene_t;
 
-struct scene_recorder {
-    struct scene scenes[3]; /* the last two finished ones and the one being recorded */
+typedef struct scene_recorder {
+    scene_t scenes[3]; /* the last two finished ones and the one being recorded */
     uint8_t recording;      /* the current scene is the one before it, round the ring */
     uint8_t finished;       /* 0 to 2 */
-};
+} scene_recorder_t;
 
 /* From wherever things are on the screen to a scene. */
-struct slide {
-    struct scene to;
+typedef struct slide {
+    scene_t to;
     int32_t from_scroll_x;
     int32_t from_x[MAX_SCENE_SPRITES], from_y[MAX_SCENE_SPRITES]; /* of the sprites of "to" */
-};
+} slide_t;
 
 /* Forgets the finished scenes. One being recorded goes on. */
-void scene_reset(struct scene_recorder *s);
+void scene_reset(scene_recorder_t *s);
 
 /* Starts a scene, and drops one that was started but not ended. scroll_col is in columns. */
-void scene_begin(struct scene_recorder *s, const struct tile_set *set, const struct level_map *map, int scroll_col,
+void scene_begin(scene_recorder_t *s, const tile_set_t *set, const level_map_t *map, int scroll_col,
                  unsigned frame_counter);
 
 /* The same for a scene in front of a full-size picture, which does not scroll. */
-void scene_begin_picture(struct scene_recorder *s, const struct image_view *picture);
+void scene_begin_picture(scene_recorder_t *s, const image_view_t *picture);
 
 /* A full scene ignores further sprites. */
-void scene_add(struct scene_recorder *s, const struct scene_sprite *sprite);
-void scene_end(struct scene_recorder *s);
+void scene_add(scene_recorder_t *s, const scene_sprite_t *sprite);
+void scene_end(scene_recorder_t *s);
 
 /* How many finished scenes there are: 0, 1 or 2. */
-int scene_count(const struct scene_recorder *s);
+int scene_count(const scene_recorder_t *s);
 
 /* The scene that was finished last (0) or the one before it (1). scene_count says whether they exist. */
-const struct scene *scene_finished(const struct scene_recorder *s, int updates_ago);
+const scene_t *scene_finished(const scene_recorder_t *s, int updates_ago);
 
 /* Everything stands where this scene has it. */
-void slide_stay(struct slide *slide, const struct scene *scene);
+void slide_stay(slide_t *slide, const scene_t *scene);
 
 /* Is this scene the one the slide ends on, as far as places go? */
-bool slide_goes_to(const struct slide *slide, const struct scene *scene);
+bool slide_goes_to(const slide_t *slide, const scene_t *scene);
 
 /* Changes course: what is at some place at this progress goes on from there to its place in "next". The update from
  * "current" to "next" decides what has jumped, or is new, and therefore is at its new place at once. */
-void slide_turn(struct slide *slide, int progress, const struct scene *current, const struct scene *next);
+void slide_turn(slide_t *slide, int progress, const scene_t *current, const scene_t *next);
 
 /* Returns the shown page with the playfield redrawn as it is at this progress, 0 to SLIDE_END. */
-const uint8_t *scene_compose(const struct slide *slide, struct renderer *r, int progress);
+const uint8_t *scene_compose(const slide_t *slide, renderer_t *r, int progress);
 
 #endif

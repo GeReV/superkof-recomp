@@ -8,6 +8,6 @@
 
 void keyboard_dos_start(void);
 void keyboard_dos_stop(void); /* does nothing if it was not started */
-bool keyboard_dos_take(struct host_event *event);
+bool keyboard_dos_take(host_event_t *event);
 
 #endif

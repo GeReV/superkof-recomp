@@ -22,7 +22,7 @@
 
 enum { MAX_PATH_LENGTH = 512 };
 
-enum file_kind files_kind(const char *path)
+file_kind_t files_kind(const char *path)
 {
 #if defined(_WIN32) && !defined(__WATCOMC__)
     struct _stat info;
@@ -107,32 +107,32 @@ static bool visit_names(const char *folder, name_visitor visit, void *context)
 #endif
 }
 
-struct first_name {
+typedef struct first_name {
     bool found;
-};
+} first_name_t;
 
 static bool stop_at_first(const char *folder, const char *name, void *context)
 {
     (void)folder;
     (void)name;
-    ((struct first_name *)context)->found = true;
+    ((first_name_t *)context)->found = true;
     return false;
 }
 
 bool files_directory_is_empty(const char *path)
 {
-    struct first_name first;
+    first_name_t first;
     first.found = false;
 
     /* A folder that cannot be read is not called empty: something may be in it. */
     return visit_names(path, stop_at_first, &first) && !first.found;
 }
 
-enum entry_kind { ENTRY_GONE, ENTRY_FOLDER, ENTRY_OTHER, ENTRY_UNKNOWN };
+typedef enum entry_kind { ENTRY_GONE, ENTRY_FOLDER, ENTRY_OTHER, ENTRY_UNKNOWN } entry_kind_t;
 
 /* What is at path, without following a link: a link, or a Windows junction, is removed itself, never what it points
  * to. ENTRY_GONE only when the system says nothing is there. */
-static enum entry_kind entry_kind(const char *path)
+static entry_kind_t entry_kind(const char *path)
 {
 #if defined(_WIN32) && !defined(__WATCOMC__)
     DWORD attributes = GetFileAttributesA(path);
@@ -174,11 +174,11 @@ static bool remove_other(const char *path)
     return remove(path) == 0;
 }
 
-struct removal {
+typedef struct removal {
     int removed;
-};
+} removal_t;
 
-static bool remove_entry(const char *path, struct removal *removal);
+static bool remove_entry(const char *path, removal_t *removal);
 
 static bool remove_one(const char *folder, const char *name, void *context)
 {
@@ -191,7 +191,7 @@ static bool remove_one(const char *folder, const char *name, void *context)
     return remove_entry(path, context);
 }
 
-static bool remove_entry(const char *path, struct removal *removal)
+static bool remove_entry(const char *path, removal_t *removal)
 {
     switch (entry_kind(path)) {
     case ENTRY_GONE:
@@ -210,7 +210,7 @@ static bool remove_entry(const char *path, struct removal *removal)
     /* Removing while listing is not safe everywhere: list again until the folder is empty, and give up when a
      * listing removes nothing. */
     while (!files_directory_is_empty(path)) {
-        struct removal pass;
+        removal_t pass;
         pass.removed = 0;
         if (!visit_names(path, remove_one, &pass) || pass.removed == 0) {
             return false;
@@ -225,7 +225,7 @@ static bool remove_entry(const char *path, struct removal *removal)
 
 bool files_remove_tree(const char *path)
 {
-    struct removal removal;
+    removal_t removal;
     removal.removed = 0;
 
     return remove_entry(path, &removal);

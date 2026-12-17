@@ -5,7 +5,7 @@
 #include "game/sound.h"
 
 /* map_PatchLevel8AfterBoss, EMONKEY 1000:1321 */
-void map_patch_level_8_after_boss(struct game *g)
+void map_patch_level_8_after_boss(game_t *g)
 {
     enum { TILE_OPEN = 0x22 };
 
@@ -17,24 +17,24 @@ void map_patch_level_8_after_boss(struct game *g)
 }
 
 /* lvl_AddParallaxLayer, EMONKEY 1000:101e */
-static void add_parallax_layer(struct game *g, int16_t base_x, int16_t y, uint8_t sprite)
+static void add_parallax_layer(game_t *g, int16_t base_x, int16_t y, uint8_t sprite)
 {
-    struct parallax_layer *layer = &g->parallax[g->parallax_count++];
+    parallax_layer_t *layer = &g->parallax[g->parallax_count++];
     layer->base_x = base_x;
     layer->y = y;
     layer->sprite = sprite;
 }
 
-static void place_objects(struct game *g)
+static void place_objects(game_t *g)
 {
     for (int i = 0; i < PLACEMENT_COUNT; i++) {
-        const struct placement *place = &placements[i];
+        const placement_t *place = &placements[i];
         if (place->level != g->level || (place->flag != 0 && !g->present[place->flag])) {
             continue;
         }
-        obj_spawn(g, place->x, place->y, place->frame, place->sprite, (enum object_kind)place->kind, place->hp);
+        obj_spawn(g, place->x, place->y, place->frame, place->sprite, (object_kind_t)place->kind, place->hp);
 
-        struct object *object = &g->objects[g->object_count];
+        object_t *object = &g->objects[g->object_count];
         object->persistent = true;
         object->aux = place->aux;
         if (place->base_y != 0) {
@@ -44,7 +44,7 @@ static void place_objects(struct game *g)
 }
 
 /* lvl_SetupLevel, EMONKEY 1000:5dab */
-void lvl_setup_level(struct game *g)
+void lvl_setup_level(game_t *g)
 {
     sound_stop_tune(g);
     g->parallax_count = 0;

@@ -6,7 +6,7 @@
 /* Each entry is a Pascal string[6] (a length byte and six characters) and a 32-bit little-endian score. */
 enum { ENTRY_BYTES = 1 + SCORE_NAME_LENGTH + 4, FILE_BYTES = SCORE_ENTRIES * ENTRY_BYTES };
 
-static void clear_table(struct score_entry table[SCORE_ENTRIES])
+static void clear_table(score_entry_t table[SCORE_ENTRIES])
 {
     for (int i = 0; i < SCORE_ENTRIES; i++) {
         memset(table[i].name, ' ', SCORE_NAME_LENGTH);
@@ -16,7 +16,7 @@ static void clear_table(struct score_entry table[SCORE_ENTRIES])
 }
 
 /* Returns false for what the game never writes: a name that is too long, or a score below 0. */
-static bool read_entry(struct score_entry *entry, const uint8_t *bytes)
+static bool read_entry(score_entry_t *entry, const uint8_t *bytes)
 {
     size_t length = bytes[0];
     if (length > SCORE_NAME_LENGTH) {
@@ -31,7 +31,7 @@ static bool read_entry(struct score_entry *entry, const uint8_t *bytes)
     return entry->score >= 0;
 }
 
-static void write_entry(const struct score_entry *entry, uint8_t *bytes)
+static void write_entry(const score_entry_t *entry, uint8_t *bytes)
 {
     size_t length = strlen(entry->name);
     uint32_t value = (uint32_t)entry->score;
@@ -44,7 +44,7 @@ static void write_entry(const struct score_entry *entry, uint8_t *bytes)
     }
 }
 
-bool scores_load(struct score_entry table[SCORE_ENTRIES], const char *path)
+bool scores_load(score_entry_t table[SCORE_ENTRIES], const char *path)
 {
     uint8_t bytes[FILE_BYTES + 1]; /* one more, to notice a longer file */
 
@@ -67,7 +67,7 @@ bool scores_load(struct score_entry table[SCORE_ENTRIES], const char *path)
     return true;
 }
 
-bool scores_save(const struct score_entry table[SCORE_ENTRIES], const char *path)
+bool scores_save(const score_entry_t table[SCORE_ENTRIES], const char *path)
 {
     uint8_t bytes[FILE_BYTES];
     for (int i = 0; i < SCORE_ENTRIES; i++) {
@@ -82,7 +82,7 @@ bool scores_save(const struct score_entry table[SCORE_ENTRIES], const char *path
     return fclose(file) == 0 && written;
 }
 
-int scores_rank(const struct score_entry table[SCORE_ENTRIES], int32_t score)
+int scores_rank(const score_entry_t table[SCORE_ENTRIES], int32_t score)
 {
     int rank = NO_RANK;
     while (rank > 1 && table[rank - 2].score < score) {

@@ -28,9 +28,9 @@ enum {
 };
 
 /* The companion sits beside the player, so only the player's own position slides. */
-static void draw_companion(struct game *g, int offset_x, int offset_y)
+static void draw_companion(game_t *g, int offset_x, int offset_y)
 {
-    const struct object *player = &g->objects[PLAYER];
+    const object_t *player = &g->objects[PLAYER];
     uint8_t frame = player->frame;
     int first_frame;
 
@@ -71,14 +71,14 @@ static void draw_companion(struct game *g, int offset_x, int offset_y)
 }
 
 /* p1_DrawCompanion, EMONKEY 1000:1b52. Its two pictures take turns with the pages. */
-void p1_draw_companion(struct game *g)
+void p1_draw_companion(game_t *g)
 {
     draw_companion(g, 0, 0);
 }
 
-void player_draw(struct game *g)
+void player_draw(game_t *g)
 {
-    const struct object *player = &g->objects[PLAYER];
+    const object_t *player = &g->objects[PLAYER];
     int offset_x = 0;
     int offset_y = 0;
 
@@ -91,7 +91,7 @@ void player_draw(struct game *g)
     draw_companion(g, offset_x, offset_y);
 }
 
-static void end_shooting_frame(struct object *player)
+static void end_shooting_frame(object_t *player)
 {
     if (player->frame == FRAME_SHOOT_RIGHT || player->frame == FRAME_SHOOT_UP_RIGHT) {
         player->frame = FRAME_WALK_RIGHT;
@@ -100,7 +100,7 @@ static void end_shooting_frame(struct object *player)
     }
 }
 
-static void move_player(struct game *g, struct object *player)
+static void move_player(game_t *g, object_t *player)
 {
     if (player->dy < 14) {
         bool held_up = g->keys.down[SCAN_UP] && player->dy < 0; /* makes the jump higher */
@@ -116,12 +116,12 @@ static void move_player(struct game *g, struct object *player)
     obj_probe_ground(g, player);
 }
 
-int8_t player_jump_speed(const struct game *g)
+int8_t player_jump_speed(const game_t *g)
 {
     return g->super_jump_timer > 0 ? -11 : -9;
 }
 
-static void walk(struct game *g, struct object *player)
+static void walk(game_t *g, object_t *player)
 {
     if (player->frame == FRAME_JUMP_RIGHT || player->frame == FRAME_JUMP_LEFT) {
         sound_queue_effect(g, SOUND_LAND);
@@ -138,7 +138,7 @@ static void walk(struct game *g, struct object *player)
     }
 }
 
-static void choose_air_frame(struct object *player)
+static void choose_air_frame(object_t *player)
 {
     bool right = player->dx > 0 || (player->dx == 0 && player->frame <= FRAME_JUMP_RIGHT);
     player->frame = right ? FRAME_JUMP_RIGHT : FRAME_JUMP_LEFT;
@@ -147,7 +147,7 @@ static void choose_air_frame(struct object *player)
     }
 }
 
-void player_choose_frame(struct game *g, struct object *player, bool change_legs)
+void player_choose_frame(game_t *g, object_t *player, bool change_legs)
 {
     if (player->frame >= FRAME_SHOOT_RIGHT) {
         return;
@@ -170,7 +170,7 @@ void player_choose_frame(struct game *g, struct object *player, bool change_legs
 }
 
 /* Lands on an enemy, or on an item. */
-void player_stomp(struct game *g, struct object *player)
+void player_stomp(game_t *g, object_t *player)
 {
     int index = player->ground_block + 1;
 
@@ -186,7 +186,7 @@ static bool is_hurt_by_scroll(int8_t kind)
     return kind != KIND_DYING && kind != KIND_PLAYER_DEAD && kind != KIND_ITEM && kind != KIND_DOOR;
 }
 
-static void use_scroll(struct game *g)
+static void use_scroll(game_t *g)
 {
     for (int i = PLAYER + 1; i <= g->object_count; i++) {
         if (is_hurt_by_scroll(g->objects[i].kind)) {
@@ -197,7 +197,7 @@ static void use_scroll(struct game *g)
     hud_erase_item_on_page(g, 2, 0, 1);
 }
 
-static bool can_open(const struct game *g, uint8_t door_id)
+static bool can_open(const game_t *g, uint8_t door_id)
 {
     if (door_id == DOOR_NEEDS_MONKEY) {
         return g->item_flags[SLOT_MONKEY];
@@ -209,7 +209,7 @@ static bool can_open(const struct game *g, uint8_t door_id)
 }
 
 /* Returns true if the player went through a door. */
-static bool try_door(struct game *g, struct object *player)
+static bool try_door(game_t *g, object_t *player)
 {
     int index = coll_find_door_at_player(g);
 
@@ -231,10 +231,10 @@ static bool try_door(struct game *g, struct object *player)
     return true;
 }
 
-static void shoot(struct game *g, struct object *player)
+static void shoot(game_t *g, object_t *player)
 {
     enum { IMAGE_RIGHT = 0, IMAGE_LEFT = 2, IMAGE_UP = 4 };
-    struct shot *shot = &g->shots[g->shot_count++];
+    shot_t *shot = &g->shots[g->shot_count++];
     bool right = player->frame <= FRAME_JUMP_RIGHT;
 
     if (g->keys.down[SCAN_PAD5]) {
@@ -258,7 +258,7 @@ static void shoot(struct game *g, struct object *player)
     g->keys.down[SCAN_PAD5] = false;
 }
 
-static void drink_potion(struct game *g)
+static void drink_potion(game_t *g)
 {
     if (g->objects[PLAYER].hp == FULL_ENERGY && g->lives < MAX_LIVES) {
         hud_set_lives(g, (uint8_t)(g->lives + 1));
@@ -268,7 +268,7 @@ static void drink_potion(struct game *g)
     }
 }
 
-static void take_item(struct game *g, struct object *item)
+static void take_item(game_t *g, object_t *item)
 {
     enum { INVINCIBLE_UPDATES = 200, SUPER_JUMP_UPDATES = 255 };
 
@@ -323,7 +323,7 @@ static void take_item(struct game *g, struct object *item)
     }
 }
 
-static void touch_things(struct game *g, struct object *player)
+static void touch_things(game_t *g, object_t *player)
 {
     if (coll_player_touches_deadly(g)) {
         p1_drain_energy(g, player->hp);
@@ -335,7 +335,7 @@ static void touch_things(struct game *g, struct object *player)
     if (index == 0) {
         return;
     }
-    struct object *touched = &g->objects[index];
+    object_t *touched = &g->objects[index];
     if (touched->kind == KIND_ITEM) {
         take_item(g, touched);
         return;
@@ -347,9 +347,9 @@ static void touch_things(struct game *g, struct object *player)
 }
 
 /* The player's part of game_PlayRoom, EMONKEY 1000:369a */
-bool player_update(struct game *g)
+bool player_update(game_t *g)
 {
-    struct object *player = &g->objects[PLAYER];
+    object_t *player = &g->objects[PLAYER];
 
     if (player->hp == 0) {
         player->frame = FRAME_DEAD;
@@ -393,7 +393,7 @@ bool player_update(struct game *g)
 }
 
 /* p1_ResetFollowerTrail, EMONKEY 1000:366c */
-void p1_reset_follower_trail(struct game *g)
+void p1_reset_follower_trail(game_t *g)
 {
     g->trail_slot = 1;
     g->trail[0].x = g->objects[PLAYER].x;
@@ -422,11 +422,11 @@ uint8_t player_follower_frame(uint8_t player_frame)
     }
 }
 
-void p1_update_follower(struct game *g)
+void p1_update_follower(game_t *g)
 {
-    const struct object *player = &g->objects[PLAYER];
-    struct object *follower = &g->objects[FOLLOWER];
-    const struct trail_step *last = &g->trail[g->trail_slot - 1];
+    const object_t *player = &g->objects[PLAYER];
+    object_t *follower = &g->objects[FOLLOWER];
+    const trail_step_t *last = &g->trail[g->trail_slot - 1];
 
     if (!g->follower_on || player->kind != KIND_PLAYER) {
         return;
@@ -434,7 +434,7 @@ void p1_update_follower(struct game *g)
     if (player->x != last->x || player->y != last->y || follower->frame == 3 || follower->frame == 6) {
         g->trail_slot = (uint8_t)(3 - g->trail_slot);
 
-        struct trail_step *step = &g->trail[g->trail_slot - 1];
+        trail_step_t *step = &g->trail[g->trail_slot - 1];
         follower->x = step->x;
         follower->y = (int16_t)(step->y + 3);
         follower->frame = player_follower_frame(step->frame);

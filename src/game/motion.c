@@ -9,22 +9,22 @@ enum {
     MIN_SLIDE_MS = 50, /* a late key must not make anything jump; the slide then runs on past the update */
 };
 
-bool motion_is_smooth(const struct game *g)
+bool motion_is_smooth(const game_t *g)
 {
     return g->smooth && !g->original;
 }
 
-void motion_set_frame_rate(struct game *g, unsigned fps)
+void motion_set_frame_rate(game_t *g, unsigned fps)
 {
     pacer_start(&g->motion.pacer, fps, host_set_frame_rate(fps), host_time_ms());
 }
 
 /* Where the look-ahead sees things at the next update. With fast movement the player is not among them, and without
  * smooth motion only the player's looks are taken from it. */
-static const struct scene *scene_to_reach(const struct game *g, const struct scene *current)
+static const scene_t *scene_to_reach(const game_t *g, const scene_t *current)
 {
-    static struct scene mixed;
-    const struct scene *next = ahead_scene(g);
+    static scene_t mixed;
+    const scene_t *next = ahead_scene(g);
 
     if (next == NULL) {
         return current;
@@ -39,7 +39,7 @@ static const struct scene *scene_to_reach(const struct game *g, const struct sce
     }
     mixed = *current;
     for (int i = 0; i < mixed.count; i++) {
-        struct scene_sprite *sprite = &mixed.sprites[i];
+        scene_sprite_t *sprite = &mixed.sprites[i];
         for (int j = 0; j < next->count; j++) {
             if ((sprite->id == ID_PLAYER || sprite->id == ID_COMPANION) && next->sprites[j].id == sprite->id) {
                 *sprite = next->sprites[j];
@@ -50,7 +50,7 @@ static const struct scene *scene_to_reach(const struct game *g, const struct sce
     return &mixed;
 }
 
-static int progress_at(const struct motion *m, uint32_t time)
+static int progress_at(const motion_t *m, uint32_t time)
 {
     int32_t passed = (int32_t)(time - m->start_ms);
     int32_t length = (int32_t)(m->end_ms - m->start_ms);
@@ -62,16 +62,16 @@ static int progress_at(const struct motion *m, uint32_t time)
 }
 
 /* Turns everything towards the next update, from where it is on the screen at this time. */
-static void aim(struct game *g, uint32_t time)
+static void aim(game_t *g, uint32_t time)
 {
-    struct motion *m = &g->motion;
+    motion_t *m = &g->motion;
 
     if (scene_count(&g->scenes) == 0) {
         m->active = false;
         return;
     }
-    const struct scene *current = scene_finished(&g->scenes, 0);
-    const struct scene *next = current;
+    const scene_t *current = scene_finished(&g->scenes, 0);
+    const scene_t *next = current;
     if (!m->in_title) {
         next = scene_to_reach(g, current);
     } else if (scene_count(&g->scenes) == 2) {
@@ -101,9 +101,9 @@ static void aim(struct game *g, uint32_t time)
     }
 }
 
-void motion_update_done(struct game *g)
+void motion_update_done(game_t *g)
 {
-    const struct motion *m = &g->motion;
+    const motion_t *m = &g->motion;
     uint32_t time = host_time_ms();
 
     if (m->active && (int32_t)(g->update_at_ms - m->start_ms) >= 0) {
@@ -112,16 +112,16 @@ void motion_update_done(struct game *g)
     aim(g, time);
 }
 
-void motion_keys_changed(struct game *g)
+void motion_keys_changed(game_t *g)
 {
     if (g->motion.active) {
         aim(g, host_time_ms());
     }
 }
 
-static const uint8_t *picture_now(struct game *g)
+static const uint8_t *picture_now(game_t *g)
 {
-    struct motion *m = &g->motion;
+    motion_t *m = &g->motion;
 
     if (!m->active) {
         aim(g, host_time_ms()); /* smooth motion was just switched on */
@@ -132,7 +132,7 @@ static const uint8_t *picture_now(struct game *g)
     m->composed = true;
     uint32_t time = host_time_ms();
     if (quick_is_running(g)) {
-        static struct slide with_player;
+        static slide_t with_player;
         with_player = m->slide;
         quick_place_player(g, &with_player, time);
         return scene_compose(&with_player, &g->renderer, progress_at(m, time));
@@ -140,9 +140,9 @@ static const uint8_t *picture_now(struct game *g)
     return scene_compose(&m->slide, &g->renderer, progress_at(m, time));
 }
 
-void motion_round(struct game *g)
+void motion_round(game_t *g)
 {
-    struct pacer *pacer = &g->motion.pacer;
+    pacer_t *pacer = &g->motion.pacer;
 
     if (pacer_is_due(pacer, host_time_ms())) {
         notice_present(g, picture_now(g));
@@ -153,7 +153,7 @@ void motion_round(struct game *g)
     host_sleep_ms(pacer_sleep_ms(pacer, host_time_ms()));
 }
 
-void motion_stop(struct game *g)
+void motion_stop(game_t *g)
 {
     g->motion.active = false;
 }

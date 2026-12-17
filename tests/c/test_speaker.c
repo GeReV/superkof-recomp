@@ -7,10 +7,10 @@
 
 enum { RATE = 48000, TICK = 65536, MAX_SAMPLES = 600000 };
 
-static struct speaker speaker;
+static speaker_t speaker;
 static int16_t samples[MAX_SAMPLES];
 
-static void render(const struct host_tone *tones, int count, bool repeat, int sample_count)
+static void render(const host_tone_t *tones, int count, bool repeat, int sample_count)
 {
     memset(&speaker, 0, sizeof speaker);
     speaker_play(&speaker, tones, count, repeat);
@@ -45,7 +45,7 @@ static bool is_silent(int from, int to)
 
 static void test_pitch(void)
 {
-    const struct host_tone tone = {2712, 0, 1, HOST_SOUND_CLOCKS};
+    const host_tone_t tone = {2712, 0, 1, HOST_SOUND_CLOCKS};
     int rises = 1; /* it starts high */
 
     render(&tone, 1, false, RATE + 100);
@@ -59,8 +59,8 @@ static void test_pitch(void)
 
 static void test_silence(void)
 {
-    const struct host_tone rest = {0, 0, 1, TICK};
-    const struct host_tone tone = {2000, 0, 1, TICK};
+    const host_tone_t rest = {0, 0, 1, TICK};
+    const host_tone_t tone = {2000, 0, 1, TICK};
 
     render(&rest, 1, true, 10000);
     CHECK(is_silent(0, 10000));
@@ -77,7 +77,7 @@ static void test_silence(void)
 
 static void test_length(void)
 {
-    const struct host_tone tones[] = {{2000, 0, 1, TICK}, {0, 0, 1, TICK}, {4000, 0, 1, TICK}};
+    const host_tone_t tones[] = {{2000, 0, 1, TICK}, {0, 0, 1, TICK}, {4000, 0, 1, TICK}};
     int first = 0;
 
     render(tones, 3, false, 10000);
@@ -92,7 +92,7 @@ static void test_length(void)
 /* The chip takes a new divisor only when a half of the wave ends. */
 static void test_sweep_waits_for_the_half_wave(void)
 {
-    const struct host_tone sweep = {9000, 4, 1001, 10};
+    const host_tone_t sweep = {9000, 4, 1001, 10};
 
     render(&sweep, 1, false, 1000);
     int low = next_change(0, 1000);
@@ -106,7 +106,7 @@ static void test_sweep_waits_for_the_half_wave(void)
 static void test_chunks(void)
 {
     static int16_t whole[5000];
-    const struct host_tone tones[] = {{3001, 7, 50, 999}, {0, 0, 1, 5001}, {777, 0, 1, 30000}};
+    const host_tone_t tones[] = {{3001, 7, 50, 999}, {0, 0, 1, 5001}, {777, 0, 1, 30000}};
 
     render(tones, 3, true, 5000);
     memcpy(whole, samples, sizeof whole);
@@ -123,7 +123,7 @@ static void test_chunks(void)
 
 static void test_repeat(void)
 {
-    const struct host_tone tones[] = {{0, 0, 1, TICK}, {3000, 0, 1, TICK}};
+    const host_tone_t tones[] = {{0, 0, 1, TICK}, {3000, 0, 1, TICK}};
 
     render(tones, 2, true, MAX_SAMPLES);
     for (int round = 0; round < 100; round += 33) {
@@ -135,9 +135,9 @@ static void test_repeat(void)
 
 static void test_odd_lists(void)
 {
-    const struct host_tone dying = {10, 100, 100, 10};
-    const struct host_tone empty[] = {{1000, 0, 0, TICK}, {1000, 0, 1, 0}};
-    const struct host_tone tiny = {1, 0, 1, TICK};
+    const host_tone_t dying = {10, 100, 100, 10};
+    const host_tone_t empty[] = {{1000, 0, 0, TICK}, {1000, 0, 1, 0}};
+    const host_tone_t tiny = {1, 0, 1, TICK};
 
     render(&dying, 1, false, 1000);
     for (int i = 0; i < 1000; i++) {
@@ -164,7 +164,7 @@ static int loudest(int from, int to)
 /* Notes fade in and out instead of clicking; sweeps, which are all click, do not. */
 static void test_soft_notes(void)
 {
-    const struct host_tone tones[] = {{3000, 0, 1, TICK}, {3000, 0, 1, TICK}, {9000, 4, 1001, 35}};
+    const host_tone_t tones[] = {{3000, 0, 1, TICK}, {3000, 0, 1, TICK}, {9000, 4, 1001, 35}};
     enum { EDGE = 2636, FADE = RATE / 1000 * SPEAKER_FADE_MS };
 
     memset(&speaker, 0, sizeof speaker);

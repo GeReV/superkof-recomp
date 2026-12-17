@@ -7,26 +7,26 @@
 
 enum { TICK = 65536, SLOW = 1193 /* 1000 times a second */, FAST = 298 /* 4000 */, MAX_HALVES = 400 };
 
-static struct tone_player player;
+static tone_player_t player;
 
-static void play(const struct host_tone *tones, int count, bool repeat)
+static void play(const host_tone_t *tones, int count, bool repeat)
 {
     memset(&player, 0, sizeof player);
     tone_player_play(&player, tones, count, repeat);
 }
 
-static bool is(struct tone_output o, bool restart, uint16_t divisor)
+static bool is(tone_output_t o, bool restart, uint16_t divisor)
 {
     return o.changed && o.gate && o.restart == restart && o.divisor == divisor;
 }
 
-static bool is_silence(struct tone_output o)
+static bool is_silence(tone_output_t o)
 {
     return o.changed && !o.gate;
 }
 
 /* Advances until something changes. Returns the clocks that took, or 0 after "limit". */
-static uint32_t until_change(uint32_t clocks, uint32_t limit, struct tone_output *o)
+static uint32_t until_change(uint32_t clocks, uint32_t limit, tone_output_t *o)
 {
     memset(o, 0, sizeof *o);
     for (uint32_t passed = clocks; passed <= limit; passed += clocks) {
@@ -40,8 +40,8 @@ static uint32_t until_change(uint32_t clocks, uint32_t limit, struct tone_output
 
 static void test_plain_tones(void)
 {
-    const struct host_tone tones[] = {{3000, 0, 1, TICK}, {3000, 0, 1, TICK}, {0, 0, 1, 2 * TICK}, {4000, 0, 1, TICK}};
-    struct tone_output o;
+    const host_tone_t tones[] = {{3000, 0, 1, TICK}, {3000, 0, 1, TICK}, {0, 0, 1, 2 * TICK}, {4000, 0, 1, TICK}};
+    tone_output_t o;
 
     play(tones, 4, false);
     CHECK(!tone_player_has_sweep(&player));
@@ -55,10 +55,10 @@ static void test_plain_tones(void)
 
 static void test_repeating_does_not_drift(void)
 {
-    static struct host_tone tones[HOST_MAX_TONES];
+    static host_tone_t tones[HOST_MAX_TONES];
     int count = tune_tones(TUNE_TITLE, tones);
     uint32_t length = 0, passed = 0;
-    struct tone_output o;
+    tone_output_t o;
 
     for (int i = 0; i < count; i++) {
         length += tones[i].step_clocks;
@@ -76,14 +76,14 @@ static void test_repeating_does_not_drift(void)
 
 static void test_sweep(void)
 {
-    const struct host_tone tones[] = {{9000, 4, 1001, 35}};
+    const host_tone_t tones[] = {{9000, 4, 1001, 35}};
     uint32_t passed = 0;
 
     play(tones, 1, false);
     CHECK(tone_player_has_sweep(&player));
     CHECK(is(tone_player_advance(&player, 0), true, 9000));
     while (passed < TICK) {
-        struct tone_output o = tone_player_advance(&player, FAST);
+        tone_output_t o = tone_player_advance(&player, FAST);
         passed += FAST;
         if (passed >= 1001 * 35) {
             CHECK(is_silence(o));
@@ -95,10 +95,10 @@ static void test_sweep(void)
 
 static void test_odd_lists(void)
 {
-    const struct host_tone note = {3000, 0, 1, TICK}, other = {5000, 0, 1, TICK}, nothing = {3000, 0, 0, TICK},
+    const host_tone_t note = {3000, 0, 1, TICK}, other = {5000, 0, 1, TICK}, nothing = {3000, 0, 0, TICK},
                            moment = {3000, 0, 1, 0};
-    const struct host_tone empty[] = {nothing, moment}, mixed[] = {nothing, other, moment};
-    struct tone_output o;
+    const host_tone_t empty[] = {nothing, moment}, mixed[] = {nothing, other, moment};
+    tone_output_t o;
 
     play(&note, 1, true);
     tone_player_advance(&player, 0);
@@ -124,7 +124,7 @@ static void test_odd_lists(void)
 
 /* The chip: a new divisor counts from the end of the running half wave. Returns the length of the sound in clocks, and
  * the half waves. */
-static uint32_t listen(const struct host_tone *tones, int count, uint32_t every, uint32_t halves[MAX_HALVES],
+static uint32_t listen(const host_tone_t *tones, int count, uint32_t every, uint32_t halves[MAX_HALVES],
                        int *half_count)
 {
     uint32_t now = 0, half_began = 0, half = 0, divisor = 0;
@@ -132,7 +132,7 @@ static uint32_t listen(const struct host_tone *tones, int count, uint32_t every,
     play(tones, count, false);
     *half_count = 0;
     while (now < 99 * TICK) {
-        struct tone_output o = tone_player_advance(&player, now == 0 ? 0 : every);
+        tone_output_t o = tone_player_advance(&player, now == 0 ? 0 : every);
         while (half > 0 && half_began + half <= now) { /* with the divisor from before this write */
             if (*half_count < MAX_HALVES) {
                 halves[(*half_count)++] = half;
@@ -162,8 +162,8 @@ static void test_effects_sound_the_same(void)
     static uint32_t exact[MAX_HALVES], ours[MAX_HALVES];
 
     for (int effect = SOUND_SHOT; effect <= SOUND_EXTRA_LIFE; effect++) {
-        struct host_tone tones[EFFECT_MAX_TONES];
-        int count = effect_tones((enum sound_effect)effect, SWEEP_STEP_CLOCKS, tones), exact_count, our_count;
+        host_tone_t tones[EFFECT_MAX_TONES];
+        int count = effect_tones((sound_effect_t)effect, SWEEP_STEP_CLOCKS, tones), exact_count, our_count;
         uint32_t exact_length = listen(tones, count, SWEEP_STEP_CLOCKS, exact, &exact_count);
         uint32_t length = listen(tones, count, FAST, ours, &our_count);
 

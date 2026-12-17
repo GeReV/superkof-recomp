@@ -7,7 +7,7 @@
 #include "tests/c/check.h"
 #include "tests/c/fake_assets.h"
 
-static struct game g;
+static game_t g;
 
 static void start(void)
 {
@@ -170,14 +170,14 @@ static void test_f6(void)
 
 static int hook_calls;
 
-static bool leave_at_second_call(struct game *game, enum game_place place, void *context)
+static bool leave_at_second_call(game_t *game, game_place_t place, void *context)
 {
     CHECK(game == &g && place == PLACE_TITLE && context == &hook_calls);
     headless_push(HOST_EVENT_KEY_DOWN, SCAN_M, 0);
     return ++hook_calls == 2;
 }
 
-static void press_enter(struct game *game, void *context)
+static void press_enter(game_t *game, void *context)
 {
     (void)context;
     keys_press(&game->keys, SCAN_ENTER);

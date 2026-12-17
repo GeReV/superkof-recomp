@@ -3,12 +3,12 @@
 
 enum { SPRITE_COLOR = 100, OTHER_COLOR = 101, HALF = SLIDE_END / 2, Y = 40 };
 
-static struct renderer renderer;
-static struct scene_recorder recorder;
-static struct slide slide;
-static struct tile_set set;
-static struct level_map map;
-static struct sprite_frame frame, other_frame;
+static renderer_t renderer;
+static scene_recorder_t recorder;
+static slide_t slide;
+static tile_set_t set;
+static level_map_t map;
+static sprite_frame_t frame, other_frame;
 static uint8_t tile_pixels[TILE_SIZE * TILE_SIZE], sprite_pixels[64], other_pixels[64];
 
 /* Every tile counts its columns from 0 to 15, so a picture shows where the camera is. */
@@ -23,13 +23,13 @@ static void start(void)
     for (int i = 0; i < TILE_SIZE * TILE_SIZE; i++) {
         tile_pixels[i] = (uint8_t)(i % TILE_SIZE);
     }
-    const struct image_view tile_view = {tile_pixels, TILE_SIZE, TILE_SIZE, TILE_SIZE};
+    const image_view_t tile_view = {tile_pixels, TILE_SIZE, TILE_SIZE, TILE_SIZE};
     set.tile_count = 1;
     set.tiles[0].frame_count = 1;
     set.tiles[0].frames[0] = tile_view;
 
-    const struct image_view sprite_view = {sprite_pixels, 8, 8, 8};
-    const struct image_view other_view = {other_pixels, 8, 8, 8};
+    const image_view_t sprite_view = {sprite_pixels, 8, 8, 8};
+    const image_view_t other_view = {other_pixels, 8, 8, 8};
     memset(sprite_pixels, SPRITE_COLOR, sizeof sprite_pixels);
     memset(other_pixels, OTHER_COLOR, sizeof other_pixels);
     memset(&frame, 0, sizeof frame);
@@ -43,9 +43,9 @@ static void begin(int scroll_col)
     scene_begin(&recorder, &set, &map, scroll_col, 0);
 }
 
-static void add(uint32_t id, const struct sprite_frame *picture, int x, int y, int offset_x)
+static void add(uint32_t id, const sprite_frame_t *picture, int x, int y, int offset_x)
 {
-    struct scene_sprite sprite = {0};
+    scene_sprite_t sprite = {0};
     sprite.id = id;
     sprite.frame = picture;
     sprite.x = x;
@@ -64,8 +64,8 @@ static void one_sprite_scene(uint32_t id, int x, int offset_x)
 /* On the way from the last scene but one to the last. */
 static const uint8_t *compose(int progress)
 {
-    const struct scene *now = scene_finished(&recorder, 0);
-    const struct scene *before = scene_count(&recorder) == 2 ? scene_finished(&recorder, 1) : now;
+    const scene_t *now = scene_finished(&recorder, 0);
+    const scene_t *before = scene_count(&recorder) == 2 ? scene_finished(&recorder, 1) : now;
 
     slide_stay(&slide, before);
     slide_turn(&slide, SLIDE_END, before, now);
@@ -205,11 +205,11 @@ static void test_unfinished_scene_is_dropped(void)
     CHECK(find(0, SPRITE_COLOR) == 40 && find(SLIDE_END, SPRITE_COLOR) == 48);
 }
 
-static const struct scene *scene_with(int scroll_col, uint32_t id, int x)
+static const scene_t *scene_with(int scroll_col, uint32_t id, int x)
 {
-    static struct scene scenes[4];
+    static scene_t scenes[4];
     static int next;
-    struct scene *scene = &scenes[next++ % 4];
+    scene_t *scene = &scenes[next++ % 4];
 
     begin(scroll_col);
     add(id, &frame, x, Y, 0);
@@ -231,8 +231,8 @@ static int shown_at(int progress)
 static void test_turn_back(void)
 {
     start();
-    const struct scene *here = scene_with(0, 5, 40);
-    const struct scene *there = scene_with(0, 5, 48);
+    const scene_t *here = scene_with(0, 5, 40);
+    const scene_t *there = scene_with(0, 5, 48);
     slide_stay(&slide, here);
     slide_turn(&slide, SLIDE_END, here, there);
     CHECK(slide_goes_to(&slide, there) && !slide_goes_to(&slide, here));
@@ -243,8 +243,8 @@ static void test_turn_back(void)
 static void test_turn_keeps_the_camera_with_its_sprite(void)
 {
     start();
-    const struct scene *one = scene_with(2, 5, 80);
-    const struct scene *two = scene_with(3, 5, 88);
+    const scene_t *one = scene_with(2, 5, 80);
+    const scene_t *two = scene_with(3, 5, 88);
     slide_stay(&slide, one);
     slide_turn(&slide, SLIDE_END, one, two);
     slide_turn(&slide, 77, one, scene_with(1, 5, 72));
@@ -257,8 +257,8 @@ static void test_turn_keeps_the_camera_with_its_sprite(void)
 static void test_turn_from_far_behind(void)
 {
     start();
-    const struct scene *a = scene_with(0, 5, 10);
-    const struct scene *b = scene_with(0, 5, 40);
+    const scene_t *a = scene_with(0, 5, 10);
+    const scene_t *b = scene_with(0, 5, 40);
     slide_stay(&slide, a);
     slide_turn(&slide, SLIDE_END, a, b);
     slide_turn(&slide, 0, b, scene_with(0, 5, 48));
@@ -268,8 +268,8 @@ static void test_turn_from_far_behind(void)
 static void test_turn_to_new_and_vanished(void)
 {
     start();
-    const struct scene *without = scene_with(0, 7, 150);
-    const struct scene *with = scene_with(0, 5, 40);
+    const scene_t *without = scene_with(0, 7, 150);
+    const scene_t *with = scene_with(0, 5, 40);
     slide_stay(&slide, without);
     slide_turn(&slide, SLIDE_END, without, with);
     CHECK(shown_at(0) == 40); /* new */

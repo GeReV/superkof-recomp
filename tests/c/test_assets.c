@@ -6,7 +6,7 @@
 
 static const uint8_t tile_sets[LEVEL_COUNT] = {0};
 
-static struct assets *load(const char *name, char *error, size_t error_size)
+static assets_t *load(const char *name, char *error, size_t error_size)
 {
     char path[256];
     snprintf(path, sizeof path, "fixtures/%s", name);
@@ -17,14 +17,14 @@ static struct assets *load(const char *name, char *error, size_t error_size)
 static void test_valid(void)
 {
     char error[512];
-    struct assets *assets = load("valid", error, sizeof error);
+    assets_t *assets = load("valid", error, sizeof error);
     CHECK(assets != NULL);
     if (assets == NULL) {
         fprintf(stderr, "    %s\n", error);
         return;
     }
 
-    const struct sprite *sprite = &assets->sprites[0];
+    const sprite_t *sprite = &assets->sprites[0];
     CHECK(sprite->frame_count == 2);
     CHECK(sprite->frames[0].cols == 2 && sprite->frames[0].rows == 8);
     CHECK(sprite->frames[0].view.width == 16 && sprite->frames[0].view.height == 8);
@@ -50,7 +50,7 @@ static void test_valid(void)
 static void test_crlf_level(void)
 {
     char error[512];
-    struct assets *assets = load("crlf", error, sizeof error);
+    assets_t *assets = load("crlf", error, sizeof error);
     CHECK(assets != NULL);
     if (assets != NULL) {
         CHECK(assets->levels[0].width == 12);
@@ -63,8 +63,8 @@ static void test_every_png_kind_loads_the_same(void)
 {
     static const char *const names[] = {"rgba", "rgb", "rgb16", "indexed", "indexed1"};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
-        struct palette palette;
-        struct image image;
+        palette_t palette;
+        image_t image;
         char path[256], error[512] = "";
         snprintf(path, sizeof path, "fixtures/formats/%s.png", names[i]);
         palette_init(&palette);
@@ -118,7 +118,7 @@ static void test_broken_sets(void)
     };
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         char error[512];
-        struct assets *assets = load(cases[i].fixture, error, sizeof error);
+        assets_t *assets = load(cases[i].fixture, error, sizeof error);
         if (assets != NULL) {
             fprintf(stderr, "    fixture %s loaded\n", cases[i].fixture);
         }

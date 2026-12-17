@@ -4,13 +4,13 @@
 
 #include "game/game.h"
 
-void update_boss_l8(struct game *g, int index);
-void update_boss_l8_segment(struct game *g, int index);
-void update_fuse(struct game *g, int index);
-void update_boss_l12(struct game *g, int index);
-void update_boss_l12_rider(struct game *g, int index);
-void update_boss_l16(struct game *g, int index);
-void update_boss_l20(struct game *g, int index);
-void update_homing_missile(struct game *g, int index);
+void update_boss_l8(game_t *g, int index);
+void update_boss_l8_segment(game_t *g, int index);
+void update_fuse(game_t *g, int index);
+void update_boss_l12(game_t *g, int index);
+void update_boss_l12_rider(game_t *g, int index);
+void update_boss_l16(game_t *g, int index);
+void update_boss_l20(game_t *g, int index);
+void update_homing_missile(game_t *g, int index);
 
 #endif

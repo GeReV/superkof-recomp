@@ -4,7 +4,7 @@
 #include "game/wait.h"
 
 /* evt_QueueSound, EMONKEY 1000:1611 */
-void sound_queue_effect(struct game *g, enum sound_effect effect)
+void sound_queue_effect(game_t *g, sound_effect_t effect)
 {
     if (g->sound_queue_count < SOUND_QUEUE_SIZE) {
         g->sound_queue[g->sound_queue_count] = (uint8_t)effect;
@@ -12,19 +12,19 @@ void sound_queue_effect(struct game *g, enum sound_effect effect)
     }
 }
 
-static bool is_jingle_playing(const struct game *g)
+static bool is_jingle_playing(const game_t *g)
 {
     return g->sound.jingle && (int32_t)(g->sound.jingle_end_ms - host_time_ms()) > 0;
 }
 
 /* Empties the queue into one list of tones. Returns how many. */
-static int take_queued_tones(struct game *g, struct host_tone tones[SOUND_QUEUE_SIZE * EFFECT_MAX_TONES], bool *jingle)
+static int take_queued_tones(game_t *g, host_tone_t tones[SOUND_QUEUE_SIZE * EFFECT_MAX_TONES], bool *jingle)
 {
     int count = 0;
 
     *jingle = false;
     for (int i = 0; i < g->sound_queue_count; i++) {
-        enum sound_effect effect = (enum sound_effect)g->sound_queue[i];
+        sound_effect_t effect = (sound_effect_t)g->sound_queue[i];
         count += effect_tones(effect, SWEEP_STEP_CLOCKS, tones + count);
         *jingle |= effect == SOUND_EXTRA_LIFE;
     }
@@ -33,9 +33,9 @@ static int take_queued_tones(struct game *g, struct host_tone tones[SOUND_QUEUE_
 }
 
 /* The end of game_PlayRoom's loop, EMONKEY 1000:369a, with evt_PlaySoundEffect, EMONKEY 1000:1542 */
-void sound_play_queued(struct game *g)
+void sound_play_queued(game_t *g)
 {
-    struct host_tone tones[SOUND_QUEUE_SIZE * EFFECT_MAX_TONES];
+    host_tone_t tones[SOUND_QUEUE_SIZE * EFFECT_MAX_TONES];
     bool jingle;
     int count = take_queued_tones(g, tones, &jingle);
 
@@ -52,9 +52,9 @@ void sound_play_queued(struct game *g)
 }
 
 /* snd_PlayTune, EMONKEY 1797:011e, where the original first asks whether the sound is on */
-void sound_play_tune(struct game *g, enum tune tune)
+void sound_play_tune(game_t *g, tune_t tune)
 {
-    struct host_tone tones[HOST_MAX_TONES];
+    host_tone_t tones[HOST_MAX_TONES];
 
     if (g->ahead || !g->sound_on) {
         return;
@@ -66,14 +66,14 @@ void sound_play_tune(struct game *g, enum tune tune)
 }
 
 /* snd_Stop, EMONKEY 1797:0169. An effect goes on: in the improved game, one may still be heard when a level begins. */
-void sound_stop_tune(struct game *g)
+void sound_stop_tune(game_t *g)
 {
     if (!g->ahead && g->sound.tune_playing) {
         sound_stop_all(g);
     }
 }
 
-void sound_stop_all(struct game *g)
+void sound_stop_all(game_t *g)
 {
     if (g->ahead) {
         return;
@@ -83,7 +83,7 @@ void sound_stop_all(struct game *g)
     host_stop_sound();
 }
 
-void sound_mode_changed(const struct game *g)
+void sound_mode_changed(const game_t *g)
 {
     host_soften_sound(!g->original);
 }

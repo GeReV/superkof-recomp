@@ -10,21 +10,21 @@
 enum { KEY_RING_SIZE = 64, KEY_COUNT = 128 };
 
 /* All zero to begin with. */
-struct key_decoder {
+typedef struct key_decoder {
     bool down[KEY_COUNT]; /* keys whose press was reported, and whose release was not */
     unsigned down_count;
     bool extended;       /* the byte before was E0 */
     unsigned pause_left; /* bytes of the Pause key still to come */
 
-    struct host_event events[KEY_RING_SIZE];
+    host_event_t events[KEY_RING_SIZE];
     volatile unsigned taken, added; /* ever; the one is only written by the game, the other by the interrupt */
-};
+} key_decoder_t;
 
 /* Takes a byte from the keyboard; called in its interrupt. Repeats are dropped. A press is also dropped if the game has
  * not taken events for so long that the keys' releases might not fit any more. */
-void key_decoder_byte(struct key_decoder *k, uint8_t byte);
+void key_decoder_byte(key_decoder_t *k, uint8_t byte);
 
 /* Takes the next event; false when there is none. */
-bool key_decoder_take(struct key_decoder *k, struct host_event *event);
+bool key_decoder_take(key_decoder_t *k, host_event_t *event);
 
 #endif

@@ -56,9 +56,9 @@ static FILE *open_wave(const char *directory, const char *name)
     return file;
 }
 
-static void write_sound(FILE *file, const struct host_tone *tones, int count, uint32_t ms, bool soft)
+static void write_sound(FILE *file, const host_tone_t *tones, int count, uint32_t ms, bool soft)
 {
-    static struct speaker speaker;
+    static speaker_t speaker;
     uint32_t left = ms * (RATE / 1000);
 
     speaker_set_soft(&speaker, soft);
@@ -88,21 +88,21 @@ static void close_wave(FILE *file)
 
 static void write_waves(const char *directory, unsigned step_clocks)
 {
-    struct host_tone tones[HOST_MAX_TONES];
+    host_tone_t tones[HOST_MAX_TONES];
 
     for (int i = 0; i < TUNE_COUNT * 2; i++) {
         bool soft = i >= TUNE_COUNT;
         char name[20];
         snprintf(name, sizeof name, "%s%s", tune_names[i % TUNE_COUNT], soft ? "2" : "");
         FILE *file = open_wave(directory, name);
-        int count = tune_tones((enum tune)(i % TUNE_COUNT), tones);
+        int count = tune_tones((tune_t)(i % TUNE_COUNT), tones);
         write_sound(file, tones, count, tones_length_ms(tones, count), soft);
         close_wave(file);
     }
     FILE *all = open_wave(directory, "effects");
     for (int i = 0; i < EFFECT_COUNT; i++) {
         FILE *file = open_wave(directory, effect_names[i]);
-        int count = effect_tones((enum sound_effect)i, step_clocks, tones);
+        int count = effect_tones((sound_effect_t)i, step_clocks, tones);
         uint32_t length = tones_length_ms(tones, count);
         write_sound(file, tones, count, length, false);
         close_wave(file);
@@ -115,8 +115,8 @@ int main(int argc, char **argv)
 {
     if (argc == 2 && strcmp(argv[1], "--notes") == 0) {
         for (int tune = 0; tune < TUNE_COUNT; tune++) {
-            for (int i = 0; i < tune_note_count((enum tune)tune); i++) {
-                const struct tune_note *note = &tune_notes((enum tune)tune)[i];
+            for (int i = 0; i < tune_note_count((tune_t)tune); i++) {
+                const tune_note_t *note = &tune_notes((tune_t)tune)[i];
                 printf("%s %d %d %d\n", tune_names[tune], i, note->ticks, note->divisor);
             }
         }

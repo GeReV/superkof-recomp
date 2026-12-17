@@ -16,32 +16,32 @@ enum { MAX_REPORTS = 200, MAX_PRESSES = 16, SETTLED = 6 };
 enum { FLOOR_ROW = 7, BODY_ROWS = 19, PLAYER_Y = FLOOR_ROW * TILE_SIZE - BODY_ROWS, START_X = 4 };
 enum { TITLE_TONES = 53, SCORES_TONES = 55, VICTORY_TONES = 62 };
 
-struct report {
+typedef struct report {
     uint32_t time;
     int count; /* 0: stopped */
     int divisors[8]; /* the first ones */
     bool repeat;
     unsigned update;
     int shown_y; /* of the player, at the last picture before */
-};
+} report_t;
 
-static struct game g;
-static struct report reports[MAX_REPORTS];
+static game_t g;
+static report_t reports[MAX_REPORTS];
 static int report_count;
 static unsigned update, last_update;
 static int shown_y;
 static struct {
     unsigned update;
     uint32_t delay;
-    enum host_event_type type;
+    host_event_type_t type;
     uint8_t key;
 } presses[MAX_PRESSES];
 static int press_count;
 
-static void note_sound(const struct host_tone *tones, int count, bool repeat)
+static void note_sound(const host_tone_t *tones, int count, bool repeat)
 {
     CHECK(report_count < MAX_REPORTS && count <= HOST_MAX_TONES && !g.ahead);
-    struct report *report = &reports[report_count];
+    report_t *report = &reports[report_count];
     memset(report, 0, sizeof *report);
     report->time = host_time_ms();
     report->count = count;
@@ -61,7 +61,7 @@ static void note_picture(void)
     shown_y = g.objects[PLAYER].y;
 }
 
-static bool before_update(struct game *game, enum game_place place, void *context)
+static bool before_update(game_t *game, game_place_t place, void *context)
 {
     (void)game;
     (void)place;
@@ -75,7 +75,7 @@ static bool before_update(struct game *game, enum game_place place, void *contex
     return update == last_update;
 }
 
-static void press(unsigned at_update, uint32_t delay, enum host_event_type type, uint8_t key)
+static void press(unsigned at_update, uint32_t delay, host_event_type_t type, uint8_t key)
 {
     presses[press_count].update = at_update;
     presses[press_count].delay = delay;
@@ -87,7 +87,7 @@ static void press(unsigned at_update, uint32_t delay, enum host_event_type type,
 /* A room with a floor, and the player on it. */
 static void start(bool original)
 {
-    struct host_event event;
+    host_event_t event;
 
     while (host_poll_event(&event)) {
     }
@@ -140,7 +140,7 @@ static void play(unsigned updates)
     game_play_room(&g);
 }
 
-static void play_effect(enum sound_effect effect)
+static void play_effect(sound_effect_t effect)
 {
     sound_queue_effect(&g, effect);
     sound_play_queued(&g);
@@ -368,7 +368,7 @@ static void test_a_copy_is_silent(void)
     start(true);
     sound_play_tune(&g, TUNE_TITLE);
     report_count = 0;
-    static struct game copy;
+    static game_t copy;
     copy = g;
     copy.ahead = true;
     uint32_t before = host_time_ms();

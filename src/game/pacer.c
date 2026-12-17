@@ -2,7 +2,7 @@
 
 enum { POLL_MS = 4, HURRY_SECONDS = 10 };
 
-void pacer_start(struct pacer *p, unsigned fps, unsigned refresh, uint32_t now)
+void pacer_start(pacer_t *p, unsigned fps, unsigned refresh, uint32_t now)
 {
     p->fps = fps;
     p->refresh = refresh;
@@ -12,13 +12,13 @@ void pacer_start(struct pacer *p, unsigned fps, unsigned refresh, uint32_t now)
     p->hurry_rounds = 0;
 }
 
-static uint32_t next_picture_ms(const struct pacer *p)
+static uint32_t next_picture_ms(const pacer_t *p)
 {
     return p->start_ms + p->pictures * 1000 / p->fps;
 }
 
 /* A round should take one refresh. If it takes two, there is too little time to draw. */
-static void note_missed_refresh(struct pacer *p, uint32_t now)
+static void note_missed_refresh(pacer_t *p, uint32_t now)
 {
     uint32_t took = now - p->round_ms;
 
@@ -31,7 +31,7 @@ static void note_missed_refresh(struct pacer *p, uint32_t now)
     }
 }
 
-bool pacer_is_due(struct pacer *p, uint32_t now)
+bool pacer_is_due(pacer_t *p, uint32_t now)
 {
     uint32_t early = 0; /* how much too soon is soon enough */
     bool divides = false;
@@ -56,7 +56,7 @@ bool pacer_is_due(struct pacer *p, uint32_t now)
     return true;
 }
 
-unsigned pacer_sleep_ms(const struct pacer *p, uint32_t now)
+unsigned pacer_sleep_ms(const pacer_t *p, uint32_t now)
 {
     if (p->refresh > 0) {
         unsigned half_refresh = 500 / p->refresh;

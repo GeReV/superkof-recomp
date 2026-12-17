@@ -10,7 +10,7 @@
 enum { SLOW_DEATH = 255, MAIN_BOSS = 2 };
 
 /* The segments blow up one after the other. */
-static void light_fuses(struct game *g)
+static void light_fuses(game_t *g)
 {
     for (int i = MAIN_BOSS + 1; i <= g->object_count; i++) {
         g->objects[i].kind = KIND_FUSE;
@@ -18,9 +18,9 @@ static void light_fuses(struct game *g)
     }
 }
 
-void update_boss_l8(struct game *g, int index)
+void update_boss_l8(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
         obj_start_dying(object, 3);
@@ -50,15 +50,15 @@ void update_boss_l8(struct game *g, int index)
 }
 
 /* Each segment goes where the one before it was. Objects move from last to first, so that is one update late. */
-void update_boss_l8_segment(struct game *g, int index)
+void update_boss_l8_segment(game_t *g, int index)
 {
     g->objects[index].x = g->objects[index - 1].x;
     g->objects[index].y = g->objects[index - 1].y;
 }
 
-void update_fuse(struct game *g, int index)
+void update_fuse(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->aux == 0) {
         obj_start_dying(object, 2);
@@ -68,7 +68,7 @@ void update_fuse(struct game *g, int index)
 }
 
 /* Moves up and down between two heights. */
-static void hover(struct object *object, int top, int bottom)
+static void hover(object_t *object, int top, int bottom)
 {
     if (object->y >= bottom) {
         object->dy = -2;
@@ -79,10 +79,10 @@ static void hover(struct object *object, int top, int bottom)
     object->y = (int16_t)(object->y + object->dy);
 }
 
-void update_boss_l12(struct game *g, int index)
+void update_boss_l12(game_t *g, int index)
 {
     enum { SPRITE_BOMBER = 10, SPRITE_ANGRY = 37, ANGRY_BELOW_HP = 7 };
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
         g->present[PRESENT_BOSS_L12] = false;
@@ -112,9 +112,9 @@ void update_boss_l12(struct game *g, int index)
     }
 }
 
-void update_boss_l12_rider(struct game *g, int index)
+void update_boss_l12_rider(game_t *g, int index)
 {
-    const struct object *boss = &g->objects[MAIN_BOSS];
+    const object_t *boss = &g->objects[MAIN_BOSS];
 
     if (boss->kind == KIND_DYING) {
         obj_delete(g, index);
@@ -123,10 +123,10 @@ void update_boss_l12_rider(struct game *g, int index)
     g->objects[index].y = (int16_t)(boss->y + 17 + boss->dy);
 }
 
-static void throw_ball(struct game *g, const struct object *boss)
+static void throw_ball(game_t *g, const object_t *boss)
 {
     enum { SPRITE_BALL = 8 };
-    struct object *ball = obj_spawn_in_play(g, boss->x, boss->y, 1, SPRITE_BALL, KIND_BOUNCING_BALL, 0);
+    object_t *ball = obj_spawn_in_play(g, boss->x, boss->y, 1, SPRITE_BALL, KIND_BOUNCING_BALL, 0);
 
     if (ball != NULL) {
         ball->dy = (int8_t)(random_below(&g->random_seed, 20) - 10);
@@ -135,9 +135,9 @@ static void throw_ball(struct game *g, const struct object *boss)
     }
 }
 
-void update_boss_l16(struct game *g, int index)
+void update_boss_l16(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
         g->present[PRESENT_BOSS_L16] = false;
@@ -163,7 +163,7 @@ void update_boss_l16(struct game *g, int index)
     }
 }
 
-static void choose_boss_l20_frame(struct game *g, struct object *object)
+static void choose_boss_l20_frame(game_t *g, object_t *object)
 {
     if (object->frame == 2) {
         if (object->aux == 1) {
@@ -181,10 +181,10 @@ static void choose_boss_l20_frame(struct game *g, struct object *object)
     }
 }
 
-void update_boss_l20(struct game *g, int index)
+void update_boss_l20(game_t *g, int index)
 {
     enum { SPRITE_MISSILE = 30, UPDATES_TO_VICTORY = 20, FRAME_FIRE = 4 };
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
         obj_start_dying(object, 5);
@@ -196,7 +196,7 @@ void update_boss_l20(struct game *g, int index)
     }
     choose_boss_l20_frame(g, object);
     if (object->frame == FRAME_FIRE) {
-        struct object *missile =
+        object_t *missile =
             obj_spawn_in_play(g, object->x - 1, object->y + 28, 1, SPRITE_MISSILE, KIND_HOMING_MISSILE, 3);
         if (missile != NULL) {
             missile->dy = 8;
@@ -209,10 +209,10 @@ void update_boss_l20(struct game *g, int index)
     hover(object, 66, 80);
 }
 
-void update_homing_missile(struct game *g, int index)
+void update_homing_missile(game_t *g, int index)
 {
     enum { END_OF_FLIGHT_X = 42 };
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
     int player_y = g->objects[PLAYER].y;
 
     if (object->x < END_OF_FLIGHT_X || object->hp == 0) {

@@ -11,7 +11,7 @@
 enum { SPRITE_MAP_TRAIL = 31, COLOR_PAPER = 10, COLOR_CURSOR = 9, MAX_SHOWN_SCORE = 99999 };
 
 /* vid_ScrollInPlayfield, EMONKEY 1000:087b */
-void scr_scroll_in(struct game *g)
+void scr_scroll_in(game_t *g)
 {
     g->picture_shown = true;
     for (int step = 0; step < SCROLL_IN_STEPS; step++) {
@@ -21,18 +21,18 @@ void scr_scroll_in(struct game *g)
 }
 
 /* scr_DrawMapTrail, EMONKEY 1000:2938 */
-static void draw_map_trail(struct game *g)
+static void draw_map_trail(game_t *g)
 {
     render_set_draw_page(&g->renderer, g->renderer.shown_page);
     for (int level = MAP_TRAIL_FIRST_LEVEL; level <= g->level; level++) {
-        const struct map_mark *mark = &map_trail[level - MAP_TRAIL_FIRST_LEVEL];
-        const struct sprite_frame *frame = game_sprite_frame(g, SPRITE_MAP_TRAIL, mark->frame);
+        const map_mark_t *mark = &map_trail[level - MAP_TRAIL_FIRST_LEVEL];
+        const sprite_frame_t *frame = game_sprite_frame(g, SPRITE_MAP_TRAIL, mark->frame);
         render_image(&g->renderer, mark->col, mark->y, &frame->view, DRAW_MASKED);
     }
 }
 
 /* scr_ShowPictureWaitKey, EMONKEY 1000:318b */
-void scr_show_picture_wait_key(struct game *g, enum picture_id picture, bool show_trail)
+void scr_show_picture_wait_key(game_t *g, picture_id_t picture, bool show_trail)
 {
     render_show_page(&g->renderer, 0);
     render_set_draw_page(&g->renderer, 1);
@@ -46,7 +46,7 @@ void scr_show_picture_wait_key(struct game *g, enum picture_id picture, bool sho
 }
 
 /* scr_ShowHelp, EMONKEY 1000:3210 */
-void scr_show_help(struct game *g)
+void scr_show_help(game_t *g)
 {
     scr_show_picture_wait_key(g, PICTURE_HELP, false);
     g->scroll_in_next = true;
@@ -54,7 +54,7 @@ void scr_show_help(struct game *g)
 }
 
 /* scr_ShowVictory, EMONKEY 1000:3230 */
-void scr_show_victory(struct game *g)
+void scr_show_victory(game_t *g)
 {
     sound_play_tune(g, TUNE_VICTORY);
     scr_show_picture_wait_key(g, PICTURE_VICTORY, false);
@@ -62,7 +62,7 @@ void scr_show_victory(struct game *g)
     render_set_draw_page(&g->renderer, 0);
 }
 
-static void clear_to_paper(struct game *g)
+static void clear_to_paper(game_t *g)
 {
     render_set_draw_page(&g->renderer, 1);
     render_show_page(&g->renderer, 0);
@@ -70,7 +70,7 @@ static void clear_to_paper(struct game *g)
 }
 
 /* hs_ShowTable, EMONKEY 1000:347c */
-void hs_show_table(struct game *g, int highlight)
+void hs_show_table(game_t *g, int highlight)
 {
     clear_to_paper(g);
     text_draw(g, 0, 0, FONT_TITLE, " \x8D\x89\x80\x89\x99\x84 \x98\x94\x91 "); /* "the record book" */
@@ -88,7 +88,7 @@ void hs_show_table(struct game *g, int highlight)
     g->last_key = wait_key(g);
 }
 
-static void draw_name_entry_screen(struct game *g)
+static void draw_name_entry_screen(game_t *g)
 {
     char points[32];
 
@@ -116,7 +116,7 @@ static char character_of_key(uint8_t scan_code)
 }
 
 /* Hebrew is written from the right: the cursor starts at the last place and moves left. */
-static void edit_name(struct game *g, char name[SCORE_NAME_LENGTH + 1])
+static void edit_name(game_t *g, char name[SCORE_NAME_LENGTH + 1])
 {
     int place = SCORE_NAME_LENGTH; /* from 1 */
 
@@ -147,10 +147,10 @@ static void edit_name(struct game *g, char name[SCORE_NAME_LENGTH + 1])
 }
 
 /* hs_EnterName, EMONKEY 1000:6fc1 */
-void hs_enter_name(struct game *g, int rank)
+void hs_enter_name(game_t *g, int rank)
 {
     char name[SCORE_NAME_LENGTH + 1] = "      ";
-    struct score_entry *entry = &g->scores[rank - 1];
+    score_entry_t *entry = &g->scores[rank - 1];
 
     sound_play_tune(g, TUNE_HIGH_SCORE);
     memmove(entry + 1, entry, (size_t)(SCORE_ENTRIES - rank) * sizeof *entry);

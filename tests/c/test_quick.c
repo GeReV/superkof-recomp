@@ -16,24 +16,24 @@ enum { START_X = 4, SETTLED = 6 };
 enum { MAX_PICTURES = 4000, SPRITE_COMPANION = 32, SPRITE_ITEM = 16 };
 enum { SPRITE_FOLLOWER = 0, FOLLOWER_COLOR = 5, FOLLOWER_LOWER = 3 };
 
-struct picture {
+typedef struct picture {
     uint32_t time;
     int x, y;
     int follower_x, follower_y; /* -1: not there */
     unsigned update;
-};
+} picture_t;
 
-struct press {
+typedef struct press {
     unsigned update;
     uint32_t delay;
-    enum host_event_type type;
+    host_event_type_t type;
     uint8_t key;
-};
+} press_t;
 
-static struct game g;
-static struct picture pictures[MAX_PICTURES];
+static game_t g;
+static picture_t pictures[MAX_PICTURES];
 static int picture_count;
-static struct press presses[40];
+static press_t presses[40];
 static int press_count;
 static unsigned update, last_update;
 static uint32_t press_time;
@@ -63,7 +63,7 @@ static bool find_color(uint8_t color, int *found_x, int *found_y)
 
 static void note_picture(void)
 {
-    struct picture picture = {0};
+    picture_t picture = {0};
 
     if (picture_count == MAX_PICTURES || !find_color(FAKE_SPRITE_COLOR, &picture.x, &picture.y)) {
         return;
@@ -76,7 +76,7 @@ static void note_picture(void)
     pictures[picture_count++] = picture;
 }
 
-static bool before_update(struct game *game, enum game_place place, void *context)
+static bool before_update(game_t *game, game_place_t place, void *context)
 {
     (void)game;
     (void)place;
@@ -145,9 +145,9 @@ static void set_rate(unsigned fps, unsigned refresh)
     pacer_start(&g.motion.pacer, fps, host_set_frame_rate(fps), host_time_ms());
 }
 
-static void press(unsigned at_update, uint32_t delay, enum host_event_type type, uint8_t key)
+static void press(unsigned at_update, uint32_t delay, host_event_type_t type, uint8_t key)
 {
-    struct press *next = &presses[press_count++];
+    press_t *next = &presses[press_count++];
     next->update = at_update;
     next->delay = delay;
     next->type = type;
@@ -173,7 +173,7 @@ static void play(unsigned updates)
     headless_on_present(NULL);
 }
 
-static const struct picture *last_picture(void)
+static const picture_t *last_picture(void)
 {
     return &pictures[picture_count - 1];
 }
@@ -277,8 +277,8 @@ static void jump(bool quick, uint32_t held, int *height, int *updates)
     up(SETTLED + 2, held, SCAN_UP);
     play(SETTLED + 25);
     int top = PLAYER_Y;
-    const struct picture *first = NULL;
-    const struct picture *last = NULL;
+    const picture_t *first = NULL;
+    const picture_t *last = NULL;
     for (int i = 0; i < picture_count; i++) {
         top = pictures[i].y < top ? pictures[i].y : top;
         if (pictures[i].y != PLAYER_Y && pictures[i].update >= SETTLED) {

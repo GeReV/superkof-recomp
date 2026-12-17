@@ -3,9 +3,9 @@
 #include "game/collision.h"
 #include "game/object.h"
 
-void update_patroller(struct game *g, int index)
+void update_patroller(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     coll_add_map_blocks_around(g, index);
     if (object->dx < 0) {
@@ -23,10 +23,10 @@ void update_patroller(struct game *g, int index)
     }
 }
 
-void update_bouncing_blob(struct game *g, int index)
+void update_bouncing_blob(game_t *g, int index)
 {
     enum { PIT_Y = 165 };
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     object->frame++;
     if (object->frame > g->assets->sprites[object->sprite].frame_count) {
@@ -40,14 +40,14 @@ void update_bouncing_blob(struct game *g, int index)
 }
 
 /* Neighbouring fixtures start one update apart. */
-static bool is_start_time(const struct game *g, int index, int period)
+static bool is_start_time(const game_t *g, int index, int period)
 {
     return (uint16_t)(index + g->frame_counter) % period == 0;
 }
 
-void update_growing_fixture(struct game *g, int index)
+void update_growing_fixture(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->frame > 1) {
         object->frame++;
@@ -61,9 +61,9 @@ void update_growing_fixture(struct game *g, int index)
     object->y = (int16_t)(object->base_y - game_object_frame(g, object)->rows); /* grows from the floor up */
 }
 
-void update_ping_pong_fixture(struct game *g, int index)
+void update_ping_pong_fixture(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     switch (object->frame) {
     case 1:

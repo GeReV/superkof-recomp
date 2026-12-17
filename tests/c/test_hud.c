@@ -8,7 +8,7 @@
 
 enum { BACKGROUND = 9 };
 
-static struct game g;
+static game_t g;
 
 static void start(void)
 {

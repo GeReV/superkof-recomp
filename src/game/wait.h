@@ -16,11 +16,11 @@ enum { SCROLL_IN_STEP_MS = 15, DOOR_STEP_MS = 200 };
 enum { REPEAT_DELAY_MS = 500, REPEAT_INTERVAL_MS = 91 };
 
 /* Waits until two ticks of the 18.2 Hz clock have passed since the last update. True means: leave the room. */
-bool wait_update(struct game *g, enum game_place place);
+bool wait_update(game_t *g, game_place_t place);
 
-void wait_ms(struct game *g, unsigned ms);
+void wait_ms(game_t *g, unsigned ms);
 
 /* Returns the oldest key not yet read, waiting for one if there is none. */
-uint8_t wait_key(struct game *g);
+uint8_t wait_key(game_t *g);
 
 #endif

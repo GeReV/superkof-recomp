@@ -10,23 +10,23 @@
 enum { UPDATE_MS = 110 /* two ticks */ };
 
 /* Is smooth motion switched on, and not overruled by the original mode? */
-bool motion_is_smooth(const struct game *g);
+bool motion_is_smooth(const game_t *g);
 
 /* How many pictures a second smooth motion draws from now on. */
-void motion_set_frame_rate(struct game *g, unsigned fps);
+void motion_set_frame_rate(game_t *g, unsigned fps);
 
 /* The last update is drawn and shown, and the wait for the next one begins. In the title's scenes, which no key can
  * change, everything slides from the update before to the last one. */
-void motion_update_done(struct game *g);
+void motion_update_done(game_t *g);
 
 /* A key went up or down during the wait, or was repeated. */
-void motion_keys_changed(struct game *g);
+void motion_keys_changed(game_t *g);
 
 /* One round of waiting: shows the picture of this moment if one is due, or the last one again where that keeps the
  * display's pace. Then sleeps for a few milliseconds. */
-void motion_round(struct game *g);
+void motion_round(game_t *g);
 
 /* Something else was shown: the next slide starts from the shown page. */
-void motion_stop(struct game *g);
+void motion_stop(game_t *g);
 
 #endif

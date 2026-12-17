@@ -11,7 +11,7 @@
 enum { ALPHA_CLEAR = 0, ALPHA_SOLID = 255 };
 
 /* Converts RGBA pixels to colour numbers. Returns NULL on success, else what is wrong. */
-static const char *convert_pixels(uint8_t *out, const uint8_t *rgba, size_t count, struct palette *palette)
+static const char *convert_pixels(uint8_t *out, const uint8_t *rgba, size_t count, palette_t *palette)
 {
     const uint8_t *last = NULL; /* neighbours are usually equal: skip the palette search */
     for (size_t i = 0; i < count; i++) {
@@ -37,7 +37,7 @@ static const char *convert_pixels(uint8_t *out, const uint8_t *rgba, size_t coun
     return NULL;
 }
 
-bool image_load(struct image *image, const char *path, struct palette *palette, char *error, size_t error_size)
+bool image_load(image_t *image, const char *path, palette_t *palette, char *error, size_t error_size)
 {
     image->pixels = NULL;
     image->width = 0;
@@ -66,7 +66,7 @@ bool image_load(struct image *image, const char *path, struct palette *palette, 
     return true;
 }
 
-void image_free(struct image *image)
+void image_free(image_t *image)
 {
     free(image->pixels);
     image->pixels = NULL;

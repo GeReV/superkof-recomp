@@ -25,53 +25,53 @@ enum {
     PICTURE_H = 160
 };
 
-enum picture_id { PICTURE_HELP, PICTURE_MAP, PICTURE_TITLE, PICTURE_VICTORY, PICTURE_COUNT };
+typedef enum picture_id { PICTURE_HELP, PICTURE_MAP, PICTURE_TITLE, PICTURE_VICTORY, PICTURE_COUNT } picture_id_t;
 
 enum { ASSET_IMAGE_COUNT = SPRITE_COUNT + 2 + TILE_SET_COUNT + PICTURE_COUNT };
 
-struct sprite_frame {
-    struct image_view view;
+typedef struct sprite_frame {
+    image_view_t view;
     int16_t draw_dx, draw_dy; /* drawing offset in pixels, for repainted art of another size */
     int16_t cols, rows;       /* collision size: 8-pixel columns, pixel rows. Never taken from the image. */
-};
+} sprite_frame_t;
 
-struct sprite {
+typedef struct sprite {
     int frame_count;
-    struct sprite_frame frames[MAX_SPRITE_FRAMES]; /* frames[0] is the original's frame 1 */
-};
+    sprite_frame_t frames[MAX_SPRITE_FRAMES]; /* frames[0] is the original's frame 1 */
+} sprite_t;
 
-struct tile {
+typedef struct tile {
     uint8_t frame_count, attribute;
-    struct image_view frames[MAX_TILE_FRAMES];
-};
+    image_view_t frames[MAX_TILE_FRAMES];
+} tile_t;
 
-struct tile_set {
+typedef struct tile_set {
     int tile_count;
-    struct tile tiles[MAX_TILES];
-};
+    tile_t tiles[MAX_TILES];
+} tile_set_t;
 
-struct level_map {
+typedef struct level_map {
     int width;
     uint8_t tiles[MAX_MAP_COLS][MAP_ROWS];
-};
+} level_map_t;
 
-struct assets {
-    struct palette palette;
-    struct sprite sprites[SPRITE_COUNT];
-    struct sprite_frame projectiles[PROJECTILE_COUNT];
-    struct sprite_frame digits[DIGIT_COUNT];
-    struct tile_set tile_sets[TILE_SET_COUNT];
-    struct image_view pictures[PICTURE_COUNT];
-    struct level_map levels[LEVEL_COUNT];
-    struct image images[ASSET_IMAGE_COUNT]; /* owns the pixels the views point into */
+typedef struct assets {
+    palette_t palette;
+    sprite_t sprites[SPRITE_COUNT];
+    sprite_frame_t projectiles[PROJECTILE_COUNT];
+    sprite_frame_t digits[DIGIT_COUNT];
+    tile_set_t tile_sets[TILE_SET_COUNT];
+    image_view_t pictures[PICTURE_COUNT];
+    level_map_t levels[LEVEL_COUNT];
+    image_t images[ASSET_IMAGE_COUNT]; /* owns the pixels the views point into */
     int image_count;
-};
+} assets_t;
 
 /* level_tile_set gives each level's 0-based tile set, to check the maps' tile numbers.
  * Returns NULL on failure, with a message that names the file and the problem. */
-struct assets *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_COUNT], char *error,
+assets_t *assets_load(const char *directory, const uint8_t level_tile_set[LEVEL_COUNT], char *error,
                            size_t error_size);
 
-void assets_free(struct assets *assets);
+void assets_free(assets_t *assets);
 
 #endif

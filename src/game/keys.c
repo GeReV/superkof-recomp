@@ -29,7 +29,7 @@ static uint8_t next_place(uint8_t place)
     return (uint8_t)((place + 1) % KEY_RING_SIZE);
 }
 
-void keys_press(struct keys *keys, uint8_t scan_code)
+void keys_press(keys_t *keys, uint8_t scan_code)
 {
     if (!is_scan_code(scan_code)) {
         return;
@@ -49,7 +49,7 @@ void keys_press(struct keys *keys, uint8_t scan_code)
     }
 }
 
-void keys_release(struct keys *keys, uint8_t scan_code)
+void keys_release(keys_t *keys, uint8_t scan_code)
 {
     if (is_scan_code(scan_code)) {
         keys->down[scan_code] = false;
@@ -58,7 +58,7 @@ void keys_release(struct keys *keys, uint8_t scan_code)
     }
 }
 
-void keys_release_after_update(struct keys *keys, uint8_t scan_code)
+void keys_release_after_update(keys_t *keys, uint8_t scan_code)
 {
     if (is_scan_code(scan_code) && keys->down[scan_code] && keys->unseen[scan_code]) {
         keys->release_later[scan_code] = true;
@@ -67,7 +67,7 @@ void keys_release_after_update(struct keys *keys, uint8_t scan_code)
     }
 }
 
-void keys_update_done(struct keys *keys)
+void keys_update_done(keys_t *keys)
 {
     for (int i = 1; i <= LAST_SCAN_CODE; i++) {
         if (keys->release_later[i]) {
@@ -78,17 +78,17 @@ void keys_update_done(struct keys *keys)
     memset(keys->release_later, 0, sizeof keys->release_later);
 }
 
-bool keys_pending(const struct keys *keys)
+bool keys_pending(const keys_t *keys)
 {
     return keys->read != keys->write;
 }
 
-void keys_flush(struct keys *keys)
+void keys_flush(keys_t *keys)
 {
     keys->write = keys->read;
 }
 
-uint8_t keys_take(struct keys *keys)
+uint8_t keys_take(keys_t *keys)
 {
     if (!keys_pending(keys)) {
         return 0;

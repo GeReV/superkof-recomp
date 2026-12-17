@@ -5,6 +5,6 @@
 #include "game/game.h"
 
 /* Draws each shot, then lets it hit or fly on. */
-void obj_update_projectiles(struct game *g);
+void obj_update_projectiles(game_t *g);
 
 #endif

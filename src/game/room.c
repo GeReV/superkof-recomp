@@ -15,7 +15,7 @@
 
 enum { SPRITE_PLAYER = 1, WINDOW_TILES = PLAYFIELD_COLS / 2, LOWEST_Y = 165 };
 
-static void start_room(struct game *g)
+static void start_room(game_t *g)
 {
     g->shot_count = 0;
     g->sound_queue_count = 0;
@@ -27,23 +27,23 @@ static void start_room(struct game *g)
     quick_reset(g);
 }
 
-static bool is_past_left_edge(const struct game *g)
+static bool is_past_left_edge(const game_t *g)
 {
     return g->objects[PLAYER].x <= -1 && g->level > 1;
 }
 
-static bool is_past_right_edge(const struct game *g)
+static bool is_past_right_edge(const game_t *g)
 {
     return g->objects[PLAYER].x >= g->map.width * 2 - 1 && g->level < LEVEL_COUNT;
 }
 
-bool game_is_room_left(const struct game *g)
+bool game_is_room_left(const game_t *g)
 {
     return is_past_left_edge(g) || is_past_right_edge(g);
 }
 
 /* Levels 2 to 20 form a row. Returns true if the player walked out of this one. */
-static bool leave_at_edge(struct game *g)
+static bool leave_at_edge(game_t *g)
 {
     if (is_past_left_edge(g)) {
         g->entry_mode = ENTER_FROM_RIGHT;
@@ -59,7 +59,7 @@ static bool leave_at_edge(struct game *g)
 }
 
 /* The item's picture is erased on one page first, so it blinks until the time is up. */
-static void run_item_timers(struct game *g)
+static void run_item_timers(game_t *g)
 {
     enum { BLINK_UPDATES = 20 };
 
@@ -84,7 +84,7 @@ static void run_item_timers(struct game *g)
     }
 }
 
-static void scroll_to_player(struct game *g)
+static void scroll_to_player(game_t *g)
 {
     int x = g->objects[PLAYER].x;
 
@@ -105,10 +105,10 @@ static void scroll_to_player(struct game *g)
     }
 }
 
-static void draw_object(struct game *g, const struct object *object)
+static void draw_object(game_t *g, const object_t *object)
 {
     enum { SPRITE_BOSS_L20 = 26 };
-    const struct sprite_frame *frame = game_object_frame(g, object);
+    const sprite_frame_t *frame = game_object_frame(g, object);
 
     if (object->kind == KIND_GROWING_FIXTURE) {
         /* Grows from the floor: its top moves, but it does not travel. */
@@ -121,7 +121,7 @@ static void draw_object(struct game *g, const struct object *object)
     }
 }
 
-static void draw_doors(struct game *g)
+static void draw_doors(game_t *g)
 {
     for (int i = PLAYER + 1; i <= g->object_count; i++) {
         if (g->objects[i].kind == KIND_DOOR) {
@@ -133,10 +133,10 @@ static void draw_doors(struct game *g)
 /* Layers move at (1 - 1/frames) of the level's speed; the frames fill in the steps between columns. */
 /* The pictures of a layer differ only in how far they are moved left, so the layer's true position is not the one it is
  * drawn at. That one slides. */
-static void record_parallax(struct game *g, int index, const struct sprite_frame *frame, int frames)
+static void record_parallax(game_t *g, int index, const sprite_frame_t *frame, int frames)
 {
-    const struct parallax_layer *layer = &g->parallax[index];
-    struct scene_sprite sprite;
+    const parallax_layer_t *layer = &g->parallax[index];
+    scene_sprite_t sprite;
 
     sprite.id = (uint32_t)(ID_PARALLAX + index);
     sprite.frame = frame;
@@ -147,26 +147,26 @@ static void record_parallax(struct game *g, int index, const struct sprite_frame
     scene_add(&g->scenes, &sprite);
 }
 
-static void draw_parallax(struct game *g)
+static void draw_parallax(game_t *g)
 {
     for (int i = 0; i < g->parallax_count; i++) {
-        struct parallax_layer *layer = &g->parallax[i];
+        parallax_layer_t *layer = &g->parallax[i];
         int frames = g->assets->sprites[layer->sprite].frame_count;
         int offset = (2 * g->scroll_x * (frames - 1) + frames) / (2 * frames); /* rounded half up */
 
         layer->x = (int16_t)(layer->base_x + offset);
-        const struct sprite_frame *frame = game_sprite_frame(g, layer->sprite, g->scroll_x % frames + 1);
+        const sprite_frame_t *frame = game_sprite_frame(g, layer->sprite, g->scroll_x % frames + 1);
         render_sprite(&g->renderer, frame, layer->x, layer->y, g->scroll_x);
         record_parallax(g, i, frame, frames);
     }
 }
 
 /* Block 1 stands for the player while the other objects move. */
-static void set_player_block(struct game *g)
+static void set_player_block(game_t *g)
 {
-    const struct object *player = &g->objects[PLAYER];
-    const struct sprite_frame *frame = game_object_frame(g, player);
-    struct block *block = &g->blocks[1];
+    const object_t *player = &g->objects[PLAYER];
+    const sprite_frame_t *frame = game_object_frame(g, player);
+    block_t *block = &g->blocks[1];
 
     block->left = player->x;
     block->top = player->y;
@@ -175,10 +175,10 @@ static void set_player_block(struct game *g)
     block->coll_class = CLASS_PLAYER;
 }
 
-static void update_dying(struct game *g, int index)
+static void update_dying(game_t *g, int index)
 {
     enum { SLOW_DEATH = 255 };
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->aux != SLOW_DEATH || g->frame_counter % 2 == 0) {
         object->frame++;
@@ -190,9 +190,9 @@ static void update_dying(struct game *g, int index)
 }
 
 /* The dead player rises out of the picture. Returns true when that is over. */
-static bool update_dead_player(struct game *g)
+static bool update_dead_player(game_t *g)
 {
-    struct object *player = &g->objects[PLAYER];
+    object_t *player = &g->objects[PLAYER];
 
     player->y = (int16_t)(player->y - 4);
     if (player->y >= -10) {
@@ -203,9 +203,9 @@ static bool update_dead_player(struct game *g)
 }
 
 /* Returns true if the room ends. */
-static bool update_object(struct game *g, int index)
+static bool update_object(game_t *g, int index)
 {
-    switch ((enum object_kind)g->objects[index].kind) {
+    switch ((object_kind_t)g->objects[index].kind) {
     case KIND_PLAYER:
         return player_update(g);
     case KIND_PLAYER_DEAD:
@@ -292,13 +292,13 @@ static bool update_object(struct game *g, int index)
     return false;
 }
 
-static bool is_far_outside(const struct game *g, const struct object *object)
+static bool is_far_outside(const game_t *g, const object_t *object)
 {
     return g->scroll_x - object->x > 5 || object->x - g->scroll_x - 23 > 5;
 }
 
 /* Handles one queued key. Returns true if the room ends. */
-static bool take_key(struct game *g)
+static bool take_key(game_t *g)
 {
     if (!keys_pending(&g->keys)) {
         return false;
@@ -328,11 +328,11 @@ static bool take_key(struct game *g)
 }
 
 /* Objects take their turns from the last to the player. Returns true if the room ends. */
-static bool update_objects(struct game *g)
+static bool update_objects(game_t *g)
 {
     for (int index = g->object_count; index >= PLAYER; index--) {
         /* Deleting an object moves the last one into its slot; what follows here then applies to that one. */
-        struct object *object = &g->objects[index];
+        object_t *object = &g->objects[index];
 
         g->block_count = index == PLAYER ? 0 : 1;
         if (object->y > LOWEST_Y && object->kind != KIND_BOUNCING_BLOB) {
@@ -364,7 +364,7 @@ static bool update_objects(struct game *g)
     return false;
 }
 
-static void show_drawn_page(struct game *g)
+static void show_drawn_page(game_t *g)
 {
     if (g->scroll_in_next) {
         g->scroll_in_next = false;
@@ -376,7 +376,7 @@ static void show_drawn_page(struct game *g)
 }
 
 /* After the last boss: lets the death play, then shows the end. Returns true if the room ends. */
-static bool run_end_countdown(struct game *g)
+static bool run_end_countdown(game_t *g)
 {
     if (g->end_countdown == 0) {
         return false;
@@ -389,7 +389,7 @@ static bool run_end_countdown(struct game *g)
     return false;
 }
 
-static void show_new_score(struct game *g)
+static void show_new_score(game_t *g)
 {
     enum { EXTRA_LIFE_EVERY = 10000 };
 
@@ -405,7 +405,7 @@ static void show_new_score(struct game *g)
     }
 }
 
-bool game_draw_update(struct game *g)
+bool game_draw_update(game_t *g)
 {
     if (leave_at_edge(g)) {
         return true;
@@ -436,7 +436,7 @@ bool game_draw_update(struct game *g)
 }
 
 /* Returns true if the room ends. */
-static bool play_update(struct game *g)
+static bool play_update(game_t *g)
 {
     if (wait_update(g, PLACE_ROOM) || game_draw_update(g)) {
         return true;
@@ -458,7 +458,7 @@ static bool play_update(struct game *g)
 }
 
 /* game_PlayRoom, EMONKEY 1000:369a */
-void game_play_room(struct game *g)
+void game_play_room(game_t *g)
 {
     start_room(g);
     while (!play_update(g)) {

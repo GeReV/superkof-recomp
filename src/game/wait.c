@@ -27,14 +27,14 @@ static uint32_t tick_start_ms(void)
     return now - (uint32_t)((uint64_t)now * CLOCK_HZ % CLOCKS_PER_TICK_MS / CLOCK_HZ);
 }
 
-static void present(struct game *g)
+static void present(game_t *g)
 {
     motion_stop(g);
     notice_present(g, render_shown_pixels(&g->renderer));
 }
 
 /* Returns true if it pressed a key. */
-static bool repeat_held_key(struct game *g)
+static bool repeat_held_key(game_t *g)
 {
     uint32_t now = host_time_ms();
 
@@ -49,7 +49,7 @@ static bool repeat_held_key(struct game *g)
     return true;
 }
 
-static void switch_improvement(struct game *g, uint8_t scan_code)
+static void switch_improvement(game_t *g, uint8_t scan_code)
 {
     switch (scan_code) {
     case SCAN_F6:
@@ -64,7 +64,7 @@ static void switch_improvement(struct game *g, uint8_t scan_code)
 }
 
 /* The keys that switch the improvements. They never reach the game. */
-static bool switch_mode(struct game *g, const struct host_event *event)
+static bool switch_mode(game_t *g, const host_event_t *event)
 {
     bool is_switch = event->scan_code == SCAN_F6 || event->scan_code == SCAN_F8 || event->scan_code == SCAN_F9;
 
@@ -87,9 +87,9 @@ static bool switch_mode(struct game *g, const struct host_event *event)
 }
 
 /* Returns true if a key changed. */
-static bool take_events(struct game *g)
+static bool take_events(game_t *g)
 {
-    struct host_event event;
+    host_event_t event;
     bool changed = false;
 
     while (host_poll_event(&event)) {
@@ -128,7 +128,7 @@ static bool take_events(struct game *g)
 }
 
 /* One round of a wait. */
-static void idle(struct game *g, uint32_t *presented_at_ms, unsigned ms)
+static void idle(game_t *g, uint32_t *presented_at_ms, unsigned ms)
 {
     if (host_time_ms() - *presented_at_ms >= PRESENT_EVERY_MS) {
         present(g);
@@ -139,7 +139,7 @@ static void idle(struct game *g, uint32_t *presented_at_ms, unsigned ms)
 }
 
 /* A landing is heard when it is seen, not at the next update. Returns true if the player moved. */
-static bool take_quick_steps(struct game *g)
+static bool take_quick_steps(game_t *g)
 {
     bool moved = quick_take_steps(g);
 
@@ -150,7 +150,7 @@ static bool take_quick_steps(struct game *g)
 }
 
 /* One round of an update's wait with smooth motion. */
-static void idle_sliding(struct game *g)
+static void idle_sliding(game_t *g)
 {
     if (take_quick_steps(g)) {
         motion_keys_changed(g);
@@ -161,12 +161,12 @@ static void idle_sliding(struct game *g)
     }
 }
 
-static bool is_sliding(const struct game *g, enum game_place place)
+static bool is_sliding(const game_t *g, game_place_t place)
 {
     return motion_is_smooth(g) || (place == PLACE_ROOM && quick_is_running(g));
 }
 
-bool wait_update(struct game *g, enum game_place place)
+bool wait_update(game_t *g, game_place_t place)
 {
     bool leave = false;
 
@@ -207,7 +207,7 @@ bool wait_update(struct game *g, enum game_place place)
     return false;
 }
 
-void wait_ms(struct game *g, unsigned ms)
+void wait_ms(game_t *g, unsigned ms)
 {
     ahead_leave(g);
     uint32_t start_ms = host_time_ms();
@@ -225,7 +225,7 @@ void wait_ms(struct game *g, unsigned ms)
     }
 }
 
-uint8_t wait_key(struct game *g)
+uint8_t wait_key(game_t *g)
 {
     ahead_leave(g);
     uint32_t presented_at_ms = host_time_ms();

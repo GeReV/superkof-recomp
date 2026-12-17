@@ -7,27 +7,27 @@
 
 enum { MAX_FALL_SPEED = 14, SPRITE_DROPPED_BOMB = 20 };
 
-static const struct object *player_of(const struct game *g)
+static const object_t *player_of(const game_t *g)
 {
     return &g->objects[PLAYER];
 }
 
-static void fall_faster(struct object *object)
+static void fall_faster(object_t *object)
 {
     if (object->dy < MAX_FALL_SPEED) {
         object->dy = (int8_t)(object->dy + 2);
     }
 }
 
-static void choose_chase_hopper_air_frame(struct object *object)
+static void choose_chase_hopper_air_frame(object_t *object)
 {
     bool right = object->dx > 0 || (object->dx == 0 && object->frame < 4);
     object->frame = right ? 3 : 6;
 }
 
-static void walk_chase_hopper(struct game *g, struct object *object)
+static void walk_chase_hopper(game_t *g, object_t *object)
 {
-    const struct object *player = player_of(g);
+    const object_t *player = player_of(g);
 
     if (object->frame == 3 || object->frame == 6) {
         sound_queue_effect(g, SOUND_LAND);
@@ -46,9 +46,9 @@ static void walk_chase_hopper(struct game *g, struct object *object)
     }
 }
 
-void update_chase_hopper(struct game *g, int index)
+void update_chase_hopper(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
         obj_start_dying(object, 7);
@@ -72,7 +72,7 @@ void update_chase_hopper(struct game *g, int index)
 }
 
 /* Both walkers stand still while the player is in their own column or the next one. */
-static int8_t walker_direction(const struct game *g, const struct object *object)
+static int8_t walker_direction(const game_t *g, const object_t *object)
 {
     int player_x = player_of(g)->x;
     if (player_x + 1 < object->x) {
@@ -82,7 +82,7 @@ static int8_t walker_direction(const struct game *g, const struct object *object
 }
 
 /* Moves at every other update, when it changes to the first frame of its side. */
-static void walk_slowly(struct game *g, struct object *object, uint8_t first_frame)
+static void walk_slowly(game_t *g, object_t *object, uint8_t first_frame)
 {
     if (object->frame == first_frame) {
         object->frame++;
@@ -92,9 +92,9 @@ static void walk_slowly(struct game *g, struct object *object, uint8_t first_fra
     }
 }
 
-void update_slow_walker(struct game *g, int index)
+void update_slow_walker(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
         obj_start_dying(object, 5);
@@ -112,9 +112,9 @@ void update_slow_walker(struct game *g, int index)
     }
 }
 
-void update_fast_walker(struct game *g, int index)
+void update_fast_walker(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
         obj_start_dying(object, 5);
@@ -142,7 +142,7 @@ static int8_t bounce_speed(int8_t speed)
     return (int8_t)-((tenths + (tenths < 0 ? -5 : 5)) / 10);
 }
 
-static void roll_ball(struct game *g, struct object *object)
+static void roll_ball(game_t *g, object_t *object)
 {
     uint8_t frame_count = (uint8_t)g->assets->sprites[object->sprite].frame_count;
 
@@ -159,9 +159,9 @@ static void roll_ball(struct game *g, struct object *object)
     }
 }
 
-void update_bouncing_ball(struct game *g, int index)
+void update_bouncing_ball(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     object->hp = 1; /* nothing destroys it */
     roll_ball(g, object);
@@ -180,9 +180,9 @@ void update_bouncing_ball(struct game *g, int index)
     }
 }
 
-void update_hopper(struct game *g, int index)
+void update_hopper(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     if (object->hp == 0) {
         obj_start_dying(object, 2);
@@ -202,7 +202,7 @@ void update_hopper(struct game *g, int index)
     }
 }
 
-static void drop_bomb(struct game *g, struct object *object)
+static void drop_bomb(game_t *g, object_t *object)
 {
     enum { UPDATES_BEFORE_NEXT_BOMB = 10 };
     bool right = object->frame == 1;
@@ -214,10 +214,10 @@ static void drop_bomb(struct game *g, struct object *object)
     object->aux = UPDATES_BEFORE_NEXT_BOMB;
 }
 
-void update_bomber(struct game *g, int index)
+void update_bomber(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
-    const struct object *player = player_of(g);
+    object_t *object = &g->objects[index];
+    const object_t *player = player_of(g);
 
     if (object->aux > 0) {
         object->aux--;
@@ -240,9 +240,9 @@ void update_bomber(struct game *g, int index)
     }
 }
 
-void update_bomb(struct game *g, int index)
+void update_bomb(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
 
     coll_add_map_blocks_around(g, index);
     obj_move_y_collide(g, object);
@@ -251,10 +251,10 @@ void update_bomb(struct game *g, int index)
     }
 }
 
-void update_homing_flyer(struct game *g, int index)
+void update_homing_flyer(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
-    const struct object *player = player_of(g);
+    object_t *object = &g->objects[index];
+    const object_t *player = player_of(g);
 
     if (object->hp == 0) {
         obj_start_dying(object, 3);
@@ -268,7 +268,7 @@ void update_homing_flyer(struct game *g, int index)
 }
 
 /* Flaps: frames 1 2 3 2 to the right, 4 5 6 5 to the left. */
-static void flap(struct object *object)
+static void flap(object_t *object)
 {
     uint8_t first = object->dx > 0 ? 1 : 4;
     bool in_cycle = object->frame < first + 2 && (first == 1 || object->frame >= first);
@@ -287,10 +287,10 @@ static void flap(struct object *object)
     }
 }
 
-void update_bouncing_flyer(struct game *g, int index)
+void update_bouncing_flyer(game_t *g, int index)
 {
-    struct object *object = &g->objects[index];
-    const struct object *player = player_of(g);
+    object_t *object = &g->objects[index];
+    const object_t *player = player_of(g);
 
     if (object->hp == 0) {
         obj_start_dying(object, 7);
@@ -327,10 +327,10 @@ void update_bouncing_flyer(struct game *g, int index)
     flap(object);
 }
 
-void update_ceiling_dropper(struct game *g, int index)
+void update_ceiling_dropper(game_t *g, int index)
 {
     enum { UPDATES_BEFORE_NEXT_DROP = 3 };
-    struct object *object = &g->objects[index];
+    object_t *object = &g->objects[index];
     int player_x = player_of(g)->x;
 
     if (object->aux > 0) {
@@ -347,7 +347,7 @@ void update_ceiling_dropper(struct game *g, int index)
         return;
     }
     object->frame = 2;
-    struct object *drop = obj_spawn_in_play(g, object->x + 1, object->y + 10, 1, SPRITE_DROPPED_BOMB, KIND_BOMB, 2);
+    object_t *drop = obj_spawn_in_play(g, object->x + 1, object->y + 10, 1, SPRITE_DROPPED_BOMB, KIND_BOMB, 2);
     if (drop != NULL) {
         drop->dy = 8;
     }

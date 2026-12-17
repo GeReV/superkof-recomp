@@ -9,7 +9,7 @@
 
 enum { WHITE = 15 };
 
-static struct game g;
+static game_t g;
 
 static void start(void)
 {
@@ -39,7 +39,7 @@ static void press(uint8_t key)
 
 static void test_time_and_pages(void)
 {
-    static struct renderer before;
+    static renderer_t before;
 
     start();
     before = g.renderer;
@@ -72,7 +72,7 @@ static void test_keys(void)
     CHECK(g.smooth && g.quick.on && !g.original && g.motion.pacer.fps == DEFAULT_FPS);
 }
 
-static void press_a_key_later(struct game *game, void *context)
+static void press_a_key_later(game_t *game, void *context)
 {
     (void)game;
     (void)context;

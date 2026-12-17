@@ -15,26 +15,26 @@ enum { BELOW_SIGN = 40 * SCREEN_W /* the sign that F8 shows ends above */ };
 enum { STALE = 201 /* no art has this colour */ };
 enum { MAX_PICTURES = 4000, SPRITE_COMPANION = 32 };
 
-struct picture {
+typedef struct picture {
     uint32_t time;
     int x;      /* the player's, in pixels; PLAYFIELD_W before the room is drawn */
     int rule_x; /* where the rules have the player and the camera */
     unsigned update;
     bool classic; /* it is the shown page itself */
     bool stale;   /* it was composed before something else covered the room */
-};
+} picture_t;
 
-struct press {
+typedef struct press {
     unsigned update;
     uint32_t delay;
-    enum host_event_type type;
+    host_event_type_t type;
     uint8_t key;
-};
+} press_t;
 
-static struct game g;
-static struct picture pictures[MAX_PICTURES];
+static game_t g;
+static picture_t pictures[MAX_PICTURES];
 static int picture_count;
-static struct press presses[40];
+static press_t presses[40];
 static int press_count;
 static unsigned update, last_update;
 static uint32_t press_time; /* of the last scripted event */
@@ -54,7 +54,7 @@ static void note_picture(void)
         x++;
     }
     if (picture_count < MAX_PICTURES) {
-        struct picture *picture = &pictures[picture_count++];
+        picture_t *picture = &pictures[picture_count++];
         picture->time = host_time_ms();
         picture->x = x;
         picture->rule_x = (g.objects[PLAYER].x - g.scroll_x) * COLUMN_W;
@@ -65,7 +65,7 @@ static void note_picture(void)
     }
 }
 
-static bool before_update(struct game *game, enum game_place place, void *context)
+static bool before_update(game_t *game, game_place_t place, void *context)
 {
     (void)game;
     (void)place;
@@ -84,7 +84,7 @@ static bool before_update(struct game *game, enum game_place place, void *contex
     return update == last_update;
 }
 
-static void press_enter(struct game *game, void *context)
+static void press_enter(game_t *game, void *context)
 {
     (void)context;
     headless_advance(key_wait_ms);
@@ -140,9 +140,9 @@ static void set_rate(unsigned fps, unsigned refresh)
     pacer_start(&g.motion.pacer, fps, host_set_frame_rate(fps), host_time_ms());
 }
 
-static void press(unsigned at_update, uint32_t delay, enum host_event_type type, uint8_t key)
+static void press(unsigned at_update, uint32_t delay, host_event_type_t type, uint8_t key)
 {
-    struct press *next = &presses[press_count++];
+    press_t *next = &presses[press_count++];
     next->update = at_update;
     next->delay = delay;
     next->type = type;
@@ -193,12 +193,12 @@ static bool ever_steps_left(void)
 
 static bool ends_where_the_rules_say(void)
 {
-    const struct picture *last = &pictures[picture_count - 1];
+    const picture_t *last = &pictures[picture_count - 1];
     return last->x == last->rule_x;
 }
 
 /* The first picture from this update on that belongs to a slide. */
-static const struct picture *first_sliding(unsigned from_update)
+static const picture_t *first_sliding(unsigned from_update)
 {
     for (int i = 0; i < picture_count; i++) {
         if (pictures[i].update >= from_update && !pictures[i].classic) {
@@ -408,7 +408,7 @@ static void test_first_pictures(void)
     CHECK(!pictures[picture_count - 1].classic);
     CHECK(key_wait_count >= 2 && key_waits[0] == SETTLED && key_waits[key_wait_count - 1] > SETTLED);
     for (int i = 0; i < key_wait_count; i++) {
-        const struct picture *first = first_sliding(key_waits[i] + 1);
+        const picture_t *first = first_sliding(key_waits[i] + 1);
         CHECK(first->x == first->rule_x);
     }
 }
@@ -465,7 +465,7 @@ static void test_f9_in_a_slide(void)
     play(SETTLED + 7);
     bool was_off = false;
     for (int i = 1; i < picture_count; i++) {
-        const struct picture *picture = &pictures[i];
+        const picture_t *picture = &pictures[i];
         if (picture->update == SETTLED + 3) {
             was_off = true;
             CHECK(picture->classic);

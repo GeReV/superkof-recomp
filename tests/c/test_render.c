@@ -7,7 +7,7 @@
 
 enum { T = COLOR_TRANSPARENT };
 
-static struct renderer r;
+static renderer_t r;
 
 static int at(int page, int x, int y)
 {
@@ -35,9 +35,9 @@ static bool page_is(int page, uint8_t color)
     return true;
 }
 
-static struct sprite_frame solid_frame(uint8_t *pixels, int width, int height, uint8_t color)
+static sprite_frame_t solid_frame(uint8_t *pixels, int width, int height, uint8_t color)
 {
-    struct sprite_frame frame;
+    sprite_frame_t frame;
     memset(&frame, 0, sizeof frame);
     memset(pixels, color, (size_t)width * (size_t)height);
     frame.view.pixels = pixels;
@@ -83,7 +83,7 @@ static void test_fill_clips_to_page(void)
 static void test_image_modes(void)
 {
     uint8_t pixels[4] = {T, 2, 3, T};
-    struct image_view view = {NULL, 2, 2, 2};
+    image_view_t view = {NULL, 2, 2, 2};
     view.pixels = pixels;
     start(7);
     render_image(&r, 1, 5, &view, DRAW_MASKED);
@@ -96,7 +96,7 @@ static void test_image_modes(void)
 static void test_image_clips_to_page(void)
 {
     uint8_t pixels[16 * 16];
-    struct sprite_frame frame = solid_frame(pixels, 16, 16, 4);
+    sprite_frame_t frame = solid_frame(pixels, 16, 16, 4);
     start(7);
     render_image(&r, 39, 192, &frame.view, DRAW_OPAQUE); /* half outside to the right and below */
     render_image(&r, -1, -8, &frame.view, DRAW_OPAQUE);
@@ -108,7 +108,7 @@ static void test_image_clips_to_page(void)
 static void test_sprite_position(void)
 {
     uint8_t pixels[16 * 16];
-    struct sprite_frame frame = solid_frame(pixels, 16, 16, 4);
+    sprite_frame_t frame = solid_frame(pixels, 16, 16, 4);
     start(0);
     render_sprite(&r, &frame, 3, 10, 1);
     CHECK(at(0, 32, 26) == 4 && at(0, 47, 41) == 4);
@@ -124,7 +124,7 @@ static void test_sprite_position(void)
 static void test_sprite_is_masked(void)
 {
     uint8_t pixels[2] = {T, 6};
-    struct sprite_frame frame = solid_frame(pixels, 2, 1, 6);
+    sprite_frame_t frame = solid_frame(pixels, 2, 1, 6);
     pixels[0] = T;
     start(7);
     render_sprite(&r, &frame, 0, 0, 0);
@@ -135,7 +135,7 @@ static void test_sprite_clips_to_playfield(void)
 {
     static const int places[][2] = {{-1, 50}, {23, 50}, {10, -8}, {10, 152}, {-1, -8}, {23, 152}};
     uint8_t pixels[16 * 16];
-    struct sprite_frame frame = solid_frame(pixels, 16, 16, 4);
+    sprite_frame_t frame = solid_frame(pixels, 16, 16, 4);
     for (size_t i = 0; i < sizeof places / sizeof places[0]; i++) {
         int inside = 0, outside = 0;
         start(0);
@@ -157,7 +157,7 @@ static void test_sprite_fully_outside(void)
 {
     static const int places[][2] = {{-100, 50}, {100, 50}, {10, -100}, {10, 300}, {-2, 50}, {24, 50}, {10, -16}, {10, 160}};
     uint8_t pixels[16 * 16];
-    struct sprite_frame frame = solid_frame(pixels, 16, 16, 4);
+    sprite_frame_t frame = solid_frame(pixels, 16, 16, 4);
     start(0);
     for (size_t i = 0; i < sizeof places / sizeof places[0]; i++) {
         render_sprite(&r, &frame, places[i][0], places[i][1], 0);
@@ -167,8 +167,8 @@ static void test_sprite_fully_outside(void)
 
 /* A 14-column map whose tile n is in column n. Tile n has n % 3 + 1 frames; its left half is colour n * 8 + frame,
  * its right half that plus 4. */
-static struct tile_set set;
-static struct level_map map;
+static tile_set_t set;
+static level_map_t map;
 static uint8_t tile_pixels[14][3][TILE_SIZE * TILE_SIZE];
 
 static void make_level(void)
@@ -228,7 +228,7 @@ static void test_tile_animation(void)
 static void test_picture(void)
 {
     static uint8_t pixels[PICTURE_W * PICTURE_H];
-    struct sprite_frame frame = solid_frame(pixels, PICTURE_W, PICTURE_H, 9);
+    sprite_frame_t frame = solid_frame(pixels, PICTURE_W, PICTURE_H, 9);
     pixels[0] = T;
     start(7);
     render_picture(&r, &frame.view);
@@ -262,7 +262,7 @@ static void test_scroll_in(void)
 static void test_draws_only_on_draw_page(void)
 {
     uint8_t pixels[16 * 16];
-    struct sprite_frame frame = solid_frame(pixels, 16, 16, 4);
+    sprite_frame_t frame = solid_frame(pixels, 16, 16, 4);
     make_level();
     start(0);
     render_set_draw_page(&r, 1);

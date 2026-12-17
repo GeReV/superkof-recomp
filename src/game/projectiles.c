@@ -18,9 +18,9 @@ static bool can_be_shot(int8_t kind)
 }
 
 /* A flying shot also reaches one column behind it: where it was at the last update. */
-static bool hits(const struct game *g, const struct shot *shot, const struct object *target)
+static bool hits(const game_t *g, const shot_t *shot, const object_t *target)
 {
-    const struct sprite_frame *frame = game_object_frame(g, target);
+    const sprite_frame_t *frame = game_object_frame(g, target);
     int left = shot->x;
     int right = shot->x;
 
@@ -34,7 +34,7 @@ static bool hits(const struct game *g, const struct shot *shot, const struct obj
            target->y <= shot->y + 11 && target->y + frame->rows - 1 >= shot->y;
 }
 
-static int find_target(const struct game *g, const struct shot *shot)
+static int find_target(const game_t *g, const shot_t *shot)
 {
     for (int i = g->object_count; i > PLAYER; i--) {
         if (hits(g, shot, &g->objects[i])) {
@@ -44,18 +44,18 @@ static int find_target(const struct game *g, const struct shot *shot)
     return 0;
 }
 
-static void delete_shot(struct game *g, int index)
+static void delete_shot(game_t *g, int index)
 {
     g->shot_count--;
     g->shots[index] = g->shots[g->shot_count];
 }
 
 /* obj_UpdateProjectiles, EMONKEY 1000:1f25 */
-void obj_update_projectiles(struct game *g)
+void obj_update_projectiles(game_t *g)
 {
     for (int i = g->shot_count - 1; i >= 0; i--) {
-        struct shot *shot = &g->shots[i];
-        const struct sprite_frame *image = &g->assets->projectiles[shot->image + g->renderer.draw_page];
+        shot_t *shot = &g->shots[i];
+        const sprite_frame_t *image = &g->assets->projectiles[shot->image + g->renderer.draw_page];
         game_draw_sprite(g, shot->id, image, shot->x, shot->y, 0, 0);
 
         int target = find_target(g, shot);

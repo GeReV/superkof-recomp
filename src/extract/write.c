@@ -56,23 +56,23 @@ static const struct {
     uint8_t select[4];
 } lobby_copies[2] = {{0x1D, {3, 2, 1, 4}}, {0x39, {1, 2, 1, 4}}};
 
-struct frames {
+typedef struct frames {
     int count;
-    struct planar_image *images;
-};
+    planar_image_t *images;
+} frames_t;
 
-struct tile {
+typedef struct tile {
     int attribute;
     int frame_count;
-    struct planar_image frames[MAX_TILE_FRAMES];
-};
+    planar_image_t frames[MAX_TILE_FRAMES];
+} tile_t;
 
-struct writer {
-    struct rsc *rsc;
+typedef struct writer {
+    rsc_t *rsc;
     const char *root;
-};
+} writer_t;
 
-static bool join(struct writer *w, char *path, const char *file)
+static bool join(writer_t *w, char *path, const char *file)
 {
     int length = snprintf(path, MAX_PATH_LENGTH, "%s/%s", w->root, file);
 
@@ -83,7 +83,7 @@ static bool join(struct writer *w, char *path, const char *file)
     return true;
 }
 
-static bool make_folder(struct writer *w, const char *name)
+static bool make_folder(writer_t *w, const char *name)
 {
     char path[MAX_PATH_LENGTH];
 
@@ -97,7 +97,7 @@ static bool make_folder(struct writer *w, const char *name)
     return true;
 }
 
-static bool write_png(struct writer *w, const char *file, int width, int height, const uint8_t *rgba)
+static bool write_png(writer_t *w, const char *file, int width, int height, const uint8_t *rgba)
 {
     char path[MAX_PATH_LENGTH];
 
@@ -111,7 +111,7 @@ static bool write_png(struct writer *w, const char *file, int width, int height,
     return true;
 }
 
-static uint8_t *new_sheet(struct writer *w, int width, int height)
+static uint8_t *new_sheet(writer_t *w, int width, int height)
 {
     uint8_t *sheet = calloc((size_t)width * (size_t)height, 4);
 
@@ -130,7 +130,7 @@ static cJSON *add_object(cJSON *array)
 }
 
 /* write_strip of the former tools/extract_assets: images left to right in one sheet. Returns its manifest entry. */
-static cJSON *write_strip(struct writer *w, const char *file, const struct planar_image *images, int count)
+static cJSON *write_strip(writer_t *w, const char *file, const planar_image_t *images, int count)
 {
     int width = 0, height = 0;
 
@@ -170,8 +170,8 @@ static cJSON *write_strip(struct writer *w, const char *file, const struct plana
 
 /* read_sprites of the former tools/extract_assets: the projectiles, then the stored sprites and their recoloured
  * copies. */
-static bool read_sprites(struct rsc *rsc, struct planar_image projectiles[PROJECTILE_COUNT],
-                         struct frames sprites[SPRITE_COUNT])
+static bool read_sprites(rsc_t *rsc, planar_image_t projectiles[PROJECTILE_COUNT],
+                         frames_t sprites[SPRITE_COUNT])
 {
     char what[64];
     size_t at = PROJECTILES_AT;
@@ -193,7 +193,7 @@ static bool read_sprites(struct rsc *rsc, struct planar_image projectiles[PROJEC
         }
         at++;
         sprites[number].count = *count;
-        sprites[number].images = calloc(*count > 0 ? *count : 1, sizeof(struct planar_image));
+        sprites[number].images = calloc(*count > 0 ? *count : 1, sizeof(planar_image_t));
         if (sprites[number].images == NULL) {
             rsc_fail(rsc, "not enough memory for %s", what);
             return false;
@@ -209,10 +209,10 @@ static bool read_sprites(struct rsc *rsc, struct planar_image projectiles[PROJEC
         return false;
     }
     for (int i = 0; i < RECOLOURED_SPRITE_COUNT; i++) {
-        const struct frames *source = &sprites[recoloured_sprites[i].source];
-        struct frames *copy = &sprites[STORED_SPRITES + i];
+        const frames_t *source = &sprites[recoloured_sprites[i].source];
+        frames_t *copy = &sprites[STORED_SPRITES + i];
         copy->count = source->count;
-        copy->images = calloc(source->count > 0 ? (size_t)source->count : 1, sizeof(struct planar_image));
+        copy->images = calloc(source->count > 0 ? (size_t)source->count : 1, sizeof(planar_image_t));
         if (copy->images == NULL) {
             rsc_fail(rsc, "not enough memory for sprite %d", STORED_SPRITES + i);
             return false;
@@ -226,7 +226,7 @@ static bool read_sprites(struct rsc *rsc, struct planar_image projectiles[PROJEC
 
 /* read_tile_set of the former tools/extract_assets: tiles and their attributes, with the lobby's recoloured copies
  * appended. */
-static int read_tile_set(struct rsc *rsc, int index, struct tile *tiles)
+static int read_tile_set(rsc_t *rsc, int index, tile_t *tiles)
 {
     char what[32];
     size_t at = tile_sets_at[index];
@@ -273,7 +273,7 @@ static int read_tile_set(struct rsc *rsc, int index, struct tile *tiles)
             return -1;
         }
         for (int t = 1; t <= LOBBY_COPY_COUNT; t++) {
-            struct tile *copy = &tiles[total++];
+            tile_t *copy = &tiles[total++];
             *copy = tiles[t];
             for (int k = 0; k < copy->frame_count; k++) {
                 copy->frames[k] = planar_recoloured(&tiles[t].frames[k], lobby_copies[c].select);
@@ -285,9 +285,9 @@ static int read_tile_set(struct rsc *rsc, int index, struct tile *tiles)
 
 /* write_tile_set of the former tools/extract_assets: one tile per 16-pixel row of the sheet, its frames left to
  * right. */
-static cJSON *write_tile_set(struct writer *w, int index)
+static cJSON *write_tile_set(writer_t *w, int index)
 {
-    static struct tile tiles[MAX_TILES];
+    static tile_t tiles[MAX_TILES];
     char file[32];
 
     int count = read_tile_set(w->rsc, index, tiles);
@@ -324,10 +324,10 @@ static cJSON *write_tile_set(struct writer *w, int index)
     return entry;
 }
 
-static bool write_picture(struct writer *w, int k, cJSON *pictures)
+static bool write_picture(writer_t *w, int k, cJSON *pictures)
 {
     enum { WIDTH_BYTES = 24, ROWS = 160, WIDTH = WIDTH_BYTES * 8 };
-    struct planar_image image;
+    planar_image_t image;
     char file[32];
 
     if (!rsc_planar(w->rsc, PICTURES_AT + PICTURE_SIZE * (size_t)k, WIDTH_BYTES, ROWS, picture_names[k], &image)) {
@@ -346,7 +346,7 @@ static bool write_picture(struct writer *w, int k, cJSON *pictures)
 }
 
 /* read_level of the former tools/extract_assets, written as 10 rows of two-digit hex tile numbers. */
-static bool write_level(struct writer *w, int index, cJSON *levels)
+static bool write_level(writer_t *w, int index, cJSON *levels)
 {
     char what[32], file[32], path[MAX_PATH_LENGTH];
     size_t at = levels_at[index];
@@ -385,7 +385,7 @@ static bool write_level(struct writer *w, int index, cJSON *levels)
     return true;
 }
 
-static bool write_manifest(struct writer *w, cJSON *manifest)
+static bool write_manifest(writer_t *w, cJSON *manifest)
 {
     char path[MAX_PATH_LENGTH];
     char *text = cJSON_Print(manifest);
@@ -410,11 +410,11 @@ static bool write_manifest(struct writer *w, cJSON *manifest)
     return written;
 }
 
-static bool write_sprites(struct writer *w, cJSON *manifest)
+static bool write_sprites(writer_t *w, cJSON *manifest)
 {
-    struct planar_image projectiles[PROJECTILE_COUNT];
-    struct planar_image digits[DIGIT_COUNT];
-    struct frames sprites[SPRITE_COUNT];
+    planar_image_t projectiles[PROJECTILE_COUNT];
+    planar_image_t digits[DIGIT_COUNT];
+    frames_t sprites[SPRITE_COUNT];
     bool ok = true;
 
     memset(sprites, 0, sizeof sprites);
@@ -456,7 +456,7 @@ static bool write_sprites(struct writer *w, cJSON *manifest)
 }
 
 /* write_assets of the former tools/extract_assets. */
-static bool write_all(struct writer *w, cJSON *manifest)
+static bool write_all(writer_t *w, cJSON *manifest)
 {
     static const char *const folders[] = {"sprites", "tiles", "pics", "levels"};
 
@@ -492,9 +492,9 @@ static bool write_all(struct writer *w, cJSON *manifest)
     return write_manifest(w, manifest);
 }
 
-bool write_assets(struct rsc *rsc, const char *root)
+bool write_assets(rsc_t *rsc, const char *root)
 {
-    struct writer w;
+    writer_t w;
     w.rsc = rsc;
     w.root = root;
     cJSON *manifest = cJSON_CreateObject();

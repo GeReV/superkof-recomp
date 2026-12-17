@@ -9,13 +9,13 @@
 
 enum { FAKE_SPRITE_COLOR = 4, FAKE_DIGIT_COLOR = 100, FAKE_TILE_COLOR = 120, FAKE_PICTURE_COLOR = 12 };
 
-static struct assets fake;
+static assets_t fake;
 
 /* A view of one colour. Pixels are shared by colour, so any size up to a picture's works. */
-static struct image_view fake_view(uint8_t color, int width, int height)
+static image_view_t fake_view(uint8_t color, int width, int height)
 {
     static uint8_t pixels[256][PICTURE_W];
-    struct image_view view;
+    image_view_t view;
     memset(pixels[color], color, PICTURE_W);
     view.pixels = pixels[color];
     view.stride = 0;
@@ -24,9 +24,9 @@ static struct image_view fake_view(uint8_t color, int width, int height)
     return view;
 }
 
-static struct sprite_frame fake_frame(uint8_t color, int cols, int rows)
+static sprite_frame_t fake_frame(uint8_t color, int cols, int rows)
 {
-    struct sprite_frame frame;
+    sprite_frame_t frame;
     memset(&frame, 0, sizeof frame);
     frame.view = fake_view(color, cols * 8, rows);
     frame.cols = (int16_t)cols;
@@ -35,7 +35,7 @@ static struct sprite_frame fake_frame(uint8_t color, int cols, int rows)
 }
 
 /* Digit d is colour 100 + d; tile t is colour 120 + t, in every set; every level is 14 columns of tile 0. */
-static const struct assets *make_fake_assets(void)
+static const assets_t *make_fake_assets(void)
 {
     memset(&fake, 0, sizeof fake);
     for (int s = 0; s < SPRITE_COUNT; s++) {

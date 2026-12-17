@@ -22,31 +22,31 @@ enum {
     LAST_LEVEL_ARENA_X = 50
 };
 
-static bool is_wanted(const struct game *g)
+static bool is_wanted(const game_t *g)
 {
     return g->quick.on && !g->original;
 }
 
-bool quick_is_running(const struct game *g)
+bool quick_is_running(const game_t *g)
 {
     return g->quick.running && g->objects[PLAYER].kind == KIND_PLAYER;
 }
 
-void quick_reset(struct game *g)
+void quick_reset(game_t *g)
 {
     bool on = g->quick.on;
-    struct quick fresh = {0};
+    quick_t fresh = {0};
 
     g->quick = fresh;
     g->quick.on = on;
 }
 
-static int player_pixel_x(const struct game *g)
+static int player_pixel_x(const game_t *g)
 {
     return g->objects[PLAYER].x * COLUMN_W + g->quick.beside;
 }
 
-static void set_player_pixel_x(struct game *g, int x)
+static void set_player_pixel_x(game_t *g, int x)
 {
     enum { POSITIVE = 64 * COLUMN_W }; /* C rounds towards 0, and this has to round down */
     int column = (x + COLUMN_W / 2 + POSITIVE) / COLUMN_W - POSITIVE / COLUMN_W;
@@ -55,9 +55,9 @@ static void set_player_pixel_x(struct game *g, int x)
     g->quick.beside = (int8_t)(x - column * COLUMN_W);
 }
 
-static struct quick_place place_now(const struct game *g, int32_t camera)
+static quick_place_t place_now(const game_t *g, int32_t camera)
 {
-    struct quick_place place;
+    quick_place_t place;
 
     place.x = player_pixel_x(g);
     place.y = g->objects[PLAYER].y;
@@ -65,9 +65,9 @@ static struct quick_place place_now(const struct game *g, int32_t camera)
     return place;
 }
 
-static struct follower_place follow_me(const struct game *g)
+static follower_place_t follow_me(const game_t *g)
 {
-    struct follower_place place;
+    follower_place_t place;
 
     place.x = player_pixel_x(g);
     place.y = g->objects[PLAYER].y;
@@ -75,9 +75,9 @@ static struct follower_place follow_me(const struct game *g)
     return place;
 }
 
-void quick_restart_path(struct game *g)
+void quick_restart_path(game_t *g)
 {
-    struct quick *q = &g->quick;
+    quick_t *q = &g->quick;
 
     for (int i = 0; i < FOLLOWER_STEPS; i++) {
         q->path[i] = follow_me(g);
@@ -87,10 +87,10 @@ void quick_restart_path(struct game *g)
 }
 
 /* A path from where the original's rules have the follower. */
-static void lead_to_player(struct game *g)
+static void lead_to_player(game_t *g)
 {
-    struct quick *q = &g->quick;
-    const struct object *follower = &g->objects[FOLLOWER];
+    quick_t *q = &g->quick;
+    const object_t *follower = &g->objects[FOLLOWER];
 
     quick_restart_path(g);
     int32_t way_x = q->follower_to.x - follower->x * COLUMN_W;
@@ -113,9 +113,9 @@ static bool is_in_the_air(uint8_t follower_frame)
 }
 
 /* Moves when the player does, and on until it has landed, like p1_update_follower. */
-static void move_follower(struct game *g)
+static void move_follower(game_t *g)
 {
-    struct quick *q = &g->quick;
+    quick_t *q = &g->quick;
     bool moved = q->to.x != q->from.x || q->to.y != q->from.y;
 
     q->follower_from = q->follower_to;
@@ -126,9 +126,9 @@ static void move_follower(struct game *g)
     }
 }
 
-void quick_wait_begins(struct game *g)
+void quick_wait_begins(game_t *g)
 {
-    struct quick *q = &g->quick;
+    quick_t *q = &g->quick;
 
     /* Before a room's first update, the camera still stands where the last room had it. */
     if (!q->running && is_wanted(g) && scene_count(&g->scenes) > 0) {
@@ -156,24 +156,24 @@ static int move_key(uint8_t scan_code)
     }
 }
 
-bool quick_key_up(const struct game *g, uint8_t scan_code)
+bool quick_key_up(const game_t *g, uint8_t scan_code)
 {
     return move_key(scan_code) >= 0 && quick_is_running(g);
 }
 
-static bool overlaps_sideways(const struct block *block, int x)
+static bool overlaps_sideways(const block_t *block, int x)
 {
     return block->left * COLUMN_W <= x + BODY_W - 1 && block->right * COLUMN_W + COLUMN_W - 1 >= x;
 }
 
 /* Like obj_move_x_collide. Returns how far the player came. */
-static int move_x(struct game *g, int distance)
+static int move_x(game_t *g, int distance)
 {
     int x = player_pixel_x(g);
     int y = g->objects[PLAYER].y;
 
     for (int i = 1; i <= g->block_count; i++) {
-        const struct block *block = &g->blocks[i];
+        const block_t *block = &g->blocks[i];
         int left = block->left * COLUMN_W;
         int right = block->right * COLUMN_W + COLUMN_W - 1;
         if (block->coll_class != CLASS_SOLID || block->top > y + BODY_H - 1 || block->bottom < y) {
@@ -190,7 +190,7 @@ static int move_x(struct game *g, int distance)
 }
 
 /* Like obj_move_y_collide. Returns how far the player came. */
-static int move_y(struct game *g, int distance)
+static int move_y(game_t *g, int distance)
 {
     int x = player_pixel_x(g);
     int y = g->objects[PLAYER].y;
@@ -199,7 +199,7 @@ static int move_y(struct game *g, int distance)
         distance = y > HIGHEST_Y ? HIGHEST_Y - y : 0;
     }
     for (int i = 1; i <= g->block_count; i++) {
-        const struct block *block = &g->blocks[i];
+        const block_t *block = &g->blocks[i];
         bool floor = block->coll_class == CLASS_SOLID || block->coll_class == CLASS_PLATFORM ||
                      block->coll_class == CLASS_ENEMY;
         if (!overlaps_sideways(block, x)) {
@@ -217,14 +217,14 @@ static int move_y(struct game *g, int distance)
 }
 
 /* Like obj_probe_ground, but an item or a door never hides the floor. Monsters come first, as there. */
-static void probe_ground(struct game *g)
+static void probe_ground(game_t *g)
 {
-    struct object *player = &g->objects[PLAYER];
+    object_t *player = &g->objects[PLAYER];
     int x = player_pixel_x(g);
 
     player->ground_class = CLASS_NONE;
     for (int i = 1; i <= g->block_count; i++) {
-        const struct block *block = &g->blocks[i];
+        const block_t *block = &g->blocks[i];
         uint8_t coll_class = block->coll_class;
         if ((coll_class == CLASS_ENEMY || coll_class == CLASS_SOLID || coll_class == CLASS_PLATFORM) &&
             block->top == player->y + BODY_H && overlaps_sideways(block, x)) {
@@ -236,9 +236,9 @@ static void probe_ground(struct game *g)
 }
 
 /* What is under the feet ends a fall, or throws the player up again. */
-static void meet_ground(struct game *g)
+static void meet_ground(game_t *g)
 {
-    struct object *player = &g->objects[PLAYER];
+    object_t *player = &g->objects[PLAYER];
 
     probe_ground(g);
     if (obj_is_on_ground(player)) {
@@ -260,10 +260,10 @@ static int way_after(int speed, int steps)
     return speed < 0 ? -way : way;
 }
 
-static void jump_and_fall(struct game *g, bool up)
+static void jump_and_fall(game_t *g, bool up)
 {
-    struct object *player = &g->objects[PLAYER];
-    struct quick *q = &g->quick;
+    object_t *player = &g->objects[PLAYER];
+    quick_t *q = &g->quick;
 
     if (q->fall_step == 0) {
         if (player->dy == 0) {
@@ -297,7 +297,7 @@ static void jump_and_fall(struct game *g, bool up)
 }
 
 /* The same rules as scroll_to_player, in pixels. */
-static int32_t follow_with_camera(const struct game *g, int32_t camera)
+static int32_t follow_with_camera(const game_t *g, int32_t camera)
 {
     int32_t x = player_pixel_x(g);
     int32_t last = (g->map.width * 2 - PLAYFIELD_COLS) * COLUMN_W;
@@ -325,17 +325,17 @@ static int32_t follow_with_camera(const struct game *g, int32_t camera)
     return target;
 }
 
-static bool take_key(struct game *g, enum quick_key key, uint8_t scan_code)
+static bool take_key(game_t *g, quick_key_t key, uint8_t scan_code)
 {
     bool pressed = is_wanted(g) && (g->keys.down[scan_code] || g->quick.tapped[key]);
     g->quick.tapped[key] = false;
     return pressed;
 }
 
-static void take_step(struct game *g, uint32_t time)
+static void take_step(game_t *g, uint32_t time)
 {
-    struct object *player = &g->objects[PLAYER];
-    struct quick *q = &g->quick;
+    object_t *player = &g->objects[PLAYER];
+    quick_t *q = &g->quick;
     int right = take_key(g, QUICK_RIGHT, SCAN_RIGHT);
     int left = take_key(g, QUICK_LEFT, SCAN_LEFT);
     bool up = take_key(g, QUICK_UP, SCAN_UP);
@@ -371,15 +371,15 @@ static void take_step(struct game *g, uint32_t time)
 }
 
 /* Nothing would happen in a step without a key. */
-static bool is_resting(const struct game *g)
+static bool is_resting(const game_t *g)
 {
-    const struct object *player = &g->objects[PLAYER];
-    const struct quick *q = &g->quick;
+    const object_t *player = &g->objects[PLAYER];
+    const quick_t *q = &g->quick;
 
     return q->direction == 0 && q->beside == 0 && player->dy == 0 && q->fall_step == 0 && obj_is_on_ground(player);
 }
 
-void quick_key_down(struct game *g, uint8_t scan_code)
+void quick_key_down(game_t *g, uint8_t scan_code)
 {
     int key = move_key(scan_code);
 
@@ -393,10 +393,10 @@ void quick_key_down(struct game *g, uint8_t scan_code)
     }
 }
 
-bool quick_take_steps(struct game *g)
+bool quick_take_steps(game_t *g)
 {
-    const struct object *player = &g->objects[PLAYER];
-    struct quick *q = &g->quick;
+    const object_t *player = &g->objects[PLAYER];
+    quick_t *q = &g->quick;
     int x = player->x;
     uint8_t frame = player->frame;
 
@@ -431,11 +431,11 @@ static bool is_parallax(uint32_t id)
     return id >= ID_PARALLAX && id < ID_PARALLAX + MAX_PARALLAX_LAYERS;
 }
 
-void quick_hold_player(struct scene *next, const struct scene *current)
+void quick_hold_player(scene_t *next, const scene_t *current)
 {
     next->scroll_x = current->scroll_x;
     for (int i = 0; i < next->count; i++) {
-        struct scene_sprite *sprite = &next->sprites[i];
+        scene_sprite_t *sprite = &next->sprites[i];
         if (!moves_with_player(sprite->id) && !is_parallax(sprite->id)) {
             continue;
         }
@@ -452,9 +452,9 @@ void quick_hold_player(struct scene *next, const struct scene *current)
     }
 }
 
-void quick_place_player(const struct game *g, struct slide *slide, uint32_t time)
+void quick_place_player(const game_t *g, slide_t *slide, uint32_t time)
 {
-    const struct quick *q = &g->quick;
+    const quick_t *q = &g->quick;
     int32_t passed = (int32_t)(time - q->step_ms) * STEPS;
 
     if (passed < 0) {
@@ -469,18 +469,18 @@ void quick_place_player(const struct game *g, struct slide *slide, uint32_t time
 
     slide->from_scroll_x = slide->to.scroll_x = camera;
     for (int i = 0; i < slide->to.count; i++) {
-        struct scene_sprite *sprite = &slide->to.sprites[i];
+        scene_sprite_t *sprite = &slide->to.sprites[i];
         if (moves_with_player(sprite->id)) {
             sprite->x = x;
             sprite->y = y;
         } else if (sprite->id == ID_FOLLOWER) {
-            const struct follower_place *from = &q->follower_from;
-            const struct follower_place *to = &q->follower_to;
+            const follower_place_t *from = &q->follower_from;
+            const follower_place_t *to = &q->follower_to;
             sprite->x = from->x + (to->x - from->x) * passed / UPDATE_MS;
             sprite->y = from->y + (to->y - from->y) * passed / UPDATE_MS + FOLLOWER_LOWER;
             sprite->frame = game_sprite_frame(g, g->objects[FOLLOWER].sprite, player_follower_frame(to->player_frame));
         } else if (is_parallax(sprite->id)) {
-            const struct parallax_layer *layer = &g->parallax[sprite->id - ID_PARALLAX];
+            const parallax_layer_t *layer = &g->parallax[sprite->id - ID_PARALLAX];
             int frames = g->assets->sprites[layer->sprite].frame_count;
             sprite->x = layer->base_x * COLUMN_W + camera * (frames - 1) / frames;
         } else {
