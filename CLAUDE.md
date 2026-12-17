@@ -39,3 +39,9 @@ Idiomatic C with C naming conventions. The Pascal decides behaviour, not how the
 
 `make build`, `make test`, `make test-asan`, `make assets`, `make dos`, `make dos-test`, `make dos-check`. In the zsh tool shell use `command make`.
 Put `WATCOM` and `SUPERKOF_RSC` in `local.mk` (ignored by git). Tests that need `MONKEY.RSC` skip without it.
+
+## Releases
+
+Versions are dates: `vYYYY.MM`, the year and month of the release (`v2026.12`), and `vYYYY.MM.N` for a further release
+in the same month (`v2026.12.1`). The game's behaviour is fixed by the 1991 original, so there is no major or minor
+version to count. Pushing such a tag makes GitHub Actions publish a release (see `BUILDING.md`).

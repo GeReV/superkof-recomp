@@ -69,9 +69,10 @@ one line gets `/* NOLINT(check-name): reason */` on that line.
 
 GitHub Actions (`.github/workflows/build.yml`) builds and tests all four systems on every push to `main` and every
 pull request, except when only the documentation changes. A pushed tag that starts with `v` also publishes the four
-programs as a GitHub Release, once every build has passed:
+programs as a GitHub Release, once every build has passed. Versions are the year and month, with `.1`, `.2` for
+another release in the same month:
 
 ```sh
-git tag v1.0
-git push origin v1.0
+git tag v2026.12
+git push origin v2026.12
 ```

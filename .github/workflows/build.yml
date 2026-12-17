@@ -1,5 +1,5 @@
 # Builds the game for Linux, Windows, macOS and DOS, runs the tests that need no game files, and keeps the programs
-# as artifacts of the run. A pushed tag such as v1.0 also publishes them as a GitHub Release: nothing else does.
+# as artifacts of the run. A pushed tag such as v2026.12 also publishes them as a GitHub Release: nothing else does.
 # No game file is used or packed: players add their own MONKEY.RSC.
 name: Build
 
