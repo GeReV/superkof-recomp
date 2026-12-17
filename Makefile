@@ -15,7 +15,7 @@
 
 SUPERKOF_RSC ?= orig/MONKEY.RSC
 export SUPERKOF_RSC
-SUPERKOF_RE ?= ../superkof-re
+SUPERKOF_RE ?= ../superkof-decomp
 export SUPERKOF_RE
 
 # One set of flags for checking and for the programs: -ox optimizes, -3r is for a 386.

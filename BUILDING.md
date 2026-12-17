@@ -45,11 +45,11 @@ make dos-test     # run the DOS programs in DOSBox-X; all key scripts with SUPER
 
 `local.mk`, which git ignores, can set `SUPERKOF_RSC` (the path of `MONKEY.RSC`), `WATCOM` (the Open Watcom folder)
 and `SUPERKOF_RE` (a checkout of [superkof-decomp](https://github.com/GeReV/superkof-decomp), by default
-`superkof-re` beside this one).
+`superkof-decomp` beside this one).
 
 The trace tests compare the C game with the original, update by update. `tools/pascal_trace` plays a key script from
 `tests/traces/` on a copy of the Pascal game in DOSBox-X, and `tools/trace_compare` reports the first difference. They
-skip without `superkof-re` and its toolchain.
+skip without `superkof-decomp` and its toolchain.
 
 ## Style
 

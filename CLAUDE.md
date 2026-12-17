@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Super Kof (1991, MS-DOS) reimplemented in C. One game builds for SDL (Linux, Windows, macOS) and for 32-bit DOS with
-Open Watcom. The source of truth for behaviour is the byte-exact Pascal rebuild in `../superkof-re/src`; treat
+Open Watcom. The source of truth for behaviour is the byte-exact Pascal rebuild in `../superkof-decomp/src`; treat
 that repository as **read-only**.
 
 - Design: `docs/superpowers/specs/2026-12-12-superkof-c-port-design.md`. Plans: `docs/superpowers/plans/`. Both are kept

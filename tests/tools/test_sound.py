@@ -9,7 +9,7 @@ import pytest
 
 import built
 
-RE = Path(os.environ.get("SUPERKOF_RE") or Path(__file__).resolve().parents[3] / "superkof-re")
+RE = Path(os.environ.get("SUPERKOF_RE") or Path(__file__).resolve().parents[3] / "superkof-decomp")
 TUNES = {"title": "snd_TuneTitle", "scores": "snd_TuneHighScore", "victory": "snd_TuneVictory"}
 EFFECTS = ["shot", "land", "hit", "stomp", "dying", "locked", "life"]
 

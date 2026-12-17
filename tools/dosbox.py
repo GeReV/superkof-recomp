@@ -4,7 +4,7 @@ import signal
 import subprocess
 from pathlib import Path
 
-RE = Path(os.environ.get("SUPERKOF_RE") or Path(__file__).resolve().parents[2] / "superkof-re").resolve()
+RE = Path(os.environ.get("SUPERKOF_RE") or Path(__file__).resolve().parents[2] / "superkof-decomp").resolve()
 DOSBOX = Path(os.environ.get("DOSBOX_X") or RE / "toolchain" / "dosbox-x" / "dosbox-x")
 
 

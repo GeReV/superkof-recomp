@@ -5,16 +5,16 @@
 # ///
 # pascal_trace: play a key script on the original game and record its state after every update.
 #
-# Why it exists: the C game must match the original exactly. This builds a copy of the Pascal sources from superkof-re,
+# Why it exists: the C game must match the original exactly. This builds a copy of the Pascal sources from superkof-decomp,
 # in this project's build/ folder, whose keys come from a script, whose random seed is fixed, and which neither waits
-# nor makes sound. It runs unattended in DOSBox-X. superkof-re itself is only read.
+# nor makes sound. It runs unattended in DOSBox-X. superkof-decomp itself is only read.
 #
 # Usage: tools/pascal_trace SCRIPT --out DIR [--score FILE] [--no-cache]
 #   Writes STATE.BIN, PIX.BIN and, if the game saved scores, SCORE.DAT into DIR.
 #   --score FILE   the score.dat to start with (default: none)
 #   --no-cache     run even if build/traces/ref/ has this result already
-#   SUPERKOF_RE names the superkof-re folder (default ../superkof-re).
-# Exit codes: 0 done, 1 build or run failed, 2 usage, 3 superkof-re or its tools are missing.
+#   SUPERKOF_RE names the superkof-decomp folder (default ../superkof-decomp).
+# Exit codes: 0 done, 1 build or run failed, 2 usage, 3 superkof-decomp or its tools are missing.
 import argparse
 import hashlib
 import os
