@@ -13,7 +13,7 @@
 #   Writes STATE.BIN, PIX.BIN and, if the game saved scores, SCORE.DAT into DIR.
 #   --score FILE   the score.dat to start with (default: none)
 #   --no-cache     run even if build/traces/ref/ has this result already
-#   SUPERKOF_RE names the superkof-decomp folder (default ../superkof-decomp).
+#   SUPERKOF_DECOMP names the superkof-decomp folder (default ../superkof-decomp).
 # Exit codes: 0 done, 1 build or run failed, 2 usage, 3 superkof-decomp or its tools are missing.
 import argparse
 import hashlib
@@ -146,7 +146,7 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     for needed in (RE / "src/EMONKEY.PAS", RE / "scripts/pasbuild", RE / "orig/MONKEY.RSC", dosbox.DOSBOX):
         if not needed.exists():
-            print(f"pascal_trace: {needed} not found (set SUPERKOF_RE)", file=sys.stderr)
+            print(f"pascal_trace: {needed} not found (set SUPERKOF_DECOMP)", file=sys.stderr)
             return 3
     try:
         result = trace(args.script, args.score, not args.no_cache)

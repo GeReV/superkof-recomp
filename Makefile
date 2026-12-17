@@ -15,8 +15,8 @@
 
 SUPERKOF_RSC ?= orig/MONKEY.RSC
 export SUPERKOF_RSC
-SUPERKOF_RE ?= ../superkof-decomp
-export SUPERKOF_RE
+SUPERKOF_DECOMP ?= ../superkof-decomp
+export SUPERKOF_DECOMP
 
 # One set of flags for checking and for the programs: -ox optimizes, -3r is for a 386.
 WCC_FLAGS := -zq -bt=dos -za99 -ox -3r -i=src -i=.

@@ -9,7 +9,7 @@ import pytest
 
 import built
 
-RE = Path(os.environ.get("SUPERKOF_RE") or Path(__file__).resolve().parents[3] / "superkof-decomp")
+RE = Path(os.environ.get("SUPERKOF_DECOMP") or Path(__file__).resolve().parents[3] / "superkof-decomp")
 TUNES = {"title": "snd_TuneTitle", "scores": "snd_TuneHighScore", "victory": "snd_TuneVictory"}
 EFFECTS = ["shot", "land", "hit", "stomp", "dying", "locked", "life"]
 
@@ -31,7 +31,7 @@ def notes():
 def test_tunes_match_the_pascal():
     source = RE / "src" / "MONKEY.INC"
     if not source.exists():
-        pytest.skip(f"{source} not found (set SUPERKOF_RE)")
+        pytest.skip(f"{source} not found (set SUPERKOF_DECOMP)")
     text = source.read_bytes().decode("cp437")
     ours = notes()
     for name, pascal_name in TUNES.items():
