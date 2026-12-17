@@ -19,8 +19,13 @@ that repository as **read-only**.
 
 Idiomatic C with C naming conventions. The Pascal decides behaviour, not how the code looks.
 
+- Layout is `.clang-format` and checks are `.clang-tidy` (clang 18): run `make format` and `make lint` before a
+  commit. The written C conventions (blank lines, typedefs, enums) are in `~/.claude/conventions/c.md`.
 - `snake_case` for functions, variables, types and files; `UPPER_CASE` for macros and enum constants. Module prefixes
   stay: `obj_MoveXCollide` becomes `obj_move_x_collide`, `game_PlayRoom` becomes `game_play_room`.
+- Every struct and enum is used through a typedef ending in `_t`, with its tag kept for forward declarations:
+  `typedef struct object { ... } object_t;`. Related constants are one `typedef enum`, used as the type of what holds
+  them.
 - A function that reproduces a Pascal routine names it in a comment: `/* ega_FillRect, EMONKEY 17ca:0628 */`.
 - Enums for object kinds, items, sounds and doors; structs passed by pointer; `const` and `static` wherever they apply;
   early returns instead of flags. Pascal's nested procedures become `static` functions with explicit parameters.

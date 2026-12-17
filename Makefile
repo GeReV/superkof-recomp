@@ -7,6 +7,9 @@
 #   make dos-dist    the same in build/superkof-dos, ready to copy; players add their MONKEY.RSC
 #   make dos-check   compile the shared code with Open Watcom for 32-bit DOS
 #   make dos-test    build for DOS and test that in DOSBox-X (all key scripts with SUPERKOF_ALL_DOS=1)
+#   make format      lay out our C files with clang-format (.clang-format)
+#   make format-check  list the C files clang-format would change, and fail if there are any
+#   make lint        check our C files with clang-tidy (.clang-tidy); reports only
 # Settings such as WATCOM and SUPERKOF_RSC can go into local.mk, which git ignores.
 -include local.mk
 
@@ -27,8 +30,12 @@ DOS_HEADERS := $(wildcard src/*/*.h src/*/*/*.h third_party/*/*.h)
 WATCOM_ENV = WATCOM="$(WATCOM)" INCLUDE="$(WATCOM)/h" PATH="$$PATH:$(WATCOM)/binl64:$(WATCOM)/binw"
 # The extender, DOS/32A, becomes part of the program.
 DOS_LINK = $(WATCOM_ENV) wlink option quiet system dos32a option stack=64k name $@ file { $(filter %.obj,$^) }
+# Our own C: everything under src, tests and tools. third_party is left as its authors wrote it.
+C_SOURCES := $(shell find src tests tools -name '*.[ch]' | sort)
+CLANG_FORMAT ?= clang-format
+RUN_CLANG_TIDY ?= run-clang-tidy
 
-.PHONY: build test test-asan assets dos dos-check dos-test dos-dist dos-watcom clean
+.PHONY: build test test-asan assets dos dos-check dos-test dos-dist dos-watcom format format-check lint clean
 
 build:
 	cmake -S . -B build
@@ -59,6 +66,16 @@ dos-test: build $(DOS_PROGRAMS)
 dos-dist: $(DOS)/superkof.exe
 	mkdir -p build/superkof-dos
 	cp $(DOS)/superkof.exe build/superkof-dos/
+
+format:
+	$(CLANG_FORMAT) -i $(C_SOURCES)
+
+format-check:
+	$(CLANG_FORMAT) --dry-run -Werror $(C_SOURCES)
+
+# What the native build compiles: the DOS host and its tests are checked by make dos-check (Open Watcom) only.
+lint: build
+	$(RUN_CLANG_TIDY) -p build -quiet '^$(CURDIR)/(src|tests|tools)/'
 
 dos-watcom:
 	@if [ -z "$(WATCOM)" ]; then echo "set WATCOM to the Open Watcom directory (environment or local.mk)" >&2; exit 1; fi

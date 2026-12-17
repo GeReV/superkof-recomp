@@ -49,3 +49,17 @@ and `SUPERKOF_RE` (the `superkof-re` folder, by default beside this one).
 The trace tests compare the C game with the original, update by update. `tools/pascal_trace` plays a key script from
 `tests/traces/` on a copy of the Pascal game in DOSBox-X, and `tools/trace_compare` reports the first difference. They
 skip without `superkof-re` and its toolchain.
+
+## Style
+
+`.clang-format` sets the layout and `.clang-tidy` the checks. Both need clang 18 or later: other versions lay out a
+few lines differently.
+
+```sh
+make format         # lay out every C file under src, tests and tools
+make format-check   # fail if any file is not laid out
+make lint           # clang-tidy over what the native build compiles; reports only
+```
+
+Hand-laid tables keep their layout between `// clang-format off` and `// clang-format on`. A warning that is wrong for
+one line gets `// NOLINT(check-name): reason` on that line.

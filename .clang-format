@@ -1,0 +1,41 @@
+---
+# House style, a copy of ~/.clang-format from the maintainer's dotfiles, kept here so every clone formats alike.
+# Needs clang-format 18 or later: make format, make format-check.
+Language: Cpp
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+UseTab: Never
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+  AfterControlStatement: Never
+  AfterEnum: false
+  AfterStruct: false
+  AfterUnion: false
+  BeforeElse: false
+  SplitEmptyFunction: true
+PointerAlignment: Right
+IndentCaseLabels: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+InsertBraces: true
+SortIncludes: CaseSensitive
+IncludeBlocks: Preserve
+AlignTrailingComments:
+  Kind: Leave
+AlignEscapedNewlines: Left
+AlignConsecutiveMacros: None
+SpacesBeforeTrailingComments: 1
+ReflowComments: false
+Cpp11BracedListStyle: true
+BinPackArguments: true
+BinPackParameters: false
+SeparateDefinitionBlocks: Always
+InsertNewlineAtEOF: true
+KeepEmptyLinesAtEOF: false
+...
