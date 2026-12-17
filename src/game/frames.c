@@ -6,7 +6,7 @@
 
 const sprite_frame_t *game_sprite_frame(const game_t *g, int sprite, int frame)
 {
-    static const sprite_frame_t empty;
+    static const sprite_frame_t empty = {0};
 
     if (sprite < 0 || sprite >= SPRITE_COUNT) {
         return &empty;
