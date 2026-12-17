@@ -5,6 +5,8 @@ Aharoni, published by BUG Multisystem Ltd.
 
 ![Intro screen](.github/screenshot.png)
 
+[Super Kof on MobyGames](https://www.mobygames.com/game/41041/super-kof/)
+
 It follows the byte-exact Pascal reconstruction of the game, [superkof-decomp](https://github.com/GeReV/superkof-decomp), 
 and runs on Linux, Windows, macOS and 32-bit DOS.
 
