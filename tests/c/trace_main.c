@@ -264,6 +264,7 @@ static bool read_seed(FILE *script, unsigned long *seed)
     return end != line && errno == 0;
 }
 
+/* Closes the trace and ends the program: it never returns. */
 static void finish(runner_t *runner)
 {
     bool failed = ferror(runner->state) || ferror(runner->pixels);
@@ -336,6 +337,10 @@ static void set_value(game_t *g, int what, int b, int c)
 /* Returns true if the room must be left. */
 static bool run_command(runner_t *runner, game_t *g, const command_t *command)
 {
+    /* Before the switch: finish() ends the program, and a statement after it would be unreachable (MSVC C4702). */
+    if (command->name == 'E') {
+        finish(runner);
+    }
     switch (command->name) {
     case 'D':
         headless_push(HOST_EVENT_KEY_DOWN, (uint8_t)command->a, 0);
@@ -361,9 +366,6 @@ static bool run_command(runner_t *runner, game_t *g, const command_t *command)
     case 'P':
         dump_page(runner, g);
         return false;
-    case 'E':
-        finish(runner);
-        return true;
     default:
         fprintf(stderr, "trace_main: unknown command %c\n", command->name);
         exit(1);

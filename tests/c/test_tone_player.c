@@ -46,7 +46,7 @@ static uint32_t until_change(uint32_t clocks, uint32_t limit, tone_output_t *o)
 static void test_plain_tones(void)
 {
     const host_tone_t tones[] = {{3000, 0, 1, TICK}, {3000, 0, 1, TICK}, {0, 0, 1, 2 * TICK}, {4000, 0, 1, TICK}};
-    tone_output_t o;
+    tone_output_t o = {0};
 
     play(tones, 4, false);
     CHECK(!tone_player_has_sweep(&player));
@@ -63,7 +63,7 @@ static void test_repeating_does_not_drift(void)
     static host_tone_t tones[HOST_MAX_TONES];
     int count = tune_tones(TUNE_TITLE, tones);
     uint32_t length = 0, passed = 0;
-    tone_output_t o;
+    tone_output_t o = {0};
 
     for (int i = 0; i < count; i++) {
         length += tones[i].step_clocks;
@@ -103,7 +103,7 @@ static void test_odd_lists(void)
     const host_tone_t note = {3000, 0, 1, TICK}, other = {5000, 0, 1, TICK}, nothing = {3000, 0, 0, TICK},
                       moment = {3000, 0, 1, 0};
     const host_tone_t empty[] = {nothing, moment}, mixed[] = {nothing, other, moment};
-    tone_output_t o;
+    tone_output_t o = {0};
 
     play(&note, 1, true);
     tone_player_advance(&player, 0);
