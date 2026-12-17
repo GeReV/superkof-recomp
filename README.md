@@ -1,13 +1,12 @@
 # Super Kof in C
 
 A reimplementation in C of **Super Kof** (Hebrew for "Super Monkey"), a 1991 MS-DOS action game by Udi and Yuval
-Aharoni, published by BUG Multisystem Ltd. It follows the byte-exact Pascal reconstruction of the game,
-[superkof-decomp](https://github.com/GeReV/superkof-decomp), and runs on Linux, Windows, macOS and 32-bit DOS.
+Aharoni, published by BUG Multisystem Ltd. 
 
 ![Intro screen](.github/screenshot.png)
 
-The whole game can be played, with the PC speaker's tunes and effects, and it behaves like the original update by
-update. The few deliberate differences are in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
+It follows the byte-exact Pascal reconstruction of the game, [superkof-decomp](https://github.com/GeReV/superkof-decomp), 
+and runs on Linux, Windows, macOS and 32-bit DOS.
 
 No game files are included: the art comes from your own copy of the game. [BUILDING.md](BUILDING.md) says how to
 build and test.
