@@ -76,10 +76,10 @@ static void test_score_file_damaged(void)
     write_file(bytes, 88);
     CHECK(!scores_load(table, SCORE_FILE) && is_blank(table));
     bytes[5 * 11 + 10] = 0;
-    bytes[7 * 11] = 7;
+    bytes[(size_t)7 * 11] = 7;
     write_file(bytes, 88);
     CHECK(!scores_load(table, SCORE_FILE) && is_blank(table));
-    bytes[7 * 11] = 6;
+    bytes[(size_t)7 * 11] = 6;
     write_file(bytes, 88);
     CHECK(scores_load(table, SCORE_FILE));
 }

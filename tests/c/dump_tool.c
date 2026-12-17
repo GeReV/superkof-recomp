@@ -4,6 +4,9 @@
  *   dump_tool ASSETS level N SCROLL COUNTER    the 192x160 playfield of level N (1 to 20)
  *
  * Output: a line "WIDTH HEIGHT", then one byte per pixel. Exit: 0 printed, 1 load error, 2 usage. */
+#include <errno.h>
+#include <limits.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,11 +19,32 @@
 #include "game/level_data.h"
 #include "render/render.h"
 
+/* A whole decimal number in the range of int, or false. */
+static bool parse_int(const char *text, int *value)
+{
+    char *end;
+
+    errno = 0;
+    long number = strtol(text, &end, 10);
+    if (end == text || *end != '\0' || errno != 0) {
+        return false;
+    }
+
+#if LONG_MAX > INT_MAX /* where long is as wide as int, every number fits */
+    if (number < INT_MIN || number > INT_MAX) {
+        return false;
+    }
+#endif
+
+    *value = (int)number;
+    return true;
+}
+
 static int print_view(const image_view_t *view)
 {
     printf("%d %d\n", view->width, view->height);
     for (int y = 0; y < view->height; y++) {
-        fwrite(view->pixels + y * view->stride, 1, (size_t)view->width, stdout);
+        fwrite(view->pixels + (size_t)y * view->stride, 1, (size_t)view->width, stdout);
     }
     return 0;
 }
@@ -65,7 +89,7 @@ static int print_level(const assets_t *assets, int number, int scroll_x, int fra
     render_playfield(&renderer, &assets->tile_sets[level_tile_set[number - 1]], map, scroll_x, (unsigned)frame_counter);
 
     image_view_t view;
-    view.pixels = render_shown_pixels(&renderer) + PLAYFIELD_Y * SCREEN_W + PLAYFIELD_X;
+    view.pixels = render_shown_pixels(&renderer) + (size_t)PLAYFIELD_Y * SCREEN_W + PLAYFIELD_X;
     view.stride = SCREEN_W;
     view.width = PLAYFIELD_W;
     view.height = PLAYFIELD_H;
@@ -90,13 +114,15 @@ int main(int argc, char **argv)
     }
 
     int result = 2;
-    if (strcmp(argv[2], "image") == 0) {
-        const image_view_t *view = find_view(assets, argv[3], atoi(argv[4]), atoi(argv[5]));
+    int a = 0, b = 0, c = 0;
+    if (strcmp(argv[2], "image") == 0 && parse_int(argv[4], &a) && parse_int(argv[5], &b)) {
+        const image_view_t *view = find_view(assets, argv[3], a, b);
         if (view != NULL) {
             result = print_view(view);
         }
-    } else if (strcmp(argv[2], "level") == 0) {
-        result = print_level(assets, atoi(argv[3]), atoi(argv[4]), atoi(argv[5]));
+    } else if (strcmp(argv[2], "level") == 0 && parse_int(argv[3], &a) && parse_int(argv[4], &b) &&
+               parse_int(argv[5], &c)) {
+        result = print_level(assets, a, b, c);
     }
     if (result == 2) {
         fprintf(stderr, "dump_tool: no such image or level\n");

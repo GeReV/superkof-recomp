@@ -61,6 +61,7 @@ static void test_keys_the_pc_lacked(void)
     CHECK(scan_code_from_sdl(SDL_SCANCODE_LGUI) == 0);
     CHECK(scan_code_from_sdl(SDL_SCANCODE_UNKNOWN) == 0);
     for (int code = 0; code < SDL_SCANCODE_COUNT; code++) {
+        /* NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): every code, named or not, is the test */
         CHECK(scan_code_from_sdl((SDL_Scancode)code) <= 83);
     }
 }

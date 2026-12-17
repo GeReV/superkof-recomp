@@ -61,7 +61,7 @@ bool scores_load(score_entry_t table[SCORE_ENTRIES], const char *path)
     if (size != FILE_BYTES) {
         return false;
     }
-    for (int i = 0; i < SCORE_ENTRIES; i++) {
+    for (size_t i = 0; i < SCORE_ENTRIES; i++) {
         if (!read_entry(&table[i], bytes + i * ENTRY_BYTES)) {
             clear_table(table);
             return false;
@@ -73,7 +73,7 @@ bool scores_load(score_entry_t table[SCORE_ENTRIES], const char *path)
 bool scores_save(const score_entry_t table[SCORE_ENTRIES], const char *path)
 {
     uint8_t bytes[FILE_BYTES];
-    for (int i = 0; i < SCORE_ENTRIES; i++) {
+    for (size_t i = 0; i < SCORE_ENTRIES; i++) {
         write_entry(&table[i], bytes + i * ENTRY_BYTES);
     }
 

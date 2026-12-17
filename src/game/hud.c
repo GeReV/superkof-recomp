@@ -25,8 +25,8 @@ static void flip_draw_page(game_t *g)
 /* hud_DrawScreenLayout, EMONKEY 1000:72af */
 void hud_draw_screen_layout(renderer_t *r)
 {
-    for (uint8_t page = 0; page < PAGE_COUNT; page++) {
-        render_set_draw_page(r, page);
+    for (int page = 0; page < PAGE_COUNT; page++) {
+        render_set_draw_page(r, (uint8_t)page);
         render_show_page(r, (uint8_t)(1 - page));
 
         render_fill_columns(r, 0, 0, 39, 199, COLOR_PANEL);

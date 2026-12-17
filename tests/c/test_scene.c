@@ -80,7 +80,7 @@ static const uint8_t *compose(int progress)
 /* The first playfield column, in pixels, with this colour; -1 if there is none. */
 static int find(int progress, uint8_t color)
 {
-    const uint8_t *row = compose(progress) + (PLAYFIELD_Y + Y) * SCREEN_W + PLAYFIELD_X;
+    const uint8_t *row = compose(progress) + (size_t)(PLAYFIELD_Y + Y) * SCREEN_W + PLAYFIELD_X;
     for (int x = 0; x < PLAYFIELD_W; x++) {
         if (row[x] == color) {
             return x;
@@ -225,7 +225,8 @@ static const scene_t *scene_with(int scroll_col, uint32_t id, int x)
 
 static int shown_at(int progress)
 {
-    const uint8_t *row = scene_compose(&slide, &renderer, progress) + (PLAYFIELD_Y + Y) * SCREEN_W + PLAYFIELD_X;
+    const uint8_t *row =
+        scene_compose(&slide, &renderer, progress) + (size_t)(PLAYFIELD_Y + Y) * SCREEN_W + PLAYFIELD_X;
     int x = 0;
     while (x < PLAYFIELD_W && row[x] != SPRITE_COLOR) {
         x++;
@@ -299,7 +300,7 @@ static void test_full_scene(void)
 static void test_rest_of_the_screen(void)
 {
     start();
-    memset(renderer.pages[1], 77, SCREEN_W * SCREEN_H);
+    memset(renderer.pages[1], 77, (size_t)SCREEN_W * SCREEN_H);
     render_show_page(&renderer, 1);
     one_sprite_scene(5, 40, 0);
     one_sprite_scene(5, 48, 0);

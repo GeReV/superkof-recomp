@@ -10,6 +10,9 @@
  * checks that the player and the modes stay sound; SEED 0 only goes to the improved game and back before the script's
  * first key.
  * Exit: 0 the script's end was reached, 1 error, 2 usage, 4 the game waited for ever, 5 a check failed. */
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -174,19 +177,91 @@ static void write_state(runner_t *runner, const game_t *g, game_place_t place)
     fwrite(r.bytes, 1, r.size, runner->state);
 }
 
+/* Whether strtol's or strtoul's number fits; where long is as wide as int, it always does. */
+static bool fits_int(long value)
+{
+#if LONG_MAX > INT_MAX
+    return value >= INT_MIN && value <= INT_MAX;
+#else
+    (void)value;
+    return true;
+#endif
+}
+
+static bool fits_unsigned(unsigned long value)
+{
+#if ULONG_MAX > UINT_MAX
+    return value <= UINT_MAX;
+#else
+    (void)value;
+    return true;
+#endif
+}
+
+/* A line of a key script: UPDATE NAME and up to three numbers. False for any other line, such as a comment. */
+static bool parse_command(const char *line, command_t *command)
+{
+    char *end;
+
+    errno = 0;
+    unsigned long update = strtoul(line, &end, 10);
+    if (end == line || errno != 0 || !fits_unsigned(update)) {
+        return false;
+    }
+
+    const char *at = end;
+    while (isspace((unsigned char)*at)) {
+        at++;
+    }
+
+    if (*at == '\0') {
+        return false;
+    }
+
+    command->update = (unsigned)update;
+    command->name = *at++;
+    int values[3] = {0, 0, 0};
+    for (size_t i = 0; i < sizeof values / sizeof values[0]; i++) {
+        long value = strtol(at, &end, 10);
+        if (end == at || errno != 0 || !fits_int(value)) {
+            break;
+        }
+
+        values[i] = (int)value;
+        at = end;
+    }
+    command->a = values[0];
+    command->b = values[1];
+    command->c = values[2];
+    return true;
+}
+
 static void read_command(runner_t *runner)
 {
     char line[100];
 
     runner->has_next = false;
     while (fgets(line, sizeof line, runner->script) != NULL) {
-        command_t *next = &runner->next;
-        next->a = next->b = next->c = 0;
-        if (sscanf(line, "%u %c %d %d %d", &next->update, &next->name, &next->a, &next->b, &next->c) >= 2) {
+        if (parse_command(line, &runner->next)) {
             runner->has_next = true;
             return;
         }
     }
+}
+
+/* The first line of a key script: the random seed. */
+static bool read_seed(FILE *script, unsigned long *seed)
+{
+    char line[100];
+    char *end;
+
+    if (fgets(line, sizeof line, script) == NULL) {
+        return false;
+    }
+
+    errno = 0;
+    *seed = strtoul(line, &end, 10);
+    return end != line && errno == 0;
 }
 
 static void finish(runner_t *runner)
@@ -222,7 +297,7 @@ static void give_item(game_t *g, int item)
 
 static void dump_page(runner_t *runner, const game_t *g)
 {
-    fwrite(render_shown_pixels(&g->renderer), 1, SCREEN_W * SCREEN_H, runner->pixels);
+    fwrite(render_shown_pixels(&g->renderer), 1, (size_t)SCREEN_W * SCREEN_H, runner->pixels);
 }
 
 static void set_value(game_t *g, int what, int b, int c)
@@ -332,6 +407,7 @@ static void look_ahead(void)
     }
     memcpy(&before, g, sizeof before);
     const scene_t *scene = ahead_scene(g);
+    /* NOLINTNEXTLINE(bugprone-suspicious-memory-comparison,cert-exp42-c,cert-flp37-c): memcpy made both, padding too */
     if (memcmp(&before, g, sizeof before) != 0) {
         fprintf(stderr, "trace_main: update %u: looking ahead changed the game\n", runner->update);
         exit(5);
@@ -567,7 +643,7 @@ int main(int argc, char **argv)
         return 2;
     }
     runner->script = fopen(argv[1], "r");
-    if (runner->script == NULL || fscanf(runner->script, "%lu", &seed) != 1) {
+    if (runner->script == NULL || !read_seed(runner->script, &seed)) {
         fprintf(stderr, "trace_main: cannot read %s\n", argv[1]);
         return 1;
     }

@@ -71,11 +71,16 @@ static bool is_ours(const char *folder)
 static bool mark(const char *folder)
 {
     char marker[MAX_PATH_LENGTH];
-    FILE *file;
 
-    if (!join(marker, sizeof marker, folder, EXTRACT_MARKER) || (file = fopen(marker, "wb")) == NULL) {
+    if (!join(marker, sizeof marker, folder, EXTRACT_MARKER)) {
         return false;
     }
+
+    FILE *file = fopen(marker, "wb");
+    if (file == NULL) {
+        return false;
+    }
+
     fputs("superkof --extract made this folder while it worked; it may be deleted.\n", file);
     return fclose(file) == 0;
 }

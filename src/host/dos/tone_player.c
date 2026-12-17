@@ -13,7 +13,13 @@ void tone_player_play(tone_player_t *p, const host_tone_t *tones, int count, boo
         p->tones[i] = tones[i];
         has_length = has_length || length_of(&tones[i]) > 0;
     }
-    p->count = !has_length ? 0 : count < HOST_MAX_TONES ? count : HOST_MAX_TONES;
+
+    if (!has_length) {
+        p->count = 0;
+    } else {
+        p->count = count < HOST_MAX_TONES ? count : HOST_MAX_TONES;
+    }
+
     p->repeat = repeat;
     p->tone = 0;
     p->passed = 0;

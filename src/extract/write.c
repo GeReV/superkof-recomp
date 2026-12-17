@@ -107,7 +107,7 @@ static bool write_png(writer_t *w, const char *file, int width, int height, cons
     if (!join(w, path, file)) {
         return false;
     }
-    if (!stbi_write_png(path, width, height, 4, rgba, width * 4)) {
+    if (!stbi_write_png(path, width, height, 4, rgba, (ptrdiff_t)width * 4)) {
         rsc_fail(w->rsc, "cannot write %s", path);
         return false;
     }
@@ -116,6 +116,11 @@ static bool write_png(writer_t *w, const char *file, int width, int height, cons
 
 static uint8_t *new_sheet(writer_t *w, int width, int height)
 {
+    if (width <= 0 || height <= 0) {
+        rsc_fail(w->rsc, "an image of %d x %d pixels is empty", width, height);
+        return NULL;
+    }
+
     uint8_t *sheet = calloc((size_t)width * (size_t)height, 4);
 
     if (sheet == NULL) {
@@ -304,7 +309,7 @@ static cJSON *write_tile_set(writer_t *w, int index)
     cJSON *entry = cJSON_CreateObject();
     cJSON_AddStringToObject(entry, "file", file);
     cJSON *entries = cJSON_AddArrayToObject(entry, "tiles");
-    size_t stride = TILE_SHEET_WIDTH * 4;
+    size_t stride = (size_t)TILE_SHEET_WIDTH * 4;
     for (int number = 0; number < count; number++) {
         cJSON *tile = add_object(entries);
         cJSON_AddNumberToObject(tile, "attribute", tiles[number].attribute);
@@ -344,7 +349,7 @@ static bool write_picture(writer_t *w, int k, cJSON *pictures)
     if (sheet == NULL) {
         return false;
     }
-    planar_to_rgba(&image, sheet, WIDTH * 4, 0);
+    planar_to_rgba(&image, sheet, (size_t)WIDTH * 4, 0);
     snprintf(file, sizeof file, "pics/%s.png", picture_names[k]);
     bool written = write_png(w, file, WIDTH, ROWS, sheet);
     free(sheet);

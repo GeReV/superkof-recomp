@@ -227,7 +227,7 @@ static void test_quit_in_every_wait(const char *program)
     for (int i = 0; i < 3; i++) {
         char command[1000];
         snprintf(command, sizeof command, "\"%s\" %s", program, modes[i]);
-        int status = system(command);
+        int status = system(command); /* NOLINT(cert-env33-c): the test runs the game as a program of its own */
         CHECK(status == 0);
     }
 }

@@ -80,6 +80,7 @@ int headless_shutdown_count(void)
     return shutdown_count;
 }
 
+/* NOLINTNEXTLINE(readability-non-const-parameter): host.h declares it for every host; the others write the error */
 bool host_init(const char *title, char *error, size_t error_size)
 {
     (void)title;

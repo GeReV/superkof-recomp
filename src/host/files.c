@@ -63,14 +63,14 @@ static bool remove_directory(const char *path)
 
 /* Calls visit for each name in the folder but "." and "..", until it returns false. False if the folder cannot be
  * read, or a visit returned false. */
-typedef bool (*name_visitor)(const char *folder, const char *name, void *context);
+typedef bool (*name_visitor_t)(const char *folder, const char *name, void *context);
 
 static bool is_self_or_parent(const char *name)
 {
     return strcmp(name, ".") == 0 || strcmp(name, "..") == 0;
 }
 
-static bool visit_names(const char *folder, name_visitor visit, void *context)
+static bool visit_names(const char *folder, name_visitor_t visit, void *context)
 {
 #if defined(_WIN32) && !defined(__WATCOMC__)
     char pattern[MAX_PATH_LENGTH];

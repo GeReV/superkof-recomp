@@ -62,7 +62,7 @@ static unsigned stop_at; /* the computer sleeps before this update */
 static void note_picture(void)
 {
     const uint8_t *pixels = headless_last_pixels();
-    const uint8_t *row = pixels + (PLAYFIELD_Y + PLAYER_Y + 8) * SCREEN_W + PLAYFIELD_X;
+    const uint8_t *row = pixels + (size_t)(PLAYFIELD_Y + PLAYER_Y + 8) * SCREEN_W + PLAYFIELD_X;
     int x = 0;
 
     while (x < PLAYFIELD_W && row[x] != FAKE_SPRITE_COLOR) {

@@ -34,8 +34,8 @@ static void blit(renderer_t *r, int x, int y, const image_view_t *view, draw_mod
 {
     rect_t area = clip(x, y, view->width, view->height, limit);
     for (int row = area.top; row < area.bottom; row++) {
-        const uint8_t *from = view->pixels + (row - y) * view->stride;
-        uint8_t *to = &r->pages[r->draw_page][row * SCREEN_W];
+        const uint8_t *from = view->pixels + (size_t)(row - y) * view->stride;
+        uint8_t *to = &r->pages[r->draw_page][(size_t)row * SCREEN_W];
         for (int col = area.left; col < area.right; col++) {
             uint8_t color = from[col - x];
             if (color != COLOR_TRANSPARENT) {

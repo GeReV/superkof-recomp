@@ -96,7 +96,7 @@ void host_present(const uint8_t *pixels, const uint8_t rgb[256][3])
     int pitch;
     if (SDL_LockTexture(texture, NULL, &target, &pitch)) {
         for (int y = 0; y < IMAGE_H; y++) {
-            uint32_t *row = (uint32_t *)((uint8_t *)target + y * pitch);
+            uint32_t *row = (uint32_t *)((uint8_t *)target + (size_t)y * pitch);
             for (int x = 0; x < IMAGE_W; x++) {
                 const uint8_t *color = rgb[pixels[y * IMAGE_W + x]];
                 row[x] = 0xFF000000u | (uint32_t)color[0] << 16 | (uint32_t)color[1] << 8 | color[2];

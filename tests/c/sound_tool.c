@@ -85,10 +85,13 @@ static void write_sound(FILE *file, const host_tone_t *tones, int count, uint32_
 static void close_wave(FILE *file)
 {
     long size = ftell(file);
+    bool sought = size >= HEADER_SIZE && fseek(file, 0, SEEK_SET) == 0;
 
-    rewind(file);
-    write_header(file, (uint32_t)size - HEADER_SIZE);
-    if (ferror(file) || fclose(file) != 0) {
+    if (sought) {
+        write_header(file, (uint32_t)size - HEADER_SIZE);
+    }
+
+    if (!sought || ferror(file) || fclose(file) != 0) {
         fprintf(stderr, "sound_tool: cannot write\n");
         exit(1);
     }

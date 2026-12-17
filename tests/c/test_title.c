@@ -26,7 +26,7 @@ static void note_player(void)
 {
     without_title += headless_last_pixels()[PLAYFIELD_Y * SCREEN_W + PLAYFIELD_X + PLAYFIELD_W / 2] == FAKE_TILE_COLOR;
 
-    const uint8_t *row = headless_last_pixels() + (PLAYFIELD_Y + 111 + 4) * SCREEN_W + PLAYFIELD_X;
+    const uint8_t *row = headless_last_pixels() + (size_t)(PLAYFIELD_Y + 111 + 4) * SCREEN_W + PLAYFIELD_X;
 
     for (int x = 0; x < PLAYFIELD_W && update < FIRST_SCENE && place_count < MAX_PICTURES; x++) {
         if (row[x] == PLAYER_COLOR) {

@@ -22,7 +22,7 @@ static void compress(uint32_t state[8], const uint8_t block[64])
     uint32_t w[64];
     uint32_t v[8];
 
-    for (int i = 0; i < 16; i++) {
+    for (size_t i = 0; i < 16; i++) {
         w[i] = (uint32_t)block[4 * i] << 24 | (uint32_t)block[4 * i + 1] << 16 | (uint32_t)block[4 * i + 2] << 8 |
                block[4 * i + 3];
     }
@@ -81,7 +81,7 @@ void sha256_hex(const uint8_t digest[32], char text[65])
 {
     static const char hex[] = "0123456789abcdef";
 
-    for (int i = 0; i < 32; i++) {
+    for (size_t i = 0; i < 32; i++) {
         text[2 * i] = hex[digest[i] >> 4];
         text[2 * i + 1] = hex[digest[i] & 15];
     }

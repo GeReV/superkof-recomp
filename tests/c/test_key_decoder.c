@@ -17,9 +17,11 @@ static bool gives(const uint8_t *bytes, const uint8_t *expected)
     }
     while (key_decoder_take(&decoder, &event)) {
         uint8_t code = (uint8_t)(event.scan_code | (event.type == HOST_EVENT_KEY_UP ? 128 : 0));
-        if (*expected == 0 || code != *expected++) {
+        if (*expected == 0 || code != *expected) {
             return false;
         }
+
+        expected++;
     }
     return *expected == 0;
 }

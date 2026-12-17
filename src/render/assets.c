@@ -185,7 +185,8 @@ static bool load_frame(loader_t *loader,
                        const image_t *sheet,
                        sprite_frame_t *frame)
 {
-    int x, y, width, height, dx, dy, cols, rows;
+    int x = 0, y = 0, width = 0, height = 0, dx = 0, dy = 0, cols = 0, rows = 0;
+
     if (!get_int(loader, json, field, "x", 0, MAX_COORDINATE, &x) ||
         !get_int(loader, json, field, "y", 0, MAX_COORDINATE, &y) ||
         !get_int(loader, json, field, "w", 1, MAX_COORDINATE, &width) ||
@@ -224,8 +225,7 @@ static bool load_frames(loader_t *loader,
     }
 
     int index = 0;
-    cJSON_ArrayForEach(item, list)
-    {
+    cJSON_ArrayForEach (item, list) {
         char field[MAX_FIELD_TEXT];
         snprintf(field, sizeof field, "%s.frames[%d]", parent, index);
         if (!load_frame(loader, item, field, file, index, sheet, &frames[index])) {
@@ -243,8 +243,7 @@ static bool load_sprites(loader_t *loader, const cJSON *root)
     if (!get_list(loader, root, "", "sprites", SPRITE_COUNT, SPRITE_COUNT, &list, &count)) {
         return false;
     }
-    cJSON_ArrayForEach(item, list)
-    {
+    cJSON_ArrayForEach (item, list) {
         char field[MAX_FIELD_TEXT];
         sprite_t *sprite = &loader->assets->sprites[index];
         snprintf(field, sizeof field, "sprites[%d]", index);
@@ -266,7 +265,7 @@ static bool load_tile(loader_t *loader,
 {
     char field[MAX_FIELD_TEXT];
     const cJSON *list, *item;
-    int attribute, count, frame = 0;
+    int attribute = 0, count = 0, frame = 0;
     snprintf(field, sizeof field, "%s.tiles[%d]", parent, index);
     if (!get_int(loader, json, field, "attribute", 0, 255, &attribute) ||
         !get_list(loader, json, field, "frames", 1, MAX_TILE_FRAMES, &list, &count)) {
@@ -275,9 +274,8 @@ static bool load_tile(loader_t *loader,
     tile->attribute = (uint8_t)attribute;
     tile->frame_count = (uint8_t)count;
 
-    cJSON_ArrayForEach(item, list)
-    {
-        int x, y;
+    cJSON_ArrayForEach (item, list) {
+        int x = 0, y = 0;
         snprintf(field, sizeof field, "%s.tiles[%d].frames[%d]", parent, index, frame);
         if (!get_int(loader, item, field, "x", 0, MAX_COORDINATE, &x) ||
             !get_int(loader, item, field, "y", 0, MAX_COORDINATE, &y)) {
@@ -299,8 +297,7 @@ static bool load_tile_sets(loader_t *loader, const cJSON *root)
     if (!get_list(loader, root, "", "tile_sets", TILE_SET_COUNT, TILE_SET_COUNT, &sets, &set_count)) {
         return false;
     }
-    cJSON_ArrayForEach(set_json, sets)
-    {
+    cJSON_ArrayForEach (set_json, sets) {
         char field[MAX_FIELD_TEXT];
         const cJSON *tiles, *tile_json;
         const image_t *sheet;
@@ -312,8 +309,7 @@ static bool load_tile_sets(loader_t *loader, const cJSON *root)
             !load_image(loader, file, &sheet)) {
             return false;
         }
-        cJSON_ArrayForEach(tile_json, tiles)
-        {
+        cJSON_ArrayForEach (tile_json, tiles) {
             if (!load_tile(loader, tile_json, field, file, index, sheet, &set->tiles[index])) {
                 return false;
             }
@@ -435,8 +431,7 @@ static bool load_levels(loader_t *loader, const cJSON *root, const uint8_t *leve
     if (!get_list(loader, root, "", "levels", LEVEL_COUNT, LEVEL_COUNT, &list, &count)) {
         return false;
     }
-    cJSON_ArrayForEach(item, list)
-    {
+    cJSON_ArrayForEach (item, list) {
         char field[MAX_FIELD_TEXT], path[MAX_PATH_TEXT];
         snprintf(field, sizeof field, "levels[%d]", index);
         const char *file = get_file_name(loader, item, field);

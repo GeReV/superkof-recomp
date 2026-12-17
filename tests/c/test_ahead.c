@@ -32,8 +32,9 @@ static const scene_t *look(void)
     uint32_t time = host_time_ms();
     int pictures = headless_present_count();
 
-    before = g;
+    memcpy(&before, &g, sizeof g);
     const scene_t *scene = ahead_scene(&g);
+    /* NOLINTNEXTLINE(bugprone-suspicious-memory-comparison,cert-exp42-c,cert-flp37-c): memcpy made both, padding too */
     CHECK(memcmp(&before, &g, sizeof g) == 0);
     CHECK(host_time_ms() == time && headless_present_count() == pictures);
     return scene;

@@ -65,7 +65,7 @@ static bool find_color(uint8_t color, int *found_x, int *found_y)
     const uint8_t *pixels = headless_last_pixels();
 
     for (int y = 0; y < PLAYFIELD_H; y++) {
-        const uint8_t *row = pixels + (PLAYFIELD_Y + y) * SCREEN_W + PLAYFIELD_X;
+        const uint8_t *row = pixels + (size_t)(PLAYFIELD_Y + y) * SCREEN_W + PLAYFIELD_X;
         for (int x = 0; x < PLAYFIELD_W; x++) {
             if (row[x] == color) {
                 while (x + 1 < PLAYFIELD_W && row[x + 1] == color) {
@@ -208,24 +208,31 @@ static bool ever_goes_back(void)
 }
 
 /* Taps of any length, at any moment, at 30 and at 250 pictures a second: never back, and on to a whole column. */
+/* One tap of RIGHT, pressed "at" ms into an update and held for "length" ms. */
+static void tap(bool slow, uint32_t at, uint32_t length)
+{
+    start(true);
+    if (slow) {
+        set_rate(30, 60);
+    }
+
+    down(SETTLED, at, SCAN_RIGHT);
+    up(SETTLED, at + length, SCAN_RIGHT);
+    play(SETTLED + 7);
+    int way = last_picture()->x - START_X * COLUMN_W;
+    CHECK(!ever_goes_back());
+    CHECK(way >= COLUMN_W && way % COLUMN_W == 0);
+    CHECK(way <= ((int)length / 110 + 2) * COLUMN_W);
+    CHECK(length > 80 || way == COLUMN_W);
+    CHECK(last_picture()->x == g.objects[PLAYER].x * COLUMN_W);
+}
+
 static void test_taps(void)
 {
     for (int slow = 0; slow < 2; slow++) {
         for (uint32_t at = 0; at <= 100; at += 10) {
             for (uint32_t length = 5; length <= 250; length += 35) {
-                start(true);
-                if (slow) {
-                    set_rate(30, 60);
-                }
-                down(SETTLED, at, SCAN_RIGHT);
-                up(SETTLED, at + length, SCAN_RIGHT);
-                play(SETTLED + 7);
-                int way = last_picture()->x - START_X * COLUMN_W;
-                CHECK(!ever_goes_back());
-                CHECK(way >= COLUMN_W && way % COLUMN_W == 0);
-                CHECK(way <= ((int)length / 110 + 2) * COLUMN_W);
-                CHECK(length > 80 || way == COLUMN_W);
-                CHECK(last_picture()->x == g.objects[PLAYER].x * COLUMN_W);
+                tap(slow != 0, at, length);
             }
         }
     }
@@ -822,30 +829,43 @@ static void note_and_stall(void)
 }
 
 /* Out of the room at either end, with fast movement coming on at any moment, or after a stop: never off the floor. */
+/* Walks out of the room at one edge in the original game, with F9 pressed "at" ms in to switch to the improved one. */
+static void leave_switching_at(bool right, uint32_t at)
+{
+    start(true);
+    g.original = true;
+    g.objects[PLAYER].x = right ? 54 : 4;
+    down(SETTLED, 0, right ? SCAN_RIGHT : SCAN_LEFT);
+    down(SETTLED, at, SCAN_F9);
+    play(SETTLED + 30);
+    CHECK(update < SETTLED + 30 && g.objects[PLAYER].y == PLAYER_Y);
+}
+
+/* Walks out of the room at one edge, while the computer stalls for stall_ms in update SETTLED + late. */
+static void leave_with_a_stall(bool right, unsigned late)
+{
+    start(true);
+    g.objects[PLAYER].x = right ? 54 : 4;
+    down(SETTLED, 0, right ? SCAN_RIGHT : SCAN_LEFT);
+    stall_at = SETTLED + late;
+    last_update = SETTLED + 30;
+    headless_set_time_limit(host_time_ms() + 600000);
+    headless_on_present(note_and_stall);
+    game_play_room(&g);
+    headless_on_present(NULL);
+    CHECK(update < SETTLED + 30 && g.objects[PLAYER].y == PLAYER_Y);
+}
+
 static void test_leaving_the_room(void)
 {
     for (int right = 0; right < 2; right++) {
         for (uint32_t at = 0; at < 700; at += 7) {
-            start(true);
-            g.original = true;
-            g.objects[PLAYER].x = right ? 54 : 4;
-            down(SETTLED, 0, right ? SCAN_RIGHT : SCAN_LEFT);
-            down(SETTLED, at, SCAN_F9);
-            play(SETTLED + 30);
-            CHECK(update < SETTLED + 30 && g.objects[PLAYER].y == PLAYER_Y);
+            leave_switching_at(right != 0, at);
         }
+
         for (unsigned late = 1; late < 8; late++) {
             for (stall_ms = 120; stall_ms <= 320; stall_ms += 20) {
-                start(true);
-                g.objects[PLAYER].x = right ? 54 : 4;
-                down(SETTLED, 0, right ? SCAN_RIGHT : SCAN_LEFT);
-                stall_at = SETTLED + late;
-                last_update = SETTLED + 30;
-                headless_set_time_limit(host_time_ms() + 600000);
-                headless_on_present(note_and_stall);
-                game_play_room(&g);
-                headless_on_present(NULL);
-                CHECK(update < SETTLED + 30 && g.objects[PLAYER].y == PLAYER_Y);
+                leave_with_a_stall(right != 0, late);
             }
         }
     }

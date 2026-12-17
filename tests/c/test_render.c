@@ -18,7 +18,7 @@ static int at(int page, int x, int y)
 
 static void fill_page(int page, uint8_t color)
 {
-    memset(r.pages[page], color, SCREEN_W * SCREEN_H);
+    memset(r.pages[page], color, (size_t)SCREEN_W * SCREEN_H);
 }
 
 static void start(uint8_t color)
@@ -243,8 +243,8 @@ static void test_scroll_in(void)
 {
     render_init(&r);
     for (int y = 0; y < SCREEN_H; y++) {
-        memset(&r.pages[0][y * SCREEN_W], 200 - y / 2, SCREEN_W);
-        memset(&r.pages[1][y * SCREEN_W], y, SCREEN_W);
+        memset(&r.pages[0][(size_t)y * SCREEN_W], 200 - y / 2, SCREEN_W);
+        memset(&r.pages[1][(size_t)y * SCREEN_W], y, SCREEN_W);
     }
     render_set_draw_page(&r, 1);
     render_scroll_in_step(&r, 0);
@@ -295,7 +295,7 @@ static void test_screen_layout(void)
 static void test_asserts_are_on(void)
 {
     bool on = false;
-    assert((on = true));
+    assert((on = true)); /* NOLINT(bugprone-assert-side-effect): the side effect shows that assert runs */
     CHECK(on);
 }
 

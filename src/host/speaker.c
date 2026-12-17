@@ -75,7 +75,13 @@ static int64_t advance(speaker_t *s, int64_t time, unsigned rate, int *side)
     if (!silent && s->half_left < part) {
         part = s->half_left;
     }
-    *side = silent ? 0 : s->high ? 1 : -1;
+
+    if (silent) {
+        *side = 0;
+    } else {
+        *side = s->high ? 1 : -1;
+    }
+
     s->step_left -= part;
     if (!silent) {
         s->half_left -= part;

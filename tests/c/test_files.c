@@ -31,12 +31,9 @@ static bool exists(const char *path)
 
 /* Removing never follows a link: what it points to stays, and a link that points nowhere is no trouble. A folder that
  * cannot be read is not taken for empty, and a folder whose entries cannot be looked at fails instead of hanging. */
-static void links_and_locked_folders(void)
+/* Links in a tree are removed, never followed. */
+static void links_are_not_followed(void)
 {
-    alarm(20); /* a hang is a failure */
-    CHECK(files_make_directory("t_files"));
-    CHECK(files_make_directory("t_files/keep"));
-    write_file("t_files/keep/k.txt");
     CHECK(files_make_directory("t_files/tree"));
     CHECK(symlink("../keep", "t_files/tree/link") == 0);
     CHECK(symlink("nowhere", "t_files/tree/dangling") == 0);
@@ -47,17 +44,33 @@ static void links_and_locked_folders(void)
     CHECK(symlink("keep", "t_files/top") == 0);
     CHECK(files_remove_tree("t_files/top"));
     CHECK(exists("t_files/keep/k.txt"));
+}
 
-    if (geteuid() != 0) { /* permissions do not stop root */
-        CHECK(files_make_directory("t_files/locked"));
-        write_file("t_files/locked/l.txt");
-        CHECK(chmod("t_files/locked", 0) == 0);
-        CHECK(!files_directory_is_empty("t_files/locked"));
-        CHECK(chmod("t_files/locked", 0400) == 0); /* listed, but its entries cannot be looked at */
-        CHECK(!files_remove_tree("t_files/locked"));
-        CHECK(chmod("t_files/locked", 0700) == 0);
-        CHECK(exists("t_files/locked/l.txt"));
+/* A folder that cannot be read is neither empty nor removed. Permissions do not stop root, so it skips this. */
+static void locked_folders_stay(void)
+{
+    if (geteuid() == 0) {
+        return;
     }
+
+    CHECK(files_make_directory("t_files/locked"));
+    write_file("t_files/locked/l.txt");
+    CHECK(chmod("t_files/locked", 0) == 0);
+    CHECK(!files_directory_is_empty("t_files/locked"));
+    CHECK(chmod("t_files/locked", 0400) == 0); /* listed, but its entries cannot be looked at */
+    CHECK(!files_remove_tree("t_files/locked"));
+    CHECK(chmod("t_files/locked", 0700) == 0);
+    CHECK(exists("t_files/locked/l.txt"));
+}
+
+static void links_and_locked_folders(void)
+{
+    alarm(20); /* a hang is a failure */
+    CHECK(files_make_directory("t_files"));
+    CHECK(files_make_directory("t_files/keep"));
+    write_file("t_files/keep/k.txt");
+    links_are_not_followed();
+    locked_folders_stay();
     CHECK(files_remove_tree("t_files"));
     alarm(0);
 }

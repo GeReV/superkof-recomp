@@ -52,4 +52,7 @@ CheckOptions:
   readability-identifier-naming.MacroDefinitionIgnoredRegexp: '^_POSIX_C_SOURCE$'
   bugprone-reserved-identifier.AllowedIdentifiers: '_POSIX_C_SOURCE'
   readability-function-cognitive-complexity.Threshold: 25
+  # int8_t is a number, not a character.
+  bugprone-signed-char-misuse.CharTypdefsToIgnore: int8_t
+  cert-str34-c.CharTypdefsToIgnore: int8_t
 ...
