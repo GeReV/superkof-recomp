@@ -1,11 +1,17 @@
 # Builds the game for Linux, Windows, macOS and DOS, runs the tests that need no game files, and keeps the programs
-# as artifacts of the run. No game file is used or packed: players add their own MONKEY.RSC.
+# as artifacts of the run. A pushed tag such as v1.0 also publishes them as a GitHub Release: nothing else does.
+# No game file is used or packed: players add their own MONKEY.RSC.
 name: Build
 
+# Changes only to the documentation or the screenshot build nothing. GitHub does not apply these path filters to tags,
+# so a tag always builds.
 on:
   push:
     branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", LICENSE, .github/screenshot.png]
   pull_request:
+    paths-ignore: ["**.md", LICENSE, .github/screenshot.png]
   workflow_dispatch:
 
 permissions:
@@ -116,3 +122,33 @@ jobs:
           name: superkof-dos
           path: build/superkof-dos/
           if-no-files-found: error
+
+  # Only for a tag, and only when every build and its tests passed.
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [native, dos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      # Linux and macOS come as .tar.gz already; Windows and DOS become one zip each, the program in a folder.
+      - name: Package
+        run: |
+          mkdir dist
+          mv artifacts/superkof-linux-x64/*.tar.gz artifacts/superkof-macos-universal/*.tar.gz dist/
+          (cd artifacts/superkof-windows-x64 && zip -qr "$GITHUB_WORKSPACE/dist/superkof-windows-x64.zip" superkof)
+          mv artifacts/superkof-dos artifacts/superkof
+          (cd artifacts && zip -qr "$GITHUB_WORKSPACE/dist/superkof-dos.zip" superkof)
+          ls -l dist
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+          --title "Super Kof $GITHUB_REF_NAME"

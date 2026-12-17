@@ -64,3 +64,14 @@ make lint           # clang-tidy over what the native build compiles; reports on
 
 Hand-laid tables keep their layout between `/* clang-format off */` and `/* clang-format on */`. A warning that is wrong for
 one line gets `/* NOLINT(check-name): reason */` on that line.
+
+## Releases
+
+GitHub Actions (`.github/workflows/build.yml`) builds and tests all four systems on every push to `main` and every
+pull request, except when only the documentation changes. A pushed tag that starts with `v` also publishes the four
+programs as a GitHub Release, once every build has passed:
+
+```sh
+git tag v1.0
+git push origin v1.0
+```
